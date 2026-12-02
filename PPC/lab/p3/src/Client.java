@@ -1,3 +1,5 @@
+package ppc;
+
 import java.io.*;
 import java.net.*;
 import java.util.*;
@@ -24,7 +26,71 @@ import javax.mail.*;
 import javax.mail.internet.*;
 import javax.mail.event.*;
 import com.sun.mail.imap.*;
+import org.eclipse.paho.client.mqttv3.*;
+import org.eclipse.paho.client.mqttv3.persist.*;
 
+
+class MQTTPublisher {
+    final String brokerUri = "tcp://test.mosquitto.org:1883";
+    final String clientId;
+    final MqttClient client;
+    final Broker broker;
+
+    public MQTTPublisher(Broker broker) throws Exception {
+        this.broker = broker;
+
+        System.out.println("[mqtt] connecting...");
+        clientId = MqttClient.generateClientId();
+        client = new MqttClient(brokerUri, clientId, new MemoryPersistence());
+        MqttConnectOptions opts = new MqttConnectOptions();
+        opts.setCleanSession(true);
+        opts.setKeepAliveInterval(30); // segundos
+        opts.setAutomaticReconnect(true);
+        // options.setUserName("usuario");
+        // options.setPassword("clave".toCharArray());
+        opts.setWill("ppc/publisher/" + clientId.toString() + "/state", "offline".getBytes(), 1, true);
+        client.connect(opts);
+
+        client.setCallback(new MqttCallback() {
+            public void messageArrived(String topic, MqttMessage m) {
+                System.out.println("[mqtt] message received: " + topic + " -> " + new String(m.getPayload()));
+                String[] telem = topic.split("/");
+                // /ppc/<tipo>/<source>/control/<cmd>/<a1>/<a2>
+
+                try {
+                    if (telem.length == 6)
+                        broker.sendCmd(telem[2], telem[4], telem[5]);
+                    else if (telem.length == 7)
+                        broker.sendCmd(telem[2], telem[4], telem[5], telem[6]);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            public void connectionLost(Throwable causa) { }
+            public void deliveryComplete(IMqttDeliveryToken token) { }
+        });
+
+        System.out.println("[mqtt] connected");
+    }
+
+    public void publishDatapoint(String source, String mag, float val, String unit) throws Exception {
+        String type;
+        if (mag.equals("temp") || mag.equals("humid") || mag.equals("press"))
+            type = "meteo";
+        else
+            type = "quality";
+
+        String path = "ppc/" + type + "/" + source + "/" + mag;
+        client.publish(path, Float.toString(val).getBytes(), 1, true);
+
+        System.out.println("[mqtt] publishing to " + path);
+    }
+
+    public void close() throws Exception {
+        client.disconnect();
+        client.close();
+    }
+}
 
 class MailAgent implements Runnable, MessageCountListener {
     private final String mail_server = "mail.arf20.com";
@@ -42,7 +108,7 @@ class MailAgent implements Runnable, MessageCountListener {
         prop.put("mail.smtp.auth", false);
         prop.put("mail.smtp.starttls.enable", "false");
         prop.put("mail.smtp.host", mail_server);
-        prop.put("mail.smtp.port", "25");
+        prop.put("mail.smtp.port", "587");
         session = Session.getDefaultInstance(prop, null);
 
         Store store = session.getStore("imap");
@@ -51,18 +117,18 @@ class MailAgent implements Runnable, MessageCountListener {
         folder.open(Folder.READ_ONLY);
         folder.addMessageCountListener(this);
 
-        //sendMessage("arf20@arf20.com", "test", "sdkfjhsdkgjsdhg");
+        sendMessage("arf20@arf20.com", "test", "sdkfjhsdkgjsdhg", null);
     }
 
     private void sendMessage(String to, String subj, String body, String replyto) throws Exception {
-        System.out.println("[mail] sending to " + to + ": " + subj);
+        System.out.println("[mail] sending to " + to + ": " + subj + "...");
 
         Message message = new MimeMessage(session);
         message.setFrom(new InternetAddress(agent_addr));
         message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(to));
         message.setSubject(subj);
         if (replyto != null)
-            message.setHeader("Answer-To", replyto);
+            message.setHeader("In-Reply-To", replyto);
 
         MimeBodyPart mimeBodyPart = new MimeBodyPart();
         mimeBodyPart.setContent(body, "text/html; charset=utf-8");
@@ -73,17 +139,30 @@ class MailAgent implements Runnable, MessageCountListener {
         message.setContent(multipart);
 
         Transport.send(message);
+
+        System.out.println("[mail] sent");
     }
 
-    public void messagesAdded(MessageCountEvent e) {
+    public void messagesAdded(MessageCountEvent ev) {
         try {
-            Message[] msgs = e.getMessages();
+            Message[] msgs = ev.getMessages();
             for (int i = 0; i < msgs.length; i++) {
                 System.out.println("[mail] new message: " + ((InternetAddress)msgs[i].getFrom()[0]).getAddress() + "  " + msgs[i].getSubject());
 
                 if (msgs[i].getSubject().toString().toLowerCase().equals("get")) {
                     String msgid = msgs[i].getHeader("Message-ID")[0];
-                    sendMessage(((InternetAddress)msgs[i].getFrom()[0]).getAddress(), "pcc measurement data report", broker.getJSON(), msgid);
+
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("ppc sensor report\n\n");
+                    for (Map.Entry<String, Set<Map.Entry<String, Datapoint>>> e : broker.getSourcesNow()) {
+                        sb.append(e.getKey() + ":\n");
+                        for (Map.Entry<String, Datapoint> ee : e.getValue()) {
+                            sb.append("   " + ee.getValue().mag);
+                            sb.append(": " + ee.getValue().val);
+                            sb.append(" " + ee.getValue().unit + "\n");
+                        }
+                    }
+                    sendMessage(((InternetAddress)msgs[i].getFrom()[0]).getAddress(), "pcc measurement data report", sb.toString(), msgid);
                 }
             }
         } catch (Exception ex) {
@@ -328,14 +407,20 @@ class Datapoint {
 }
 
 class Broker {
+    private Client client;
+
     // store last discovered datapoints
-    HashMap<String, HashMap<String, Datapoint>> series;
+    private HashMap<String, HashMap<String, Datapoint>> series;
+    private HashMap<String, String> servers;
 
-    HTTPListener httpl;
-    HTTPSListener httpsl;
-    MailAgent maila;
+    private HTTPListener httpl;
+    private HTTPSListener httpsl;
+    private MailAgent maila;
+    private MQTTPublisher mqttp;
 
-    public Broker() {
+    public Broker(Client client) {
+        this.client = client;
+
         series = new HashMap<String, HashMap<String, Datapoint>>();
 
         try {
@@ -350,12 +435,27 @@ class Broker {
             maila = new MailAgent(this);
             Thread mailt = new Thread(maila);
             mailt.start();
+
+            mqttp = new MQTTPublisher(this);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    void pushDatapoint(String source, String mag, float val, String unit) {
+
+        // /ppc/<tipo>/<source>/control/<cmd>/<a1>/<a2>
+
+    public void sendCmd(String source, String cmd, String val) throws Exception {
+        client.sendCmd(servers.get(source), cmd, val);
+    }
+
+    public void sendCmd(String source, String cmd, String val, String mag) throws Exception {
+        client.sendCmd(servers.get(source), cmd, val, mag);
+    }
+
+    public void pushDatapoint(String source, String server, String mag, float val, String unit) {
+        servers.put(server, source);
+
         HashMap<String, Datapoint> sourceSeries = series.get(source);
 
         if (sourceSeries != null) {
@@ -366,6 +466,12 @@ class Broker {
             sourceSeries = new HashMap<String, Datapoint>();
             sourceSeries.put(mag, new Datapoint(mag, val, unit));
             series.put(source, sourceSeries);
+        }
+
+        try {
+            mqttp.publishDatapoint(source, mag, val, unit);
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
@@ -435,7 +541,7 @@ class Client implements Runnable {
         Schema schema = sfactory.newSchema(schemaFile);
         validator = schema.newValidator();
 
-        broker = new Broker();
+        broker = new Broker(this);
     }
 
     private void sendUnicast(String host, String msg) throws IOException {
@@ -444,7 +550,7 @@ class Client implements Runnable {
         socket.send(p);
     }
 
-    private void decodeXML(byte[] bytes) {
+    private void decodeXML(byte[] bytes, String server) {
         Element root;
 
         try {
@@ -457,9 +563,9 @@ class Client implements Runnable {
             NodeList nlserver = root.getElementsByTagName("server");
             NodeList nlmeas = root.getElementsByTagName("measurement");
 
-            String server = nlserver.item(0).getTextContent();
+            String source = nlserver.item(0).getTextContent();
 
-            System.out.println("[client]  " + server + ":");
+            System.out.println("[client]  " + source + ":");
             
             for (int i = 0; i < nlmeas.getLength(); i++) {
                 String mag = nlmeas.item(i).getAttributes().getNamedItem("magnitude").getTextContent();
@@ -467,7 +573,7 @@ class Client implements Runnable {
                 String unit = nlmeas.item(i).getAttributes().getNamedItem("unit").getTextContent();
                 System.out.println("[client]   " + mag + ": " + Float.parseFloat(val) + " " + unit);
 
-                broker.pushDatapoint(server, mag, Float.parseFloat(val), unit);
+                broker.pushDatapoint(source, server, mag, Float.parseFloat(val), unit);
             }
 
         } catch (Exception e) {
@@ -475,12 +581,12 @@ class Client implements Runnable {
         }
     }
 
-    private void decodeJSON(String s) {
+    private void decodeJSON(String s, String server) {
         JsonParser parser = new JsonParser();
         JsonObject r = parser.parse(s).getAsJsonObject();
 
-        String server = r.get("server").getAsString();
-        System.out.println("[client]  " + server + ":");
+        String source = r.get("server").getAsString();
+        System.out.println("[client]  " + source + ":");
 
         JsonArray meas = r.getAsJsonArray("measurements");
 
@@ -491,7 +597,7 @@ class Client implements Runnable {
             String unit = m.get("unit").getAsString();
             System.out.println("[client]   " + mag + ": " + val + " " + unit);
 
-            broker.pushDatapoint(server, mag, Float.parseFloat(val), unit);
+            broker.pushDatapoint(source, server, mag, Float.parseFloat(val), unit);
         }
     }
 
@@ -507,10 +613,10 @@ class Client implements Runnable {
 
             if (s.startsWith("Content-Type: application/xml")) {
                 System.out.println("xml[" + p.getLength() + "]");
-                decodeXML(s.substring(33).getBytes());
+                decodeXML(s.substring(33).getBytes(), p.getAddress().toString());
             } else if (s.startsWith("Content-Type: application/json")) {
                 System.out.println("json[" + p.getLength() + "]");
-                decodeJSON(s.substring(34));
+                decodeJSON(s.substring(34), p.getAddress().toString());
             }
         }
     }
@@ -528,7 +634,7 @@ class Client implements Runnable {
         s.close();
     }
 
-    private static void sendCmd(String server, String cmd, String val) throws Exception {
+    public static void sendCmd(String server, String cmd, String val) throws Exception {
         DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
         DocumentBuilder dbuilder = dbFactory.newDocumentBuilder();
         Document doc = dbuilder.newDocument();
@@ -549,7 +655,7 @@ class Client implements Runnable {
         sendPacket(server, sw.toString());
     }
 
-    private static void sendCmd(String server, String cmd, String val, String mag) throws Exception {
+    public static void sendCmd(String server, String cmd, String val, String mag) throws Exception {
         if (!cmd.equals("unit"))
             throw new IllegalArgumentException();
 
