@@ -32,6 +32,6 @@ build/Client.class: Client.java build
 
 .PHONY: clean
 clean:
-	rm -rf build server,jar client.jar
+	rm -rf build server.jar client.jar
 
 

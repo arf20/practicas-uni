@@ -117,7 +117,7 @@ class MailAgent implements Runnable, MessageCountListener {
         folder.open(Folder.READ_ONLY);
         folder.addMessageCountListener(this);
 
-        sendMessage("arf20@arf20.com", "test", "sdkfjhsdkgjsdhg", null);
+        //sendMessage("arf20@arf20.com", "test", "sdkfjhsdkgjsdhg", null);
     }
 
     private void sendMessage(String to, String subj, String body, String replyto) throws Exception {
@@ -269,6 +269,16 @@ class WebServeThread implements Runnable {
             String response = response("200 OK", "application/json", broker.getJSON());
             sock.getOutputStream().write(response.getBytes());
             System.out.println("[api]  200 OK [" + response.length() + "]");
+        } else if (method.equals("GET") && path.startsWith("/api/cmd")) {
+            // /api/cmd/<source>/<cmd>/<a1>/[a2]
+            String[] cmdElem = path.substring(1).split("/");
+            if (cmdElem.length == 5)
+                broker.sendCmd(cmdElem[2], cmdElem[3], cmdElem[4]);
+            else if (cmdElem.length == 6)
+                broker.sendCmd(cmdElem[2], cmdElem[3], cmdElem[4], cmdElem[5]);
+            System.out.println("[api] cmd source=" + cmdElem[2] + " cmd=" + cmdElem[3] + " args=" + cmdElem[4] +
+                ((cmdElem.length == 6) ? ("," + cmdElem[5]) : ""));
+            sock.getOutputStream().write(response("200 OK", null, null);
         } else {
             String response = response("404 Not Found", null, null);
             sock.getOutputStream().write(response.getBytes());
@@ -422,6 +432,7 @@ class Broker {
         this.client = client;
 
         series = new HashMap<String, HashMap<String, Datapoint>>();
+        servers = new HashMap<String, String>();
 
         try {
             httpl = new HTTPListener(this);
@@ -443,12 +454,12 @@ class Broker {
     }
 
 
-        // /ppc/<tipo>/<source>/control/<cmd>/<a1>/<a2>
-
+    // /ppc/<tipo>/<source>/control/<cmd>/<a1>
     public void sendCmd(String source, String cmd, String val) throws Exception {
         client.sendCmd(servers.get(source), cmd, val);
     }
 
+    // /ppc/<tipo>/<source>/control/<cmd>/<a1>/<a2>
     public void sendCmd(String source, String cmd, String val, String mag) throws Exception {
         client.sendCmd(servers.get(source), cmd, val, mag);
     }
