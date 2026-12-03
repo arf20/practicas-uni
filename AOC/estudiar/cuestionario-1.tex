@@ -1,0 +1,322 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=2.0cm,bottom=1.8cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{longtable}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{aoc}{RGB}{150,60,20}
+\definecolor{aoclight}{RGB}{250,242,235}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize AOC \,·\, Cuestionario de prácticas}
+\fancyhead[R]{\footnotesize Curso 2026--2027}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlist[enumerate]{leftmargin=1.9em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.1em,itemsep=1pt,topsep=1pt,parsep=0pt}
+
+\newtcolorbox{instrucciones}{colback=aoclight,colframe=aoc!70!black,boxrule=0.5pt,
+  arc=2pt,left=5pt,right=5pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,title={Instrucciones}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{blue!55!black},
+  commentstyle=\color{green!35!black},stringstyle=\color{red!45!black},
+  numbers=none,frame=single,rulecolor=\color{gray!40},backgroundcolor=\color{gray!5},
+  breaklines=true,columns=fullflexible,aboveskip=4pt,belowskip=4pt,showstringspaces=false}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries\color{aoc} Cuestionario 1}\\[2pt]
+{\large Prácticas 1--3 \,·\, Arquitectura y Organización de Computadores}\\[1pt]
+{\small Curso 2026--2027 \,·\, 20 preguntas: 12 de respuesta única y 8 de respuesta múltiple}
+\end{center}
+\vspace{-2pt}
+\begin{instrucciones}
+Señala \textbf{la única respuesta correcta} en las preguntas marcadas como \textsf{(Única)} y \textbf{todas las que correspondan} en las marcadas como \textsf{(Múltiple)}. Como en el examen, \textbf{tres respuestas incorrectas restan una correcta}; las preguntas en blanco no penalizan. No se permite material de apoyo. Tiempo orientativo: 45 minutos. Puedes usar el margen o una hoja aparte como borrador para los cálculos.
+\end{instrucciones}
+\vspace{4pt}
+\noindent Nombre: \rule{6cm}{0.4pt} \hfill Fecha: \rule{3cm}{0.4pt}
+\vspace{4pt}\hrule\vspace{6pt}
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{1.}\ \textsf{(Única)}\ Un procesador tiene unidades vectoriales AVX-512 (16 floats por registro), 2 unidades FMA, funciona a 2,0 GHz y tiene 8 núcleos físicos en un único socket. ¿Cuál es su rendimiento pico teórico en simple precisión?
+
+\begin{enumerate}[label=\alph*)]
+\item 128 GFLOPS
+\item 512 GFLOPS
+\item 1024 GFLOPS
+\item 2048 GFLOPS
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{2.}\ \textsf{(Única)}\ Una placa tiene 2 controladores de memoria, 2 canales por controlador (todos poblados), un bus de 8 bytes por transferencia y memoria a 2400 MHz. ¿Cuál es el ancho de banda pico teórico?
+
+\begin{enumerate}[label=\alph*)]
+\item 19,2 GB/s
+\item 38,4 GB/s
+\item 76,8 GB/s
+\item 153,6 GB/s
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{3.}\ \textsf{(Única)}\ En \texttt{data-hazards.cpp} el tiempo de ejecución es prácticamente igual para 1, 2, ..., 8 variables independientes y crece linealmente a partir de 9. ¿Cómo se interpreta?
+
+\begin{enumerate}[label=\alph*)]
+\item Hay 8 unidades de suma con latencia 1.
+\item Hay 2 unidades de suma segmentadas de latencia 4: caben 8 sumas independientes en vuelo.
+\item Hay 4 unidades de suma de latencia 2.
+\item Hay 1 unidad de suma de latencia 8.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{4.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ ¿Qué herramientas permiten obtener características del procesador y del sistema de memoria?
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{lscpu}
+\item \texttt{lshw}
+\item \texttt{cpufetch}
+\item \texttt{perf}
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{5.}\ \textsf{(Única)}\ ¿Qué indica compilar con \texttt{-march=native}?
+
+\begin{enumerate}[label=\alph*)]
+\item Que el binario se optimiza para cualquier x86-64 y es portable.
+\item Que se generan instrucciones disponibles en la máquina de compilación, por lo que el binario puede no funcionar en otra.
+\item Que se activa OpenMP.
+\item Que se desactiva la vectorización automática.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{6.}\ \textsf{(Única)}\ El ancho de banda medido con \texttt{peak-mem} suele quedarse en torno al 75 \% del teórico porque:
+
+\begin{enumerate}[label=\alph*)]
+\item el benchmark no utiliza instrucciones FMA.
+\item la frecuencia de la memoria es siempre menor que la del procesador.
+\item el subsistema de memoria se ve afectado por la implementación hardware, el ruido electromagnético y otros factores complejos del sistema.
+\item \texttt{memcpy} no está vectorizado.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{7.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre la fórmula del rendimiento pico, ¿qué afirmaciones son correctas?
+
+\begin{enumerate}[label=\alph*)]
+\item Las instrucciones FMA cuentan como 2 operaciones por instrucción.
+\item Con AVX2 y simple precisión, elementos/instrucción vale 8.
+\item Se deben contar los núcleos lógicos de SMT/HyperThreading para obtener el pico.
+\item La frecuencia que se usa con todos los núcleos suele ser menor que la máxima de un solo núcleo.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{8.}\ \textsf{(Única)}\ Con AVX2 (registros de 256 bits), ¿cuántos números \texttt{double} caben por instrucción vectorial?
+
+\begin{enumerate}[label=\alph*)]
+\item 2
+\item 4
+\item 8
+\item 16
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{9.}\ \textsf{(Única)}\ ¿Cuál de estos bucles NO se puede vectorizar directamente por tener una dependencia loop-carried?
+
+\begin{lstlisting}
+float a[N], b[N], c[N], d[N];
+// A
+for (int i = 0; i < n; i++) a[i] = b[i] + c[i];
+// B
+for (int i = 1; i < n; i++) a[i] = a[i-1] + b[i];
+// C
+for (int i = 0; i < n; i++) c[i] = a[i] * b[i];
+// D
+for (int i = 0; i < n; i++) d[i] = a[i] + b[i];
+\end{lstlisting}
+
+\begin{enumerate}[label=\alph*)]
+\item El bucle A
+\item El bucle B
+\item El bucle C
+\item El bucle D
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{10.}\ \textsf{(Única)}\ Si se coloca \texttt{\#pragma omp parallel} (sin \texttt{for}) delante del bucle de la integral:
+
+\begin{enumerate}[label=\alph*)]
+\item cada hilo recorre todo el bucle: se repite el trabajo y no se reduce el tiempo.
+\item el bucle se reparte automáticamente entre los hilos.
+\item se produce un error de compilación.
+\item el resultado es incorrecto por una condición de carrera.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{11.}\ \textsf{(Única)}\ ¿Cuál es la cláusula correcta para que OpenMP realice automáticamente la reducción de \texttt{integral}?
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{reduction(+:integral)}
+\item \texttt{reduction(integral:+)}
+\item \texttt{atomic(+:integral)}
+\item \texttt{critical(+:integral)}
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{12.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ ¿Qué técnicas o ayudas favorecen la vectorización automática?
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{restrict} o \texttt{\_\_restrict\_\_} para indicar que no hay aliasing entre punteros.
+\item \texttt{std::assume\_aligned<32>} para indicar que los datos están alineados a 32 bytes.
+\item \texttt{\#pragma ivdep} para ignorar dependencias que el programador sabe que no existen.
+\item \texttt{\#pragma novector} para forzar la vectorización del bucle.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{13.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre \texttt{\#pragma omp atomic} y \texttt{\#pragma omp critical}:
+
+\begin{enumerate}[label=\alph*)]
+\item Ambos garantizan exclusión mutua.
+\item \texttt{atomic} solo se puede aplicar a ciertas operaciones escalares.
+\item \texttt{critical} puede abarcar cualquier bloque de código.
+\item \texttt{atomic} suele implementarse con instrucciones RMW y es preferible si la operación lo permite.
+\item \texttt{critical} solo admite operaciones de suma.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{14.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ ¿Cómo se puede fijar el número de hilos que ejecuta una región OpenMP?
+
+\begin{enumerate}[label=\alph*)]
+\item Con la cláusula \texttt{num\_threads(N)} en el pragma.
+\item Con la variable de entorno \texttt{OMP\_NUM\_THREADS}.
+\item Con la función \texttt{omp\_set\_num\_threads(N)}.
+\item Con la cláusula \texttt{reduction(+:x)}.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{15.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre los eventos de \texttt{perf}, ¿qué afirmaciones son correctas?
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{cycles} cuenta ciclos de reloj.
+\item \texttt{instructions} cuenta las instrucciones retiradas (commit) del ROB.
+\item El IPC se calcula como ciclos/instrucciones.
+\item \texttt{cache-misses} cuenta accesos que no pudieron ser atendidos por ninguna caché.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{16.}\ \textsf{(Única)}\ La primera optimización del nbody sustituye \texttt{pow} por \texttt{powf}. ¿Por qué mejora el rendimiento?
+
+\begin{enumerate}[label=\alph*)]
+\item Porque \texttt{powf} utiliza FMA y \texttt{pow} no.
+\item Porque evita conversiones implícitas entre float y double en el bucle interno.
+\item Porque permite usar AVX-512.
+\item Porque elimina la división.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{17.}\ \textsf{(Única)}\ En \texttt{perf}, el IPC de un programa se define como:
+
+\begin{enumerate}[label=\alph*)]
+\item instrucciones / ciclos
+\item ciclos / instrucciones
+\item fallos de caché / accesos
+\item GFLOPS / frecuencia
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{18.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre la reducción de fuerza aplicada al cálculo de la fuerza en nbody:
+
+\begin{enumerate}[label=\alph*)]
+\item Sustituye la división por una multiplicación por el recíproco.
+\item Sustituye la potencia 3/2 por una raíz cuadrada y dos multiplicaciones.
+\item Permite usar \texttt{vrsqrtps} (recíproco de la raíz cuadrada).
+\item Cambia sustancialmente el resultado numérico; por eso mejora.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{19.}\ \textsf{(Única)}\ Al pasar de un array de \texttt{ParticleType} (AoS) a una estructura de arrays (SoA), el acceso a la componente \texttt{x[j]} pasa de un stride de 6 a un stride de:
+
+\begin{enumerate}[label=\alph*)]
+\item 0
+\item 1
+\item 2
+\item 32
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{20.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre el loop tiling aplicado al bucle \texttt{j} del nbody:
+
+\begin{enumerate}[label=\alph*)]
+\item Se construye con strip-mining y una permutación o intercambio de bucles.
+\item \texttt{collapse(2)} une los dos bucles exteriores para repartir mejor el trabajo entre hilos.
+\item TILE debe ser múltiplo de 64.
+\item Son necesarias operaciones atómicas al actualizar las velocidades.
+\item Siempre mejora el rendimiento, en cualquier máquina y tamaño de problema.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\clearpage
+\section*{Hoja de respuestas}
+Rellena la casilla con la letra o letras elegidas (por ejemplo, \texttt{b} o \texttt{a,c,d}).
+\vspace{6pt}
+\begin{center}\large
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}\hline
+\textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.}\\ \hline
+1 & \rule{0pt}{14pt}\phantom{XX} & 5 & \rule{0pt}{14pt}\phantom{XX} & 9 & \rule{0pt}{14pt}\phantom{XX} & 13 & \rule{0pt}{14pt}\phantom{XX} & 17 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+2 & \rule{0pt}{14pt}\phantom{XX} & 6 & \rule{0pt}{14pt}\phantom{XX} & 10 & \rule{0pt}{14pt}\phantom{XX} & 14 & \rule{0pt}{14pt}\phantom{XX} & 18 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+3 & \rule{0pt}{14pt}\phantom{XX} & 7 & \rule{0pt}{14pt}\phantom{XX} & 11 & \rule{0pt}{14pt}\phantom{XX} & 15 & \rule{0pt}{14pt}\phantom{XX} & 19 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+4 & \rule{0pt}{14pt}\phantom{XX} & 8 & \rule{0pt}{14pt}\phantom{XX} & 12 & \rule{0pt}{14pt}\phantom{XX} & 16 & \rule{0pt}{14pt}\phantom{XX} & 20 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+\end{tabular}
+\end{center}
+\end{document}

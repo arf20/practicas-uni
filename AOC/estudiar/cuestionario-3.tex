@@ -1,0 +1,323 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=2.0cm,bottom=1.8cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{longtable}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{aoc}{RGB}{150,60,20}
+\definecolor{aoclight}{RGB}{250,242,235}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize AOC \,·\, Cuestionario de prácticas}
+\fancyhead[R]{\footnotesize Curso 2026--2027}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlist[enumerate]{leftmargin=1.9em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.1em,itemsep=1pt,topsep=1pt,parsep=0pt}
+
+\newtcolorbox{instrucciones}{colback=aoclight,colframe=aoc!70!black,boxrule=0.5pt,
+  arc=2pt,left=5pt,right=5pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,title={Instrucciones}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{blue!55!black},
+  commentstyle=\color{green!35!black},stringstyle=\color{red!45!black},
+  numbers=none,frame=single,rulecolor=\color{gray!40},backgroundcolor=\color{gray!5},
+  breaklines=true,columns=fullflexible,aboveskip=4pt,belowskip=4pt,showstringspaces=false}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries\color{aoc} Cuestionario 3}\\[2pt]
+{\large Prácticas 1--3 \,·\, Arquitectura y Organización de Computadores}\\[1pt]
+{\small Curso 2026--2027 \,·\, 20 preguntas: 12 de respuesta única y 8 de respuesta múltiple}
+\end{center}
+\vspace{-2pt}
+\begin{instrucciones}
+Señala \textbf{la única respuesta correcta} en las preguntas marcadas como \textsf{(Única)} y \textbf{todas las que correspondan} en las marcadas como \textsf{(Múltiple)}. Como en el examen, \textbf{tres respuestas incorrectas restan una correcta}; las preguntas en blanco no penalizan. No se permite material de apoyo. Tiempo orientativo: 45 minutos. Puedes usar el margen o una hoja aparte como borrador para los cálculos.
+\end{instrucciones}
+\vspace{4pt}
+\noindent Nombre: \rule{6cm}{0.4pt} \hfill Fecha: \rule{3cm}{0.4pt}
+\vspace{4pt}\hrule\vspace{6pt}
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{1.}\ \textsf{(Única)}\ Un procesador con SSE (4 floats por registro), sin FMA, tiene una unidad de multiplicación y una de suma (2 instrucciones por ciclo en total), funciona a 3,0 GHz y tiene 2 núcleos. ¿Rendimiento pico en simple precisión?
+
+\begin{enumerate}[label=\alph*)]
+\item 12 GFLOPS
+\item 24 GFLOPS
+\item 48 GFLOPS
+\item 96 GFLOPS
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{2.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Al pasar de simple a doble precisión en AVX2, manteniendo el resto de parámetros, ¿qué ocurre?
+
+\begin{enumerate}[label=\alph*)]
+\item elementos/instrucción se reduce a la mitad (de 8 a 4).
+\item El rendimiento pico se reduce aproximadamente a la mitad.
+\item Las instrucciones FMA siguen contando como 2 operaciones por instrucción.
+\item La frecuencia del procesador se duplica.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{3.}\ \textsf{(Única)}\ Un controlador de memoria con 4 canales poblados, bus de 8 bytes y memoria a 3200 MHz proporciona un ancho de banda pico de:
+
+\begin{enumerate}[label=\alph*)]
+\item 25,6 GB/s
+\item 51,2 GB/s
+\item 102,4 GB/s
+\item 204,8 GB/s
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{4.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre \texttt{peak-flops} y \texttt{peak-mem}:
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{peak-flops} mide operaciones en coma flotante por segundo.
+\item \texttt{peak-mem} mide bytes por segundo al copiar arrays.
+\item \texttt{peak-flops} permite variar el número de hilos con \texttt{--threads}.
+\item \texttt{peak-mem} calcula el rendimiento pico teórico de la CPU.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{5.}\ \textsf{(Única)}\ El rendimiento medido con \texttt{peak-flops} suele quedar por debajo del teórico porque:
+
+\begin{enumerate}[label=\alph*)]
+\item la frecuencia baja al usar todos los núcleos y las unidades vectoriales, y hay sobrecoste.
+\item el compilador no puede usar FMA nunca.
+\item la memoria es más rápida que la CPU.
+\item el programa usa \texttt{double} en lugar de \texttt{float}.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{6.}\ \textsf{(Única)}\ ¿A partir de qué nivel de optimización activa GCC la vectorización automática?
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{-O0}
+\item \texttt{-O1}
+\item \texttt{-O2}
+\item \texttt{-O3}
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{7.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre el método de \texttt{data-hazards.cpp}:
+
+\begin{enumerate}[label=\alph*)]
+\item Usa intrínsecos para controlar las instrucciones que se generan.
+\item Usa pragmas para controlar el desenrollado de los bucles.
+\item Mide el tiempo para entre 1 y 20 variables independientes.
+\item Las instrucciones de control del bucle se solapan con las sumas gracias al procesador superescalar y fuera de orden.
+\item Mide el ancho de banda a memoria.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{8.}\ \textsf{(Única)}\ ¿Qué indica \texttt{restrict} (o \texttt{\_\_restrict\_\_}) sobre un puntero?
+
+\begin{enumerate}[label=\alph*)]
+\item Que está alineado a 32 bytes.
+\item Que no hay solapamiento entre los objetos apuntados por los punteros.
+\item Que el bucle no tiene dependencias.
+\item Que la función se puede vectorizar.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{9.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre el alineamiento de datos:
+
+\begin{enumerate}[label=\alph*)]
+\item Con AVX2 lo óptimo son múltiplos de 32 bytes.
+\item Con AVX-512 lo óptimo son múltiplos de 64 bytes.
+\item \texttt{std::assume\_aligned<32>(p)} devuelve un puntero asumiendo que está alineado a 32 bytes.
+\item \texttt{posix\_memalign} permite reservar memoria con una alineación concreta.
+\item La alineación solo importa en la pila, no en el heap.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{10.}\ \textsf{(Única)}\ ¿Cuál de estos bucles tiene solo dependencias acíclicas (forward) y es vectorizable directamente?
+
+\begin{lstlisting}
+// A
+for (int i = 1; i < n; i++) a[i] = a[i-1] + b[i];
+// B
+for (int i = 0; i < n; i++) { a[i] = b[i] + c[i]; d[i] = a[i] + 1.0f; }
+// C
+for (int i = 0; i < n; i++) { s += 2.0f; a[i] = s * b[i]; }
+// D
+float t;
+for (int i = 0; i < n; i++) { t = b[i] + 1.0f; c[i] = t + 2.0f; }
+\end{lstlisting}
+
+\begin{enumerate}[label=\alph*)]
+\item El bucle A
+\item El bucle B
+\item El bucle C
+\item El bucle D
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{11.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre las directivas y atributos de vectorización:
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{\#pragma novector} desactiva la vectorización del bucle.
+\item \texttt{\#pragma omp simd} pide vectorizar el bucle.
+\item \texttt{\#pragma ivdep} ignora las dependencias supuestas entre direcciones.
+\item \texttt{\_\_attribute\_\_((vector))} en una función permite vectorizarla (\texttt{FUNCTION WAS VECTORIZED}).
+\item \texttt{\#pragma omp parallel for} vectoriza el bucle en lugar de usar hilos.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{12.}\ \textsf{(Única)}\ ¿Qué significa el mensaje \texttt{remark \#15415: non-unit strided load ... stride is 6}?
+
+\begin{enumerate}[label=\alph*)]
+\item Que el bucle no se ha vectorizado.
+\item Que se vectorizó, pero con accesos de paso distinto de 1 (menos eficiente).
+\item Que hay una dependencia loop-carried.
+\item Que faltan datos alineados.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{13.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ ¿Qué construcciones evitan correctamente la condición de carrera al acumular \texttt{integral}?
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{\#pragma omp atomic} en la suma.
+\item \texttt{\#pragma omp critical} en la suma.
+\item La cláusula \texttt{reduction(+:integral)} en el \texttt{parallel for}.
+\item Declarar \texttt{integral} como \texttt{firstprivate} y sumar al final sin sincronizar.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{14.}\ \textsf{(Única)}\ ¿Qué hace \texttt{\#pragma omp taskwait}?
+
+\begin{enumerate}[label=\alph*)]
+\item Espera a que terminen las tareas hijas antes de continuar.
+\item Espera a que todos los hilos lleguen a una barrera.
+\item Crea una tarea nueva.
+\item Reparte las iteraciones de un bucle entre los hilos.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{15.}\ \textsf{(Única)}\ ¿Para qué se usa \texttt{softening = 1e-20} en el nbody?
+
+\begin{enumerate}[label=\alph*)]
+\item Para evitar la singularidad de la interacción de una partícula consigo misma.
+\item Para alinear los datos a 32 bytes.
+\item Para pasar de float a double.
+\item Para limitar el número de timesteps.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{16.}\ \textsf{(Única)}\ ¿Qué evento de \texttt{perf} cuenta los accesos a la caché de último nivel?
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{cache-references}
+\item \texttt{instructions}
+\item \texttt{cycles}
+\item \texttt{L1-dcache-loads}
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{17.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre el tiling en el micro-kernel de binning (práctica 3):
+
+\begin{enumerate}[label=\alph*)]
+\item Conviene estudiar antes si el problema es memory-bound.
+\item Puede necesitar loop-splitting y strip-mining (tiling de 1 dimensión) en el bucle de cada hilo.
+\item Puede requerir \texttt{atomic} y variables privadas por la carrera en \texttt{outputBins}.
+\item Siempre mejora el rendimiento porque reduce los fallos de caché.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{18.}\ \textsf{(Única)}\ La reducción de fuerza en nbody consiste en:
+
+\begin{enumerate}[label=\alph*)]
+\item cambiar \texttt{pow} por \texttt{powf}.
+\item reescribir $d/(d^2+s)^{3/2}$ como $d \times (1/\sqrt{d^2+s})^3$, evitando división y potencia.
+\item paralelizar el bucle exterior con OpenMP.
+\item cambiar AoS por SoA.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{19.}\ \textsf{(Única)}\ ¿Por qué son necesarias operaciones atómicas al aplicar tiling sobre \texttt{j} en el nbody?
+
+\begin{enumerate}[label=\alph*)]
+\item Porque varios hilos pueden actualizar la velocidad de la misma partícula \texttt{i} desde bloques \texttt{jj} distintos.
+\item Porque \texttt{TILE} no es múltiplo de 64.
+\item Porque el bucle \texttt{i} no se puede paralelizar.
+\item Porque \texttt{collapse(2)} no admite \texttt{parallel for}.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{20.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ ¿Cuáles de estas son técnicas de optimización del acceso a memoria?
+
+\begin{enumerate}[label=\alph*)]
+\item Acceso con paso unidad (unit-stride).
+\item Alineamiento y padding.
+\item Loop tiling o cache blocking.
+\item Reducción de fuerza.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\clearpage
+\section*{Hoja de respuestas}
+Rellena la casilla con la letra o letras elegidas (por ejemplo, \texttt{b} o \texttt{a,c,d}).
+\vspace{6pt}
+\begin{center}\large
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}\hline
+\textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.}\\ \hline
+1 & \rule{0pt}{14pt}\phantom{XX} & 5 & \rule{0pt}{14pt}\phantom{XX} & 9 & \rule{0pt}{14pt}\phantom{XX} & 13 & \rule{0pt}{14pt}\phantom{XX} & 17 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+2 & \rule{0pt}{14pt}\phantom{XX} & 6 & \rule{0pt}{14pt}\phantom{XX} & 10 & \rule{0pt}{14pt}\phantom{XX} & 14 & \rule{0pt}{14pt}\phantom{XX} & 18 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+3 & \rule{0pt}{14pt}\phantom{XX} & 7 & \rule{0pt}{14pt}\phantom{XX} & 11 & \rule{0pt}{14pt}\phantom{XX} & 15 & \rule{0pt}{14pt}\phantom{XX} & 19 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+4 & \rule{0pt}{14pt}\phantom{XX} & 8 & \rule{0pt}{14pt}\phantom{XX} & 12 & \rule{0pt}{14pt}\phantom{XX} & 16 & \rule{0pt}{14pt}\phantom{XX} & 20 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+\end{tabular}
+\end{center}
+\end{document}

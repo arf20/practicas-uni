@@ -1,0 +1,319 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=2.0cm,bottom=1.8cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{longtable}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{aoc}{RGB}{150,60,20}
+\definecolor{aoclight}{RGB}{250,242,235}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize AOC \,·\, Cuestionario de prácticas}
+\fancyhead[R]{\footnotesize Curso 2026--2027}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlist[enumerate]{leftmargin=1.9em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.1em,itemsep=1pt,topsep=1pt,parsep=0pt}
+
+\newtcolorbox{instrucciones}{colback=aoclight,colframe=aoc!70!black,boxrule=0.5pt,
+  arc=2pt,left=5pt,right=5pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,title={Instrucciones}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{blue!55!black},
+  commentstyle=\color{green!35!black},stringstyle=\color{red!45!black},
+  numbers=none,frame=single,rulecolor=\color{gray!40},backgroundcolor=\color{gray!5},
+  breaklines=true,columns=fullflexible,aboveskip=4pt,belowskip=4pt,showstringspaces=false}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries\color{aoc} Cuestionario 2}\\[2pt]
+{\large Prácticas 1--3 \,·\, Arquitectura y Organización de Computadores}\\[1pt]
+{\small Curso 2026--2027 \,·\, 20 preguntas: 12 de respuesta única y 8 de respuesta múltiple}
+\end{center}
+\vspace{-2pt}
+\begin{instrucciones}
+Señala \textbf{la única respuesta correcta} en las preguntas marcadas como \textsf{(Única)} y \textbf{todas las que correspondan} en las marcadas como \textsf{(Múltiple)}. Como en el examen, \textbf{tres respuestas incorrectas restan una correcta}; las preguntas en blanco no penalizan. No se permite material de apoyo. Tiempo orientativo: 45 minutos. Puedes usar el margen o una hoja aparte como borrador para los cálculos.
+\end{instrucciones}
+\vspace{4pt}
+\noindent Nombre: \rule{6cm}{0.4pt} \hfill Fecha: \rule{3cm}{0.4pt}
+\vspace{4pt}\hrule\vspace{6pt}
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{1.}\ \textsf{(Única)}\ Un procesador AVX2 (4 doubles por registro), con 2 unidades FMA, funciona a 3,0 GHz y tiene 4 núcleos físicos en un socket. ¿Rendimiento pico en doble precisión?
+
+\begin{enumerate}[label=\alph*)]
+\item 24 GFLOPS
+\item 48 GFLOPS
+\item 96 GFLOPS
+\item 192 GFLOPS
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{2.}\ \textsf{(Única)}\ Un sistema tiene 1 controlador de memoria y 2 canales, pero solo uno está poblado con un DIMM. El bus es de 8 bytes y la memoria va a 2666 MHz. ¿Ancho de banda pico real?
+
+\begin{enumerate}[label=\alph*)]
+\item 10,66 GB/s
+\item 21,33 GB/s
+\item 42,66 GB/s
+\item 64 GB/s
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{3.}\ \textsf{(Única)}\ ¿Dónde es más directo consultar detalles de microarquitectura (latencia de instrucciones, puertos de ejecución, unidades funcionales) de un procesador Intel?
+
+\begin{enumerate}[label=\alph*)]
+\item En \texttt{/proc/meminfo}
+\item En wikichip.org y la documentación del fabricante
+\item Con \texttt{gprof}
+\item Con \texttt{perf stat}
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{4.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre los programas de medida de prestaciones de la práctica 1:
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{peak-flops} mide GFLOPS y permite variar los hilos con \texttt{--threads}.
+\item \texttt{peak-mem} mide el ancho de banda al copiar arrays, con copia manual y con \texttt{memcpy}.
+\item \texttt{peakperf} usa intrínsecos y consigue acercarse al 100 \% del pico teórico.
+\item \texttt{peak-flops} mide el ancho de banda de memoria.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{5.}\ \textsf{(Única)}\ ¿Para qué sirve ejecutar \texttt{cpufetch --accurate}?
+
+\begin{enumerate}[label=\alph*)]
+\item Para medir el ancho de banda real a memoria.
+\item Para usar la frecuencia que alcanza el procesador con todos los núcleos en modo vectorial y calcular bien el rendimiento pico.
+\item Para forzar la frecuencia máxima del procesador.
+\item Para desactivar AVX-512 y comparar.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{6.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ En \texttt{data-hazards.cpp}, ¿por qué el valor de \texttt{result} no coincide con el número de iteraciones del bucle?
+
+\begin{enumerate}[label=\alph*)]
+\item Porque al crecer el valor, sumar 1.0f deja de cambiar el float (pérdida de precisión).
+\item Porque la vectorización o la reasociación cambia el orden de las sumas y, con ello, el redondeo.
+\item Porque la versión sin intrínsecos compilada con \texttt{-ffast-math} puede reasociar y dar otro valor.
+\item Porque el programa usa \texttt{double} y el resultado se trunca a entero.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{7.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre las bibliotecas HPC, ¿qué afirmaciones son correctas?
+
+\begin{enumerate}[label=\alph*)]
+\item BLAS es un estándar de álgebra lineal; \texttt{SGEMM} multiplica matrices en simple precisión.
+\item FFTW calcula transformadas discretas de Fourier.
+\item NAMD y GROMACS están orientadas a bioinformática.
+\item Usar una biblioteca optimizada suele dar mejor rendimiento que reimplementar la misma función desde cero.
+\item BLAS solo se puede usar desde Fortran.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{8.}\ \textsf{(Única)}\ ¿Cuál de estas opciones NO es una forma de vectorizar código?
+
+\begin{enumerate}[label=\alph*)]
+\item Escribir ensamblador con instrucciones vectoriales.
+\item Usar intrínsecos desde C/C++.
+\item Dejar que el compilador vectorice automáticamente.
+\item Añadir \texttt{\#pragma omp parallel for}.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{9.}\ \textsf{(Única)}\ ¿Qué indica \texttt{restrict} (o \texttt{\_\_restrict\_\_}) al compilador?
+
+\begin{enumerate}[label=\alph*)]
+\item Que no hay solapamiento (aliasing) entre los objetos apuntados por los punteros.
+\item Que el puntero está alineado a 32 bytes.
+\item Que el bucle no tiene dependencias loop-carried.
+\item Que la función se puede vectorizar.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{10.}\ \textsf{(Única)}\ En este bucle hay una dependencia backward entre iteraciones. ¿Qué transformación sencilla lo hace vectorizable?
+
+\begin{lstlisting}
+for (int i = 0; i < n; i++) {
+    a[i] = b[i] + c[i];
+    d[i] = a[i+1] + 1.0f;
+}
+\end{lstlisting}
+
+\begin{enumerate}[label=\alph*)]
+\item Expandir el escalar \texttt{a}.
+\item Intercambiar el orden de las dos sentencias.
+\item Añadir \texttt{\#pragma novector}.
+\item Cambiar \texttt{float} por \texttt{double}.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{11.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre las directivas al compilador relacionadas con la vectorización:
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{\#pragma novector} desactiva la vectorización del bucle siguiente.
+\item \texttt{\#pragma omp simd} permite vectorizar un bucle que llama a una función vectorizable.
+\item \texttt{\#pragma ivdep} elimina el multiversioning cuando el programador sabe que no hay dependencias.
+\item \texttt{\#pragma omp simd} crea un equipo de hilos.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{12.}\ \textsf{(Única)}\ El compilador genera multiversioning (una versión vectorizada, otra escalar y una comprobación en tiempo de ejecución) cuando:
+
+\begin{enumerate}[label=\alph*)]
+\item el bucle tiene una dependencia loop-carried.
+\item no puede demostrar en tiempo de compilación que no hay aliasing entre los punteros.
+\item el array es más grande que la caché.
+\item se compila con \texttt{-O0}.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{13.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Para paralelizar correctamente la integral con tareas de OpenMP:
+
+\begin{enumerate}[label=\alph*)]
+\item \texttt{\#pragma omp task} debe estar dentro de una región \texttt{parallel}.
+\item Hay que usar \texttt{shared(child\_integral)}, porque por defecto la tarea haría una copia privada.
+\item \texttt{\#pragma omp taskwait} garantiza que las tareas hijas han terminado antes de sumar.
+\item \texttt{\#pragma omp single} o \texttt{master} evita que todos los hilos inicien la recursión.
+\item \texttt{taskwait} espera a todos los hilos del equipo, no solo a las tareas hijas.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{14.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre el rendimiento de la paralelización de la integral en el servidor:
+
+\begin{enumerate}[label=\alph*)]
+\item La versión secuencial tarda 15,32 s.
+\item La paralelización por datos tarda 4,34 s (speedup 3,52×).
+\item La paralelización por tareas tarda 5,67 s (speedup 2,70×).
+\item La versión por datos es un 30 \% más rápida que la de tareas.
+\item La versión por tareas siempre es mejor porque crea menos tareas.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{15.}\ \textsf{(Única)}\ ¿Para qué se usa \texttt{const float softening = 1e-20} en el nbody?
+
+\begin{enumerate}[label=\alph*)]
+\item Para evitar la singularidad de la interacción de una partícula consigo misma.
+\item Para alinear los datos a 32 bytes.
+\item Para convertir los cálculos de float a double.
+\item Para limitar el número de timesteps.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{16.}\ \textsf{(Única)}\ ¿Qué optimización del nbody produce el salto de rendimiento mayor (con ICC, de \textasciitilde{}83 a \textasciitilde{}209 GFLOPS)?
+
+\begin{enumerate}[label=\alph*)]
+\item Cambiar \texttt{pow} por \texttt{powf}.
+\item La reducción de fuerza.
+\item Paralelizar con OpenMP.
+\item Cambiar de AoS a SoA y alinear los datos.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{17.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Tras paralelizar el nbody, \texttt{perf} muestra más ciclos e instrucciones y menor IPC, pero el tiempo baja. ¿Por qué?
+
+\begin{enumerate}[label=\alph*)]
+\item Los contadores de \texttt{perf} se suman sobre todos los procesadores.
+\item Hay un pequeño sobrecoste de sincronización, que añade instrucciones.
+\item El trabajo se reparte entre núcleos y termina antes, aunque cada núcleo vaya algo más despacio.
+\item El IPC es la única métrica que importa, y por eso mejora el tiempo.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{18.}\ \textsf{(Única)}\ Aplicar tiling sobre el bucle \texttt{i} (intercambiando bucles y vectorizando en \texttt{i}) se denomina:
+
+\begin{enumerate}[label=\alph*)]
+\item cache blocking
+\item register blocking o unroll-and-jam
+\item strip-mining
+\item scalar expansion
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{19.}\ \textsf{(Única)}\ En compiladorintel, el tiling del nbody apenas mejora e incluso empeora levemente. ¿Cuál es la causa principal?
+
+\begin{enumerate}[label=\alph*)]
+\item El problema es pequeño (16 384 partículas) y los atómicos añaden sobrecoste.
+\item TILE no es múltiplo de 64.
+\item No se puede usar OpenMP con tiling.
+\item El compilador ICC no soporta \texttt{collapse(2)}.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{20.}\ \textsf{(Múltiple)} \emph{(marca todas las correctas)}\ Sobre AoS→SoA y alineamiento, ¿qué afirmaciones son correctas?
+
+\begin{enumerate}[label=\alph*)]
+\item SoA proporciona accesos de paso unidad.
+\item La alineación óptima es 32 bytes con AVX2 y 64 bytes con AVX-512.
+\item \texttt{std::aligned\_alloc} o \texttt{posix\_memalign} permiten reservar memoria alineada.
+\item \texttt{std::assume\_aligned} informa al compilador de la alineación del puntero.
+\item AoS siempre es mejor para vectorizar porque los datos de una partícula están juntos.
+\end{enumerate}
+\end{minipage}
+\vspace{3pt}
+
+\clearpage
+\section*{Hoja de respuestas}
+Rellena la casilla con la letra o letras elegidas (por ejemplo, \texttt{b} o \texttt{a,c,d}).
+\vspace{6pt}
+\begin{center}\large
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}\hline
+\textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.} & \textbf{Nº} & \textbf{Resp.}\\ \hline
+1 & \rule{0pt}{14pt}\phantom{XX} & 5 & \rule{0pt}{14pt}\phantom{XX} & 9 & \rule{0pt}{14pt}\phantom{XX} & 13 & \rule{0pt}{14pt}\phantom{XX} & 17 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+2 & \rule{0pt}{14pt}\phantom{XX} & 6 & \rule{0pt}{14pt}\phantom{XX} & 10 & \rule{0pt}{14pt}\phantom{XX} & 14 & \rule{0pt}{14pt}\phantom{XX} & 18 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+3 & \rule{0pt}{14pt}\phantom{XX} & 7 & \rule{0pt}{14pt}\phantom{XX} & 11 & \rule{0pt}{14pt}\phantom{XX} & 15 & \rule{0pt}{14pt}\phantom{XX} & 19 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+4 & \rule{0pt}{14pt}\phantom{XX} & 8 & \rule{0pt}{14pt}\phantom{XX} & 12 & \rule{0pt}{14pt}\phantom{XX} & 16 & \rule{0pt}{14pt}\phantom{XX} & 20 & \rule{0pt}{14pt}\phantom{XX}\\ \hline
+\end{tabular}
+\end{center}
+\end{document}

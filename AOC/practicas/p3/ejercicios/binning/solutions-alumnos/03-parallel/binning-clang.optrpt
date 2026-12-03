@@ -1,23 +1,10 @@
 --- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     store
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 41 }
-...
---- !Missed
 Pass:            inline
 Name:            NoDefinition
 DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
 Function:        .omp_outlined._debug__
 Args:
-  - Callee:          __kmpc_for_static_init_4
+  - Callee:          __kmpc_for_static_init_4u
   - String:          ' will not be inlined into '
   - Caller:          .omp_outlined._debug__
     DebugLoc:        { File: binning.cpp, Line: 17, Column: 0 }
@@ -26,7 +13,7 @@ Args:
 --- !Missed
 Pass:            inline
 Name:            NoDefinition
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 64 }
+DebugLoc:        { File: binning.cpp, Line: 16, Column: 102 }
 Function:        .omp_outlined._debug__
 Args:
   - Callee:          __kmpc_for_static_fini
@@ -41,7 +28,7 @@ Name:            NoDefinition
 DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
 Function:        .omp_outlined._debug__
 Args:
-  - Callee:          __kmpc_reduce_nowait
+  - Callee:          __kmpc_for_static_init_4u
   - String:          ' will not be inlined into '
   - Caller:          .omp_outlined._debug__
     DebugLoc:        { File: binning.cpp, Line: 17, Column: 0 }
@@ -50,31 +37,7 @@ Args:
 --- !Missed
 Pass:            inline
 Name:            NoDefinition
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-Function:        .omp_outlined._debug__
-Args:
-  - Callee:          __kmpc_end_reduce_nowait
-  - String:          ' will not be inlined into '
-  - Caller:          .omp_outlined._debug__
-    DebugLoc:        { File: binning.cpp, Line: 17, Column: 0 }
-  - String:          ' because its definition is unavailable'
-...
---- !Missed
-Pass:            inline
-Name:            NoDefinition
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-Function:        .omp_outlined._debug__
-Args:
-  - Callee:          __kmpc_for_static_init_4
-  - String:          ' will not be inlined into '
-  - Caller:          .omp_outlined._debug__
-    DebugLoc:        { File: binning.cpp, Line: 17, Column: 0 }
-  - String:          ' because its definition is unavailable'
-...
---- !Missed
-Pass:            inline
-Name:            NoDefinition
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 64 }
+DebugLoc:        { File: binning.cpp, Line: 16, Column: 102 }
 Function:        .omp_outlined._debug__
 Args:
   - Callee:          __kmpc_for_static_fini
@@ -84,101 +47,232 @@ Args:
   - String:          ' because its definition is unavailable'
 ...
 --- !Missed
-Pass:            inline
-Name:            NoDefinition
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
 Function:        .omp_outlined._debug__
 Args:
-  - Callee:          __kmpc_reduce_nowait
-  - String:          ' will not be inlined into '
-  - Caller:          .omp_outlined._debug__
-    DebugLoc:        { File: binning.cpp, Line: 17, Column: 0 }
-  - String:          ' because its definition is unavailable'
-...
---- !Missed
-Pass:            inline
-Name:            NoDefinition
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-Function:        .omp_outlined._debug__
-Args:
-  - Callee:          __kmpc_end_reduce_nowait
-  - String:          ' will not be inlined into '
-  - Caller:          .omp_outlined._debug__
-    DebugLoc:        { File: binning.cpp, Line: 17, Column: 0 }
-  - String:          ' because its definition is unavailable'
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Passed
 Pass:            licm
 Name:            Hoisted
-DebugLoc:        { File: binning.cpp, Line: 19, Column: 31 }
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
 Function:        .omp_outlined._debug__
 Args:
   - String:          'hoisting '
   - Inst:            getelementptr
-    DebugLoc:        { File: binning.cpp, Line: 19, Column: 31 }
+    DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Passed
 Pass:            licm
 Name:            Hoisted
-DebugLoc:        { File: binning.cpp, Line: 19, Column: 31 }
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 23 }
 Function:        .omp_outlined._debug__
 Args:
   - String:          'hoisting '
-  - Inst:            load
-    DebugLoc:        { File: binning.cpp, Line: 19, Column: 31 }
+  - Inst:            sext
+    DebugLoc:        { File: binning.cpp, Line: 20, Column: 23 }
 ...
 --- !Passed
 Pass:            licm
 Name:            Hoisted
-DebugLoc:        { File: binning.cpp, Line: 19, Column: 50 }
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
 Function:        .omp_outlined._debug__
 Args:
   - String:          'hoisting '
   - Inst:            getelementptr
-    DebugLoc:        { File: binning.cpp, Line: 19, Column: 50 }
+    DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Passed
 Pass:            licm
 Name:            Hoisted
-DebugLoc:        { File: binning.cpp, Line: 19, Column: 50 }
 Function:        .omp_outlined._debug__
 Args:
   - String:          'hoisting '
-  - Inst:            load
-    DebugLoc:        { File: binning.cpp, Line: 19, Column: 50 }
+  - Inst:            getelementptr
 ...
 --- !Passed
-Pass:            loop-idiom
-Name:            ProcessLoopStridedStore
-DebugLoc:        { File: binning.cpp, Line: 17, Column: 3 }
+Pass:            licm
+Name:            Hoisted
 Function:        .omp_outlined._debug__
 Args:
-  - String:          'Transformed loop-strided store in '
-  - Function:        .omp_outlined._debug__
-    DebugLoc:        { File: binning.cpp, Line: 17, Column: 0 }
-  - String:          ' function into a call to '
-  - NewFunction:     llvm.memset.p0.i64
-  - String:          '() intrinsic'
-  - FromBlock:       ''
-  - ToBlock:         ''
+  - String:          'hoisting '
+  - Inst:            getelementptr
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            i32
+  - String:          ' not eliminated'
+  - String:          ' in favor of '
+  - OtherAccess:     store
+    DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     call
+    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            i32
+  - String:          ' not eliminated'
+  - String:          ' in favor of '
+  - OtherAccess:     store
+    DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     call
+    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     call
+    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     call
+    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     call
+    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            i32
+  - String:          ' not eliminated'
+  - String:          ' in favor of '
+  - OtherAccess:     store
+    DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
 ...
 --- !Passed
-Pass:            loop-delete
-Name:            Invariant
-DebugLoc:        { File: binning.cpp, Line: 17, Column: 3 }
+Pass:            gvn
+Name:            LoadPRE
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
 Function:        .omp_outlined._debug__
 Args:
-  - String:          Loop deleted because it is invariant
-...
---- !Passed
-Pass:            loop-unroll
-Name:            FullyUnrolled
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'completely unrolled loop with '
-  - UnrollCount:     '100'
-  - String:          ' iterations'
+  - String:          load eliminated by PRE
 ...
 --- !Missed
 Pass:            gvn
@@ -215,6 +309,20 @@ Args:
 --- !Missed
 Pass:            gvn
 Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
 Function:        .omp_outlined._debug__
 Args:
   - String:          'load of type '
@@ -227,6 +335,20 @@ Args:
 --- !Missed
 Pass:            gvn
 Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
 Function:        .omp_outlined._debug__
 Args:
   - String:          'load of type '
@@ -239,27 +361,11 @@ Args:
 --- !Missed
 Pass:            gvn
 Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
 Function:        .omp_outlined._debug__
 Args:
   - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' in favor of '
-  - OtherAccess:     store
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
+  - Type:            ptr
   - String:          ' not eliminated'
   - String:          ' because it is clobbered by '
   - ClobberedBy:     call
@@ -268,1305 +374,15 @@ Args:
 --- !Missed
 Pass:            gvn
 Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
 Function:        .omp_outlined._debug__
 Args:
   - String:          'load of type '
-  - Type:            i32
+  - Type:            ptr
   - String:          ' not eliminated'
   - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
   - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' in favor of '
-  - OtherAccess:     store
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 41 }
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
 ...
 --- !Missed
 Pass:            gvn
@@ -1581,1380 +397,40 @@ Args:
   - OtherAccess:     store
     DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
   - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
 ...
 --- !Missed
-Pass:            gvn
-Name:            LoadClobbered
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+Function:        .omp_outlined._debug__
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
 DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
 Function:        .omp_outlined._debug__
 Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' in favor of '
-  - OtherAccess:     store
-    DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            ptr
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            ptr
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' in favor of '
-  - OtherAccess:     store
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     atomicrmw
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' in favor of '
-  - OtherAccess:     store
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 41 }
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined._debug__
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Passed
 Pass:            inline
@@ -2983,7 +459,7 @@ Name:            NoDefinition
 DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
 Function:        .omp_outlined.
 Args:
-  - Callee:          __kmpc_for_static_init_4
+  - Callee:          __kmpc_for_static_init_4u
   - String:          ' will not be inlined into '
   - Caller:          .omp_outlined.
     DebugLoc:        { File: binning.cpp, Line: 16, Column: 0 }
@@ -2992,7 +468,7 @@ Args:
 --- !Missed
 Pass:            inline
 Name:            NoDefinition
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 64 }
+DebugLoc:        { File: binning.cpp, Line: 16, Column: 102 }
 Function:        .omp_outlined.
 Args:
   - Callee:          __kmpc_for_static_fini
@@ -3002,28 +478,68 @@ Args:
   - String:          ' because its definition is unavailable'
 ...
 --- !Missed
-Pass:            inline
-Name:            NoDefinition
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
 Function:        .omp_outlined.
 Args:
-  - Callee:          __kmpc_reduce_nowait
-  - String:          ' will not be inlined into '
-  - Caller:          .omp_outlined.
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 0 }
-  - String:          ' because its definition is unavailable'
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Missed
-Pass:            inline
-Name:            NoDefinition
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
 Function:        .omp_outlined.
 Args:
-  - Callee:          __kmpc_end_reduce_nowait
-  - String:          ' will not be inlined into '
-  - Caller:          .omp_outlined.
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 0 }
-  - String:          ' because its definition is unavailable'
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+Function:        .omp_outlined.
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
+Function:        .omp_outlined.
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
+Function:        .omp_outlined.
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+Function:        .omp_outlined.
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+Function:        .omp_outlined.
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
+...
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
+Function:        .omp_outlined.
+Args:
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Missed
 Pass:            gvn
@@ -3060,6 +576,7 @@ Args:
 --- !Missed
 Pass:            gvn
 Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
 Function:        .omp_outlined.
 Args:
   - String:          'load of type '
@@ -3072,6 +589,20 @@ Args:
 --- !Missed
 Pass:            gvn
 Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
+Function:        .omp_outlined.
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
 Function:        .omp_outlined.
 Args:
   - String:          'load of type '
@@ -3084,7 +615,46 @@ Args:
 --- !Missed
 Pass:            gvn
 Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
+Function:        .omp_outlined.
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+Function:        .omp_outlined.
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     call
+    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+Function:        .omp_outlined.
+Args:
+  - String:          'load of type '
+  - Type:            ptr
+  - String:          ' not eliminated'
+  - String:          ' because it is clobbered by '
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
+...
+--- !Missed
+Pass:            gvn
+Name:            LoadClobbered
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
 Function:        .omp_outlined.
 Args:
   - String:          'load of type '
@@ -3092,351 +662,42 @@ Args:
   - String:          ' not eliminated'
   - String:          ' in favor of '
   - OtherAccess:     store
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+    DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
   - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+  - ClobberedBy:     atomicrmw
+    DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
 ...
 --- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
 Function:        .omp_outlined.
 Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
 Function:        .omp_outlined.
 Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
 Function:        .omp_outlined.
 Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
 Function:        .omp_outlined.
 Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' in favor of '
-  - OtherAccess:     store
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 41 }
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-...
---- !Missed
-Pass:            gvn
-Name:            LoadClobbered
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp_outlined.
-Args:
-  - String:          'load of type '
-  - Type:            i32
-  - String:          ' not eliminated'
-  - String:          ' because it is clobbered by '
-  - ClobberedBy:     call
-    DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Missed
 Pass:            inline
@@ -3464,221 +725,73 @@ Args:
 ...
 --- !Analysis
 Pass:            loop-vectorize
-Name:            InterleavingNotBeneficial
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 64 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          the cost-model indicates that interleaving is not beneficial
-...
---- !Passed
-Pass:            loop-vectorize
-Name:            Vectorized
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 64 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'vectorized loop (vectorization width: '
-  - VectorizationFactor: '4'
-  - String:          ', interleaved count: '
-  - InterleaveCount: '1'
-  - String:          ')'
-...
---- !Missed
-Pass:            slp-vectorizer
-Name:            NotBeneficial
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 64 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'List vectorization was possible but not beneficial with cost '
-  - Cost:            '0'
-  - String:          ' >= '
-  - Treshold:        '0'
-...
---- !Missed
-Pass:            slp-vectorizer
-Name:            NotBeneficial
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 64 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'List vectorization was possible but not beneficial with cost '
-  - Cost:            '0'
-  - String:          ' >= '
-  - Treshold:        '0'
-...
---- !Missed
-Pass:            slp-vectorizer
-Name:            NotBeneficial
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 64 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'List vectorization was possible but not beneficial with cost '
-  - Cost:            '0'
-  - String:          ' >= '
-  - Treshold:        '0'
-...
---- !Missed
-Pass:            slp-vectorizer
-Name:            NotPossible
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 43 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'Cannot SLP vectorize list: vectorization was impossible'
-  - String:          ' with available vectorization factors'
-...
---- !Missed
-Pass:            slp-vectorizer
-Name:            NotBeneficial
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'List vectorization was possible but not beneficial with cost '
-  - Cost:            '0'
-  - String:          ' >= '
-  - Treshold:        '0'
-...
---- !Missed
-Pass:            slp-vectorizer
-Name:            NotBeneficial
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'List vectorization was possible but not beneficial with cost '
-  - Cost:            '0'
-  - String:          ' >= '
-  - Treshold:        '0'
-...
---- !Missed
-Pass:            slp-vectorizer
-Name:            NotBeneficial
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'List vectorization was possible but not beneficial with cost '
-  - Cost:            '0'
-  - String:          ' >= '
-  - Treshold:        '0'
-...
---- !Missed
-Pass:            slp-vectorizer
-Name:            NotBeneficial
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'List vectorization was possible but not beneficial with cost '
-  - Cost:            '0'
-  - String:          ' >= '
-  - Treshold:        '0'
-...
---- !Passed
-Pass:            loop-unroll
-Name:            FullyUnrolled
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'completely unrolled loop with '
-  - UnrollCount:     '25'
-  - String:          ' iterations'
-...
---- !Passed
-Pass:            loop-unroll
-Name:            PartialUnrolled
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 64 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'unrolled loop by a factor of '
-  - UnrollCount:     '5'
-...
---- !Analysis
-Pass:            loop-vectorize
-Name:            InterleavingNotBeneficial
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+Name:            CantVectorizeInstruction
+DebugLoc:        { File: binning.cpp, Line: 18, Column: 5 }
 Function:        .omp_outlined.
 Args:
-  - String:          the cost-model indicates that interleaving is not beneficial
+  - String:          'loop not vectorized: '
+  - String:          instruction cannot be vectorized
 ...
---- !Passed
+--- !Missed
 Pass:            loop-vectorize
-Name:            Vectorized
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+Name:            MissedDetails
+DebugLoc:        { File: binning.cpp, Line: 18, Column: 5 }
 Function:        .omp_outlined.
 Args:
-  - String:          'vectorized loop (vectorization width: '
-  - VectorizationFactor: '4'
-  - String:          ', interleaved count: '
-  - InterleaveCount: '1'
-  - String:          ')'
-...
---- !Analysis
-Pass:            loop-vectorize
-Name:            InterleavingNotBeneficial
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-Function:        .omp_outlined.
-Args:
-  - String:          the cost-model indicates that interleaving is not beneficial
-...
---- !Passed
-Pass:            loop-vectorize
-Name:            Vectorized
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
-Function:        .omp_outlined.
-Args:
-  - String:          'vectorized loop (vectorization width: '
-  - VectorizationFactor: '4'
-  - String:          ', interleaved count: '
-  - InterleaveCount: '1'
-  - String:          ')'
+  - String:          loop not vectorized
 ...
 --- !Missed
 Pass:            slp-vectorizer
-Name:            NotPossible
+Name:            NotBeneficial
 DebugLoc:        { File: binning.cpp, Line: 17, Column: 3 }
 Function:        .omp_outlined.
 Args:
-  - String:          'Cannot SLP vectorize list: vectorization was impossible'
-  - String:          ' with available vectorization factors'
+  - String:          'List vectorization was possible but not beneficial with cost '
+  - Cost:            '0'
+  - String:          ' >= '
+  - Treshold:        '0'
 ...
 --- !Missed
 Pass:            slp-vectorizer
-Name:            NotPossible
-DebugLoc:        { File: binning.cpp, Line: 17, Column: 3 }
+Name:            NotBeneficial
 Function:        .omp_outlined.
 Args:
-  - String:          'Cannot SLP vectorize list: vectorization was impossible'
-  - String:          ' with available vectorization factors'
+  - String:          'List vectorization was possible but not beneficial with cost '
+  - Cost:            '0'
+  - String:          ' >= '
+  - Treshold:        '0'
 ...
 --- !Missed
-Pass:            slp-vectorizer
-Name:            NotPossible
-DebugLoc:        { File: binning.cpp, Line: 17, Column: 3 }
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 33 }
 Function:        .omp_outlined.
 Args:
-  - String:          'Cannot SLP vectorize list: vectorization was impossible'
-  - String:          ' with available vectorization factors'
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
---- !Passed
-Pass:            slp-vectorizer
-Name:            VectorizedList
-DebugLoc:        { File: binning.cpp, Line: 17, Column: 3 }
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 20, Column: 52 }
 Function:        .omp_outlined.
 Args:
-  - String:          'SLP vectorized with cost '
-  - Cost:            '-9'
-  - String:          ' and with tree size '
-  - TreeSize:        '2'
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
---- !Passed
-Pass:            slp-vectorizer
-Name:            VectorizedList
-DebugLoc:        { File: binning.cpp, Line: 27, Column: 5 }
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 29, Column: 7 }
 Function:        .omp_outlined.
 Args:
-  - String:          'SLP vectorized with cost '
-  - Cost:            '-34'
-  - String:          ' and with tree size '
-  - TreeSize:        '17'
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
---- !Passed
-Pass:            loop-unroll
-Name:            FullyUnrolled
+--- !Missed
+Pass:            licm
+Name:            LoadWithLoopInvariantAddressInvalidated
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 8 }
 Function:        .omp_outlined.
 Args:
-  - String:          'completely unrolled loop with '
-  - UnrollCount:     '25'
-  - String:          ' iterations'
+  - String:          failed to move load with loop-invariant address because the loop may invalidate its value
 ...
 --- !Missed
 Pass:            regalloc
@@ -3686,9 +799,9 @@ Name:            SpillReloadCopies
 DebugLoc:        { File: binning.cpp, Line: 11, Column: 1 }
 Function:        _Z12BinParticlesRK13InputDataTypeRA10_A10_i
 Args:
-  - NumVRCopies:     '2'
+  - NumVRCopies:     '1'
   - String:          ' virtual registers copies '
-  - TotalCopiesCost: '2.000000e+00'
+  - TotalCopiesCost: '1.000000e+00'
   - String:          ' total copies cost '
   - String:          generated in function
 ...
@@ -3698,7 +811,7 @@ Name:            StackSize
 DebugLoc:        { File: binning.cpp, Line: 11, Column: 0 }
 Function:        _Z12BinParticlesRK13InputDataTypeRA10_A10_i
 Args:
-  - NumStackBytes:   '8'
+  - NumStackBytes:   '24'
   - String:          ' stack bytes in function'
 ...
 --- !Analysis
@@ -3712,7 +825,7 @@ Args:
   - String:          "\n"
   - String:          ''
   - String:          ': '
-  - INST_:           '13'
+  - INST_:           '14'
   - String:          "\n"
 ...
 --- !Analysis
@@ -3721,128 +834,26 @@ Name:            InstructionCount
 DebugLoc:        { File: binning.cpp, Line: 11, Column: 0 }
 Function:        _Z12BinParticlesRK13InputDataTypeRA10_A10_i
 Args:
-  - NumInstructions: '13'
-  - String:          ' instructions in function'
-...
---- !Analysis
-Pass:            prologepilog
-Name:            StackSize
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 0 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - NumStackBytes:   '0'
-  - String:          ' stack bytes in function'
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '5'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '3'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '1'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '15'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '1'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '76'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionCount
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 0 }
-Function:        .omp.reduction.reduction_func
-Args:
-  - NumInstructions: '101'
+  - NumInstructions: '14'
   - String:          ' instructions in function'
 ...
 --- !Missed
 Pass:            regalloc
 Name:            LoopSpillReloadCopies
-DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
+DebugLoc:        { File: binning.cpp, Line: 18, Column: 5 }
 Function:        .omp_outlined.
 Args:
   - NumSpills:       '1'
   - String:          ' spills '
-  - TotalSpillsCost: '7.509804e+00'
+  - TotalSpillsCost: '1.638000e+02'
   - String:          ' total spills cost '
-  - NumReloads:      '1'
-  - String:          ' reloads '
-  - TotalReloadsCost: '7.509804e+00'
-  - String:          ' total reloads cost '
-  - NumVRCopies:     '2'
+  - NumFoldedReloads: '1'
+  - String:          ' folded reloads '
+  - TotalFoldedReloadsCost: '1.638000e+02'
+  - String:          ' total folded reloads cost '
+  - NumVRCopies:     '3'
   - String:          ' virtual registers copies '
-  - TotalCopiesCost: '1.501961e+01'
+  - TotalCopiesCost: '4.914000e+02'
   - String:          ' total copies cost '
   - String:          generated in loop
 ...
@@ -3852,17 +863,21 @@ Name:            LoopSpillReloadCopies
 DebugLoc:        { File: binning.cpp, Line: 17, Column: 3 }
 Function:        .omp_outlined.
 Args:
-  - NumSpills:       '4'
+  - NumSpills:       '3'
   - String:          ' spills '
-  - TotalSpillsCost: '2.000000e+01'
+  - TotalSpillsCost: '1.739600e+02'
   - String:          ' total spills cost '
-  - NumReloads:      '4'
+  - NumReloads:      '2'
   - String:          ' reloads '
-  - TotalReloadsCost: '2.000000e+01'
+  - TotalReloadsCost: '1.016000e+01'
   - String:          ' total reloads cost '
-  - NumVRCopies:     '1'
+  - NumFoldedReloads: '1'
+  - String:          ' folded reloads '
+  - TotalFoldedReloadsCost: '1.638000e+02'
+  - String:          ' total folded reloads cost '
+  - NumVRCopies:     '3'
   - String:          ' virtual registers copies '
-  - TotalCopiesCost: '5.000000e+00'
+  - TotalCopiesCost: '4.914000e+02'
   - String:          ' total copies cost '
   - String:          generated in loop
 ...
@@ -3872,21 +887,21 @@ Name:            SpillReloadCopies
 DebugLoc:        { File: binning.cpp, Line: 16, Column: 1 }
 Function:        .omp_outlined.
 Args:
-  - NumSpills:       '11'
+  - NumSpills:       '4'
   - String:          ' spills '
-  - TotalSpillsCost: '2.939216e+01'
+  - TotalSpillsCost: '1.746000e+02'
   - String:          ' total spills cost '
-  - NumReloads:      '11'
+  - NumReloads:      '3'
   - String:          ' reloads '
-  - TotalReloadsCost: '2.900000e+01'
+  - TotalReloadsCost: '1.080000e+01'
   - String:          ' total reloads cost '
   - NumFoldedReloads: '1'
   - String:          ' folded reloads '
-  - TotalFoldedReloadsCost: '1.568628e-01'
+  - TotalFoldedReloadsCost: '1.638000e+02'
   - String:          ' total folded reloads cost '
-  - NumVRCopies:     '9'
+  - NumVRCopies:     '5'
   - String:          ' virtual registers copies '
-  - TotalCopiesCost: '2.294118e+01'
+  - TotalCopiesCost: '4.934000e+02'
   - String:          ' total copies cost '
   - String:          generated in function
 ...
@@ -3896,7 +911,7 @@ Name:            StackSize
 DebugLoc:        { File: binning.cpp, Line: 16, Column: 0 }
 Function:        .omp_outlined.
 Args:
-  - NumStackBytes:   '616'
+  - NumStackBytes:   '104'
   - String:          ' stack bytes in function'
 ...
 --- !Analysis
@@ -3924,7 +939,7 @@ Args:
   - String:          "\n"
   - String:          ''
   - String:          ': '
-  - INST_:           '54'
+  - INST_:           '30'
   - String:          "\n"
 ...
 --- !Analysis
@@ -3938,7 +953,7 @@ Args:
   - String:          "\n"
   - String:          ''
   - String:          ': '
-  - INST_:           '6'
+  - INST_:           '3'
   - String:          "\n"
 ...
 --- !Analysis
@@ -3952,13 +967,13 @@ Args:
   - String:          "\n"
   - String:          ''
   - String:          ': '
-  - INST_:           '2'
+  - INST_:           '8'
   - String:          "\n"
 ...
 --- !Analysis
 Pass:            asm-printer
 Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
+DebugLoc:        { File: binning.cpp, Line: 17, Column: 3 }
 Function:        .omp_outlined.
 Args:
   - String:          'BasicBlock: '
@@ -3966,21 +981,7 @@ Args:
   - String:          "\n"
   - String:          ''
   - String:          ': '
-  - INST_:           '12'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp_outlined.
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '63'
+  - INST_:           '4'
   - String:          "\n"
 ...
 --- !Analysis
@@ -4008,91 +1009,49 @@ Args:
   - String:          "\n"
   - String:          ''
   - String:          ': '
+  - INST_:           '3'
+  - String:          "\n"
+...
+--- !Analysis
+Pass:            asm-printer
+Name:            InstructionMix
+DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
+Function:        .omp_outlined.
+Args:
+  - String:          'BasicBlock: '
+  - BasicBlock:      ''
+  - String:          "\n"
+  - String:          ''
+  - String:          ': '
+  - INST_:           '3'
+  - String:          "\n"
+...
+--- !Analysis
+Pass:            asm-printer
+Name:            InstructionMix
+DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
+Function:        .omp_outlined.
+Args:
+  - String:          'BasicBlock: '
+  - BasicBlock:      ''
+  - String:          "\n"
+  - String:          ''
+  - String:          ': '
+  - INST_:           '25'
+  - String:          "\n"
+...
+--- !Analysis
+Pass:            asm-printer
+Name:            InstructionMix
+DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
+Function:        .omp_outlined.
+Args:
+  - String:          'BasicBlock: '
+  - BasicBlock:      ''
+  - String:          "\n"
+  - String:          ''
+  - String:          ': '
   - INST_:           '4'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp_outlined.
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '22'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp_outlined.
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '19'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp_outlined.
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '2'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp_outlined.
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '81'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp_outlined.
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '201'
-  - String:          "\n"
-...
---- !Analysis
-Pass:            asm-printer
-Name:            InstructionMix
-DebugLoc:        { File: binning.cpp, Line: 0, Column: 0 }
-Function:        .omp_outlined.
-Args:
-  - String:          'BasicBlock: '
-  - BasicBlock:      ''
-  - String:          "\n"
-  - String:          ''
-  - String:          ': '
-  - INST_:           '8'
   - String:          "\n"
 ...
 --- !Analysis
@@ -4101,6 +1060,6 @@ Name:            InstructionCount
 DebugLoc:        { File: binning.cpp, Line: 16, Column: 0 }
 Function:        .omp_outlined.
 Args:
-  - NumInstructions: '489'
+  - NumInstructions: '95'
   - String:          ' instructions in function'
 ...

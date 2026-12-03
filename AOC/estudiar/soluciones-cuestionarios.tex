@@ -1,0 +1,134 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=2.0cm,bottom=1.8cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{longtable}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{aoc}{RGB}{150,60,20}
+\definecolor{aoclight}{RGB}{250,242,235}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize AOC \,·\, Soluciones de los cuestionarios}
+\fancyhead[R]{\footnotesize Curso 2026--2027}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlist[enumerate]{leftmargin=1.9em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.1em,itemsep=1pt,topsep=1pt,parsep=0pt}
+
+\newtcolorbox{instrucciones}{colback=aoclight,colframe=aoc!70!black,boxrule=0.5pt,
+  arc=2pt,left=5pt,right=5pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,title={Instrucciones}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{blue!55!black},
+  commentstyle=\color{green!35!black},stringstyle=\color{red!45!black},
+  numbers=none,frame=single,rulecolor=\color{gray!40},backgroundcolor=\color{gray!5},
+  breaklines=true,columns=fullflexible,aboveskip=4pt,belowskip=4pt,showstringspaces=false}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries\color{aoc} Soluciones de los cuestionarios}\\[2pt]
+{\large Prácticas 1--3 \,·\, AOC \,·\, Curso 2026--2027}
+\end{center}
+\noindent En las preguntas de respuesta múltiple se indica el conjunto completo de opciones correctas; se han corregido como todo o nada. Recuerda la penalización del examen: tres fallos restan un acierto.
+\section*{Cuestionario 1}
+\begin{longtable}{@{}>{\bfseries}p{0.7cm} p{1.6cm} p{\dimexpr\textwidth-3.4cm\relax}@{}}
+\toprule
+\textbf{Nº} & \textbf{Resp.} & \textbf{Justificación} \\ \midrule
+\endfirsthead
+\toprule \textbf{Nº} & \textbf{Resp.} & \textbf{Justificación} \\ \midrule \endhead
+1 & c & 16 elementos/instrucción × 2 operaciones/instrucción (FMA) × 2 instrucciones/ciclo × 2,0 GHz = 128 GFLOPS por núcleo; × 8 núcleos = 1024 GFLOPS. \\
+2 & c & 2 controladores × 2 canales × 8 bytes × 2400 MHz = 76,8 GB/s. \\
+3 & b & Cada unidad segmentada admite una suma nueva por ciclo y tarda 4 ciclos: 2 unidades × 4 etapas = 8 sumas independientes simultáneas. Al pasar de 8 variables aparece la limitación estructural. \\
+4 & a, b, c & \texttt{lscpu} y \texttt{lshw} leen la configuración del sistema (CPU, cachés, DIMM, canales); \texttt{cpufetch} resume la CPU. \texttt{perf} mide contadores de rendimiento en ejecución, no describe el hardware. \\
+5 & b & \texttt{-march=native} permite usar todo el ISA de la máquina que compila; el binario deja de ser portable. \texttt{-mtune} solo cambia decisiones de optimización sin afectar a la compatibilidad. \\
+6 & c & El pico de memoria es una cota difícil de alcanzar: intervienen la placa, el controlador, el ruido en las conexiones y otros factores. Un 75 \% es un valor habitual incluso con benchmarks dedicados. \\
+7 & a, b, d & FMA hace multiplicación y suma (2 ops); AVX2 son 256 bits = 8 floats; el pico se calcula con núcleos físicos, no lógicos; y la frecuencia baja al activar todos los núcleos o vectores anchos. \\
+8 & b & 256 bits / 64 bits por double = 4 doubles (8 floats en simple precisión). \\
+9 & b & En B, la iteración i lee \texttt{a[i-1]}, que escribió la iteración anterior: dependencia RAW loop-carried. A, C y D tienen iteraciones independientes. \\
+10 & a & \texttt{parallel} solo crea el equipo de hilos; sin \texttt{for} no hay reparto de iteraciones. Todos calculan la integral completa (trabajo redundante) y el tiempo no mejora. \\
+11 & a & La sintaxis es \texttt{reduction(operador:variable)}, por ejemplo \texttt{reduction(+:integral)}. \texttt{atomic} y \texttt{critical} son directivas, no cláusulas con esa forma. \\
+12 & a, b, c & \texttt{novector} hace lo contrario: desactiva la vectorización. Las otras tres eliminan obstáculos (aliasing, falta de información de alineamiento y dependencias supuestas). \\
+13 & a, b, c, d & Las cuatro primeras son ciertas; \texttt{critical} es general (se suele implementar con un cerrojo) y por eso la última es falsa. \texttt{atomic} es más restrictivo pero más rápido. \\
+14 & a, b, c & \texttt{reduction} controla cómo se combina una variable, no cuántos hilos se crean. \\
+15 & a, b, d & El IPC es instrucciones/ciclos, no al revés. Las otras tres definiciones son las de las transparencias. \\
+16 & b & \texttt{pow} es \texttt{double pow(double,double)} y los datos son \texttt{float}, así que el compilador inserta conversiones (\texttt{type converts: 3}). \texttt{powf} trabaja en simple precisión. \\
+17 & a & IPC = instrucciones retiradas por ciclo. Un IPC mayor indica que se aprovecha mejor el cauce, aunque el tiempo total es la métrica final. \\
+18 & a, b, c & La expresión es algebraicamente equivalente: no cambia el resultado de forma apreciable. Se evitan la división y la potencia, y se puede emplear \texttt{vrsqrtps} con multiplicaciones. \\
+19 & b & En SoA cada componente tiene su propio array contiguo: los elementos consecutivos están a distancia 1. \\
+20 & a, b, c, d & La última es falsa: en compiladorintel el problema es pequeño (16 384 partículas) y los atómicos añaden sobrecoste, así que el tiling puede no mejorar. Las otras cuatro son correctas. \\
+\bottomrule
+\end{longtable}
+\clearpage
+\section*{Cuestionario 2}
+\begin{longtable}{@{}>{\bfseries}p{0.7cm} p{1.6cm} p{\dimexpr\textwidth-3.4cm\relax}@{}}
+\toprule
+\textbf{Nº} & \textbf{Resp.} & \textbf{Justificación} \\ \midrule
+\endfirsthead
+\toprule \textbf{Nº} & \textbf{Resp.} & \textbf{Justificación} \\ \midrule \endhead
+1 & d & 4 elementos × 2 ops (FMA) × 2 instrucciones/ciclo × 3,0 GHz = 48 GFLOPS por núcleo; × 4 = 192 GFLOPS. \\
+2 & b & Solo cuenta el canal poblado: 1 × 1 × 8 bytes × 2666 MHz = 21,33 GB/s. El segundo canal no aporta si no tiene módulo. \\
+3 & b & \texttt{/proc/meminfo} da memoria del sistema; \texttt{gprof} y \texttt{perf} miden ejecuciones. Los detalles de microarquitectura están en wikichip, ark.intel.com y los manuales de optimización. \\
+4 & a, b, c & \texttt{peak-flops} mide operaciones en coma flotante por segundo; el ancho de banda lo mide \texttt{peak-mem}. \\
+5 & b & Sin \texttt{--accurate}, \texttt{cpufetch} puede usar una frecuencia que no corresponde al escenario de todos los núcleos vectorizando, y el pico calculado sale mal. \\
+6 & a, b, c & El programa usa \texttt{float}; no hay truncamiento a entero. La no asociatividad de la coma flotante y la pérdida de precisión explican las diferencias entre versiones y con \texttt{-ffast-math}. \\
+7 & a, b, c, d & BLAS nació en Fortran, pero tiene interfaces para C/C++ y otros lenguajes; la última es falsa. Las bibliotecas están muy optimizadas y ahorran trabajo y errores. \\
+8 & d & \texttt{parallel for} reparte iteraciones entre hilos (MIMD); no genera instrucciones SIMD. Las otras tres son las vías clásicas de vectorización (más las bibliotecas ya vectorizadas). \\
+9 & a & \texttt{restrict} promete que el objeto solo es accesible por ese puntero, lo que evita recargas conservadoras. La alineación se indica con \texttt{assume\_aligned}. \\
+10 & b & Al leer \texttt{a[i+1]} antes de escribir \texttt{a[i]}, desaparece la dependencia entre iteraciones. El compilador puede hacer este reordenamiento, pero no siempre lo garantiza. \\
+11 & a, b, c & \texttt{omp simd} es una directiva SIMD: no crea hilos (para eso está \texttt{omp parallel}). Las otras tres son correctas. \\
+12 & b & El multiversioning es una red de seguridad ante un posible aliasing: elige la versión vectorial solo si la comprobación en ejecución confirma que es seguro. \texttt{\#pragma ivdep} lo evita. \\
+13 & a, b, c, d & \texttt{taskwait} espera a las tareas hijas de la tarea actual, no a todo el equipo; por eso la última es falsa. Las otras cuatro son requisitos de la paralelización con tareas. \\
+14 & a, b, c, d & La última es falsa: en este caso la paralelización por datos es más competitiva. La diferencia depende del tamaño del problema y del sobrecoste de creación y sincronización de tareas. \\
+15 & a & Se suma un término muy pequeño al cuadrado de la distancia para que el denominador nunca sea cero cuando una partícula se compara consigo misma. \\
+16 & d & La vectorización efectiva (SoA + alineamiento) es la que más mejora: permite pasar de \textasciitilde{}83 a \textasciitilde{}209 GFLOPS con ICC. La paralelización también ayuda, pero menos. \\
+17 & a, b, c & La métrica final es el tiempo, no el IPC. \texttt{perf} suma contadores de todos los CPUs y el trabajo, aunque algo mayor, se reparte entre núcleos. \\
+18 & b & El tiling sobre \texttt{j} es cache blocking; sobre \texttt{i}, register blocking (unroll-and-jam). \texttt{strip-mining} es solo la partición del bucle en tiras, un paso del tiling. \\
+19 & a & Con un problema pequeño los datos ya se reutilizan razonablemente, y las operaciones atómicas necesarias para evitar carreras cuestan más de lo que ahorra el bloqueo. \\
+20 & a, b, c, d & AoS agrupa los datos de una partícula, pero obliga a stride 6 al recorrer una componente; para vectorizar se prefiere SoA. La última es falsa. \\
+\bottomrule
+\end{longtable}
+\clearpage
+\section*{Cuestionario 3}
+\begin{longtable}{@{}>{\bfseries}p{0.7cm} p{1.6cm} p{\dimexpr\textwidth-3.4cm\relax}@{}}
+\toprule
+\textbf{Nº} & \textbf{Resp.} & \textbf{Justificación} \\ \midrule
+\endfirsthead
+\toprule \textbf{Nº} & \textbf{Resp.} & \textbf{Justificación} \\ \midrule \endhead
+1 & c & 4 elementos × 1 operación × 2 instrucciones/ciclo × 3,0 GHz = 24 GFLOPS por núcleo; × 2 núcleos = 48 GFLOPS. \\
+2 & a, b, c & Un double ocupa el doble, así que caben la mitad por registro; el pico cae aproximadamente a la mitad. La frecuencia no cambia por usar doble precisión. \\
+3 & c & 1 controlador × 4 canales × 8 bytes × 3200 MHz = 102,4 GB/s. \\
+4 & a, b, c & \texttt{peak-mem} mide el ancho de banda alcanzado; el pico teórico se calcula con la fórmula y los datos del hardware, no lo calcula el benchmark. \\
+5 & a & El escalado dinámico de frecuencia (DVFS) reduce la frecuencia cuando se usan todos los núcleos o instrucciones vectoriales anchas; además hay sobrecoste de control y de medida. \\
+6 & d & GCC y Clang vectorizan a partir de \texttt{-O3}; ICC lo hace desde \texttt{-O2}. \\
+7 & a, b, c, d & El programa mide latencia y número de unidades de suma, no ancho de banda. Las otras afirmaciones describen su diseño. \\
+8 & b & Es una promesa de no aliasing. Sin ella, el compilador debe suponer que escribir en un array puede modificar otro y recargar datos. \\
+9 & a, b, c, d & La alineación importa en cualquier memoria (pila, heap, estática). Las otras cuatro son correctas. \\
+10 & b & B escribe \texttt{a[i]} y lo lee en la misma iteración (forward). A tiene una RAW loop-carried, C una variable inducida y D un escalar reutilizado entre iteraciones (necesita expansión escalar). \\
+11 & a, b, c, d & \texttt{omp parallel for} usa hilos (MIMD), no SIMD; la última es falsa. Las otras cuatro son correctas. \\
+12 & b & El mensaje aparece dentro de un bucle vectorizado: indica que las cargas se hacen con stride 6, como corresponde a un AoS. Se corrige con SoA (stride 1). \\
+13 & a, b, c & \texttt{firstprivate} da una copia privada, pero si luego se suma a la compartida sin sincronización vuelve la carrera. Las otras tres opciones garantizan exclusión mutua o reducción segura. \\
+14 & a & Es un punto de sincronización de tareas: la tarea padre no sigue hasta que acaban sus tareas hijas. \\
+15 & a & Se añade al cuadrado de la distancia para que el denominador no sea cero en la autointeracción. \\
+16 & a & \texttt{cache-references} cuenta accesos a la LLC (puede incluir prefetch y coherencia); \texttt{L1-dcache-loads} se refiere solo a la L1 de datos. \\
+17 & a, b, c & El tiling solo tiene sentido si el problema está limitado por memoria y el bloqueo mejora la reutilización; no es una mejora garantizada. \\
+18 & b & Es una transformación algebraica: el recíproco de la raíz cuadrada se calcula con \texttt{vrsqrtps} y el cubo con multiplicaciones; se eliminan la división y la potencia. \\
+19 & a & Con \texttt{collapse(2)}, cada par (jj, i) puede ejecutarse en un hilo distinto y varios bloques \texttt{jj} actualizan la misma \texttt{vx[i]}, \texttt{vy[i]} o \texttt{vz[i]}. \\
+20 & a, b, c & La reducción de fuerza es una optimización escalar (operaciones), no del acceso a memoria. \\
+\bottomrule
+\end{longtable}
+\end{document}

@@ -1,0 +1,394 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=2.0cm,bottom=1.9cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\usepackage{multicol}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{aoc}{RGB}{150,60,20}
+\definecolor{aoclight}{RGB}{250,242,235}
+
+\titleformat{\section}{\large\bfseries\color{aoc}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titleformat{\subsection}{\normalsize\bfseries\color{aoc!85!black}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.5pt}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.1em,itemsep=0.5pt,topsep=1pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=0.5pt,topsep=1pt,parsep=0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize AOC \,·\, Resumen de prácticas}
+\fancyhead[R]{\footnotesize Curso 2026--2027}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtcolorbox{formula}[1][]{colback=aoclight,colframe=aoc!70!black,boxrule=0.5pt,
+  arc=2pt,left=4pt,right=4pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{aviso}[1][]{colback=yellow!6,colframe=orange!75!black,boxrule=0.5pt,
+  arc=2pt,left=4pt,right=4pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{blue!55!black},
+  commentstyle=\color{green!35!black},stringstyle=\color{red!45!black},
+  numbers=left,numberstyle=\tiny\color{gray},frame=single,rulecolor=\color{gray!40},
+  backgroundcolor=\color{gray!5},breaklines=true,columns=fullflexible,
+  aboveskip=3pt,belowskip=3pt,showstringspaces=false}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{aoc} Resumen de prácticas de AOC}\\[2pt]
+{\large Preparación del cuestionario de prácticas \,·\, Curso 2026--2027}\\[1pt]
+{\small Prácticas 1, 2 y 3 \,·\, Arquitectura y Organización de Computadores \,·\, Universidad de Murcia}
+\end{center}
+
+\begin{aviso}[Lo que se sabe del examen]
+Cuestionario íntegramente tipo test, con preguntas de \textbf{respuesta única} y de \textbf{respuesta múltiple};
+ambos tipos tienen dificultad y puntuación similares. \textbf{Tres respuestas incorrectas restan una correcta.}
+No hay acceso a materiales ni a terminal (todo se responde en AulaVirtual). No se pregunta la sintaxis concreta
+de los comandos, sino \textbf{qué hacen a grandes rasgos} (p.\ ej.\ \code{lshw} da información del hardware).
+Sí puede haber código y preguntas de cálculo: importa el resultado final, y hay un campo de borrador para los pasos.
+\end{aviso}
+
+%=====================================================================
+\section{Práctica 1: introducción a la computación de alto rendimiento}
+
+\subsection{Conocer la máquina: qué herramienta da qué}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Herramienta} & \textbf{Información que proporciona} \\
+\midrule
+\code{/proc/cpuinfo}, \code{lscpu} & Modelo de CPU, núcleos, frecuencias, tamaños de caché, flags del ISA \\
+\code{lshw -C memory} & Módulos DIMM, controladores de memoria, canales, frecuencia de memoria \\
+\code{cpufetch} & Resumen visual de la CPU; con \code{--accurate} usa la frecuencia vectorial con todos los núcleos \\
+\code{perf stat} & Contadores hardware: ciclos, instrucciones, accesos y fallos de caché \\
+ark.intel.com, amd.com, wikichip.org & Especificaciones oficiales y detalles de microarquitectura \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Rendimiento pico en coma flotante}
+\begin{formula}[Fórmula del rendimiento pico]
+\[
+R_{\text{pico}}(tipo) = \frac{\text{elementos}}{\text{instrucción}}\times
+\frac{\text{operaciones}}{\text{instrucción}}\times
+\frac{\text{instrucciones}}{\text{ciclo}}\times f_{n}\times
+\frac{\text{cores}}{\text{procesador}}\times \text{procesadores}
+\]
+\end{formula}
+\begin{itemize}
+\item \textbf{elementos/instrucción}: 1 si la instrucción es escalar; si es SIMD, el ancho de la unidad vectorial
+  (AVX2 = 8 floats o 4 doubles; AVX-512 = 16 floats o 8 doubles).
+\item \textbf{operaciones/instrucción}: 1 normalmente; \textbf{2 si es FMA} (multiplicación + suma).
+\item \textbf{instrucciones/ciclo}: se aproxima por el número de unidades vectoriales (2 si hay 2 FMA).
+\item \textbf{frecuencia}: la del núcleo con ese número de núcleos activos; no es la máxima nominal y baja
+  un 10--30\,\% al usar todos los núcleos o vectores anchos. \code{peak-freq} o \code{cpufetch --accurate} la miden.
+\item \textbf{cores/procesador}: núcleos \emph{físicos}; SMT/HyperThreading no cuenta.
+\end{itemize}
+
+\textbf{Ejemplo (i5-6400 Skylake, 4 núcleos, AVX2, 2 unidades FMA):}
+\[
+R_{\text{pico},1}(sp)= 8\times 2\times 2\times 3300\,\text{MHz}=105{,}6\ \text{GFLOPS}
+\]
+\[
+R_{\text{pico},4}(sp)= 8\times 2\times 2\times 3100\,\text{MHz}\times 4=396{,}8\ \text{GFLOPS}
+\]
+Medido: \code{peak-flops} con GCC da 105{,}21 GFLOPS (1 hilo) y 396{,}10 GFLOPS (4 hilos), casi el 100\,\%;
+ICC se queda en el 66\,\% y Clang en el 30\,\%. \code{peakperf} (intrínsecos, \code{\_mm256\_fmadd\_ps}) llega a
+104{,}92 y 396{,}35 GFLOPS. Sin optimizar, el mismo código baja a 0{,}76 GFLOPS.
+
+\subsection{Ancho de banda pico a memoria}
+\begin{formula}[Fórmula del ancho de banda]
+\[
+B_{\text{pico}} = \text{controladores}\times \frac{\text{canales}}{\text{controlador}}\times
+\frac{\text{bytes}}{\text{transferencia}}\times f_{\text{memoria}}
+\]
+\end{formula}
+Solo cuentan los canales \textbf{realmente poblados} con módulos. En el servidor de ejemplo hay 1 controlador,
+2 canales, pero un único DIMM de 8 GiB a 2133 MHz: \(1\times1\times8\times2133\,\text{MHz}=17{,}064\) GB/s.
+Medido con \code{peak-mem} se llega como máximo a \(\approx 13\) GB/s, el \textbf{75\,\%} del pico: el subsistema
+de memoria depende de la implementación hardware, del ruido electromagnético y de otros factores, así que el
+pico teórico es una cota difícil de alcanzar. \code{memcpy} (optimizado a mano) iguala a las tres implementaciones
+(12{,}8--13{,}0 GB/s), mientras que una copia manual en C++ con GCC/Clang solo logra 9{,}11 GB/s.
+
+\subsection{El compilador y sus opciones}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Opción} & \textbf{Efecto} \\
+\midrule
+\code{-O0} & Sin optimizar (útil para depurar). \\
+\code{-O1}, \code{-O2} & Optimización limitada / moderada. ICC ya vectoriza con \code{-O2}. \\
+\code{-O3} & Optimización agresiva; GCC y Clang activan la vectorización automática. \\
+\code{-march=native} & Genera código con las instrucciones de la máquina de compilación (binario no portable). \\
+\code{-mtune=native} & Ajusta las decisiones de optimización a esa CPU, sin cambiar la compatibilidad. \\
+\code{-xhost} & Equivalente a \code{-march} + \code{-mtune} en ICC. \\
+\code{-Wall}, \code{-g} & Avisos / información de depuración. \\
+\code{-ffast-math} & Asume aritmética real (p.\ ej.\ suma asociativa); permite reordenar y vectorizar, puede cambiar el resultado. \\
+\code{-fopenmp} & Activa OpenMP. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Los compiladores modernos generan mejor ensamblador que el programador medio, pero hay que darles código de calidad
+y no ``optimizar a ciegas'' sin medir. Cuando se busca el máximo absoluto (benchmarks), se usan \textbf{intrínsecos}
+o ensamblador para controlar exactamente las instrucciones; \code{peakperf} es el ejemplo.
+
+\subsection{Riesgos de datos: latencia y número de unidades funcionales}
+\code{data-hazards.cpp} ejecuta 20 versiones de una función que suma 1{,}0 a entre 1 y 20 variables independientes,
+con intrínsecos y pragmas para controlar el código generado. Como hay dependencias RAW dentro de cada variable,
+cada suma espera a la anterior; las instrucciones de control del bucle se solapan gracias al procesador
+superescalar y fuera de orden. Para 1 variable:
+\[
+T=\frac{\text{iteraciones}\times c}{f}
+\quad\Longrightarrow\quad
+c=\frac{T\cdot f}{\text{iteraciones}}=\frac{0{,}78\ \text{s}\times 3300\ \text{MHz}}{640\,000\,000}=4{,}02\ \text{ciclos}
+\]
+El tiempo es \textbf{constante hasta 8 variables} y crece linealmente a partir de 9: hay
+\textbf{2 unidades de suma} segmentadas de \textbf{latencia 4}, lo que permite tener \(2\times4=8\) sumas
+independientes en vuelo. El experimento admite como máximo 15 variables porque hay 16 registros \code{xmm}
+y uno guarda la constante 1{,}0. El valor de \code{result} no coincide con el número de iteraciones por la
+\textbf{pérdida de precisión} al sumar 1{,}0 a un float ya grande y por el \textbf{orden de las sumas}
+(la versión sin intrínsecos cambia con \code{-ffast-math}, que permite reasociar).
+
+\subsection{Bibliotecas HPC}
+Usar una biblioteca optimizada evita reinventar la rueda y suele batir al código propio:
+\textbf{BLAS} (álgebra lineal; \code{SGEMM} multiplica matrices en simple precisión), \textbf{FFTW} (Fourier),
+\textbf{NAMD} y \textbf{GROMACS} (bioinformática). BLAS nació en Fortran en 1979 y es un estándar de facto;
+LAPACK se apoya en él. En la multiplicación de matrices, cambiar el orden de bucles de \code{ijk} a \code{ikj}
+mejora la localidad y reduce fallos de caché. Resultados con matrices \(5000\times5000\) en el servidor:
+\code{basic} 1{,}24, \code{ikj} 6{,}76, \code{basic\_omp} 4{,}25, \code{ikj\_omp} 21{,}70 y
+\textbf{BLAS 341{,}49 GFLOPS} (\(\approx 86\)\,\% del pico de 396{,}8).
+
+%=====================================================================
+\section{Práctica 2: vectorización y paralelización}
+
+\subsection{SIMD: anchos y estrategias}
+SSE = 128 bits (4 floats / 2 doubles), AVX y AVX2 = 256 bits (8 / 4), AVX-512 = 512 bits (16 / 8).
+Formas de vectorizar: (1) ensamblador, (2) intrínsecos, (3) vectorización automática del compilador,
+(4) biblioteca ya vectorizada. En la suma de arrays del servidor, pasar de no vectorizado a vectorizado
+supone \(2{,}12\to15{,}5\) GFLOP/s: \textbf{speedup 7{,}31$\times$} y \textbf{91{,}7\,\% de eficiencia}
+respecto al máximo teórico de AVX2 (8 floats). No se llega al 100\,\% por la frecuencia (DVFS), los accesos
+a memoria y el sobrecoste; con arrays mayores que la caché el beneficio cae porque el problema pasa a estar
+limitado por memoria.
+
+\subsection{Ayudar al compilador}
+\begin{itemize}
+\item \code{restrict} (C) o \code{\_\_restrict\_\_} (C++): el puntero no se solapa con ningún otro.
+  Sin ello, tras escribir en el destino el compilador debe recargar los datos de origen por posible aliasing.
+\item \code{std::assume\_aligned<N>(p)}: el puntero está alineado a \(N\) bytes. Con AVX2 lo óptimo son 32 bytes;
+  con AVX-512, 64. Para reservar memoria alineada: \code{std::aligned\_alloc} o \code{posix\_memalign}.
+\item Informes de vectorización: ICC \code{-qopt-report[=5]} y \code{-qopt-report-file=f};\newline
+  GCC \code{-fopt-info-all=f}; Clang \code{-foptimization-record-file=f}.
+\item Mensajes típicos: \texttt{LOOP WAS VECTORIZED}; \texttt{SIMD LOOP WAS VECTORIZED} (tras
+  \code{\#pragma omp simd}); \texttt{FUNCTION WAS VECTORIZED} (tras \code{\_\_attribute\_\_((vector))});
+  \texttt{non-unit strided load ... stride is 6} (vectorizado pero con paso distinto de 1, menos eficiente);
+  \texttt{masked} cuando hay un \code{if} dentro del bucle (no se usan todos los elementos del vector).
+\item Pragmas: \code{\#pragma novector} desactiva la vectorización; \code{\#pragma omp simd} la pide;
+  \code{\#pragma ivdep} ignora dependencias supuestas entre direcciones.
+\item \textbf{Multiversioning}: si el compilador no puede demostrar que no hay aliasing, genera una versión
+  vectorizada y otra escalar y elige en tiempo de ejecución; esa comprobación cuesta rendimiento.
+  \code{\#pragma ivdep} lo elimina cuando el programador sabe que es seguro.
+\end{itemize}
+
+\subsection{Dependencias en bucles}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.9cm}Xl@{}}
+\toprule
+\textbf{Código} & \textbf{Situación} & \textbf{¿Vectorizable?} \\
+\midrule
+\code{a[i]=b[i]+c[i]; d[i]=a[i]+1;} & Dependencia forward acíclica (misma iteración) & Sí \\
+\code{a[i]=b[i]+c[i]; d[i]=a[i+1]+1;} & Dependencia backward (entre iteraciones) & Reordenando sentencias \\
+\code{a[i]=a[i-1]+b[i];} & Dependencia loop-carried RAW & No directamente \\
+\code{a=b[i]+1; c[i]=a+2;} & Escalar reutilizado: anti-dependencia & Con expansión escalar \\
+\code{s+=2; a[i]=s*b[i];} & Variable inducida & Sustituyendo \(s=2(i+1)\) \\
+\code{if (i\%2==0) b[i]=a[i]+b[i];} & Máscara & Sí, con operaciones masked \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Regla de oro: \textbf{no puede haber dependencias loop-carried}; las iteraciones consecutivas deben poder
+ejecutarse a la vez dentro de una iteración vectorial. Transformaciones para eliminarlas: separar/distribuir
+las instrucciones independientes, expansión escalar, sustitución de variables inducidas, congelar/ignorar
+bucles y, en último extremo, cambiar el algoritmo.
+
+\subsection{OpenMP}
+\begin{itemize}
+\item \code{omp\_get\_max\_threads()}, \code{omp\_get\_thread\_num()}, \code{omp\_get\_wtime()};
+  cabecera \code{<omp.h>}.
+\item \code{\#pragma omp parallel}: todos los hilos ejecutan el bloque.\newline
+  Número de hilos con \code{num\_threads(N)}, \code{omp\_set\_num\_threads(N)} o la variable \code{OMP\_NUM\_THREADS}.
+\item \code{\#pragma omp parallel for}: reparte las iteraciones. Sin \code{for}, cada hilo recorre el bucle
+  completo (trabajo redundante, mismo resultado, sin mejora).
+\item Condiciones de carrera: \code{atomic} (solo operaciones escalares, se implementa con instrucciones RMW,
+  más rápido), \code{critical} (cualquier bloque, cerrojo) o \code{reduction(+:integral)} (cada hilo acumula
+  una copia privada y al final se combinan de forma segura).
+\item Tareas: \code{\#pragma omp task} debe estar dentro de una región \code{parallel};
+  \code{shared(child\_integral)} porque por defecto la tarea haría copia privada; \code{\#pragma omp taskwait}
+  espera a las tareas hijas antes de sumar; \code{single} o \code{master} hacen que solo un hilo inicie la recursión.
+\end{itemize}
+
+\subsection{Rendimiento de la paralelización}
+Integral de \(1/\sqrt{x}\) con \(10^{10}\) puntos en el servidor: secuencial 15{,}32 s; paralelización por datos
+4{,}34 s (\textbf{3{,}52$\times$}); por tareas 5{,}67 s (\textbf{2{,}70$\times$}). La de datos es un
+\textbf{30\,\% más rápida} que la de tareas. La diferencia depende del tamaño del problema: las tareas tienen
+sobrecoste de creación y sincronización, y su ventaja aparece cuando el reparto estático del bucle se desequilibra.
+
+%=====================================================================
+\section{Práctica 3: optimización del rendimiento de un CMP}
+
+\subsection{Método y herramienta \code{perf}}
+Antes de optimizar hay que \textbf{medir} y \textbf{comprobar que el resultado sigue siendo correcto}
+(en nbody se conserva \code{MoveParticles\_Orig()} como referencia). La métrica principal es el tiempo
+(o GFLOPS). \code{perf stat -d -e cache-references,cache-misses,cycles,instructions ejecutable} da:
+\begin{itemize}
+\item \code{cache-references}: accesos a la caché de último nivel (puede incluir prefetch y coherencia).
+\item \code{cache-misses}: accesos que no atendió ninguna caché; con el anterior se obtiene el \emph{miss rate}.
+\item \code{cycles}: ciclos de reloj. \quad \code{instructions}: instrucciones retiradas (commit) del ROB.
+\item \code{L1-dcache-loads/-misses}, \code{LLC-loads/-misses}: accesos y fallos en L1 de datos y LLC.
+\item \(\text{IPC}=\text{instrucciones}/\text{ciclos}\). Ojo: \code{perf} \textbf{suma los contadores de todos
+  los procesadores}, no da el tiempo.
+\end{itemize}
+
+\subsection{Optimización escalar}
+\begin{itemize}
+\item \textbf{Conversiones de tipo}: el informe de ICC muestra \texttt{type converts: 3} en el bucle interno
+  porque \code{pow} es \code{double pow(double,double)} y los datos son \code{float}. Cambiar a \code{powf}
+  elimina las conversiones: +20\,\% ICC, +30\,\% GCC y el doble con Clang.
+\item \textbf{Reducción de fuerza}: sustituir operaciones caras por equivalentes baratas.
+\[
+\Delta F_\alpha=\frac{d_\alpha}{\left(d_x^2+d_y^2+d_z^2+\text{softening}\right)^{3/2}}
+\quad\longrightarrow\quad
+\Delta F_\alpha=d_\alpha\times\left(\frac{1}{\sqrt{d_x^2+d_y^2+d_z^2+\text{softening}}}\right)^{3}
+\]
+  Desaparecen la división (se cambia por multiplicar por el recíproco) y la potencia (raíz cuadrada + dos
+  multiplicaciones), y se puede usar \code{vrsqrtps} (recíproco de la raíz cuadrada). Mejora: +24\,\% ICC,
+  +4\,\% GCC, nada en Clang (que ya lo hacía bien).
+\item Otras reglas generales: mover invariantes fuera del bucle, \emph{inlining}, evitar conversiones, usar FMA
+  y multiplicación en vez de división, explotar localidad, preferir SoA y usar padding.
+\end{itemize}
+
+\subsection{Paralelización}
+Se paraleliza el bucle \textbf{exterior} (el interior es el candidato a vectorizar). El resultado sigue siendo
+correcto porque es paralelismo de datos: se reparten las partículas entre hilos. Tras paralelizar, \code{perf}
+muestra un 4\,\% más de instrucciones y un 18\,\% más de ciclos, y el IPC baja un 12\,\%, pero el tiempo casi se
+reduce a la mitad: hay más trabajo total (sincronización) repartido entre varios núcleos, y cada núcleo va algo
+más despacio (menos IPC y probablemente menos frecuencia).
+
+\subsection{Vectorización: AoS \(\to\) SoA y alineamiento}
+Con un array de estructuras (\code{ParticleType} con \(x,y,z,vx,vy,vz\)) las componentes consecutivas están a
+\textbf{stride 6}: el informe dice \texttt{non-unit strided load ... stride is 6}. Cambiando a una estructura de
+arrays (\code{ParticleSet} con seis arrays) el acceso pasa a \textbf{stride 1}. Además hay que alinear a 32 bytes
+(AVX2) o 64 (AVX-512) con \code{std::aligned\_alloc}/\code{posix\_memalign}, informar con
+\code{std::assume\_aligned} y, en ICC, \code{\#pragma vector aligned}. Es la optimización que da el salto mayor:
+ICC pasa de 82{,}9 a 209 GFLOPS.
+
+\subsection{Acceso a memoria: tiling}
+Solo tiene sentido si el problema es \emph{memory-bound} (no si es \emph{compute-bound}). Tres técnicas:
+paso unidad, alineamiento/padding y \textbf{loop tiling} (\emph{cache blocking}) para reutilizar datos en caché.
+El \emph{padding} (rellenar los arrays para que los datos de hilos distintos no compartan línea de caché) evita
+además el \textbf{false sharing} entre hilos.
+El tiling es \emph{strip-mining} + intercambio de bucles (+ \code{collapse(2)} para unir los dos bucles exteriores
+y repartirlos mejor entre hilos):
+\begin{lstlisting}[language=C++]
+#pragma omp parallel for collapse(2)
+for (int jj = 0; jj < nParticles; jj += TILE)
+  for (int i = 0; i < nParticles; i++) {
+    for (int j = jj; j < jj + TILE; j++) { /* fuerza i-j */ }
+    #pragma omp atomic
+    particle.vx[i] += dt * Fx;   // idem vy, vz
+  }
+\end{lstlisting}
+TILE debe ser \textbf{múltiplo de 64} (en el ejemplo, 4096) y hay que ajustarlo experimentalmente. Aparecen
+condiciones de carrera al actualizar la velocidad de la misma partícula desde bloques \code{jj} distintos, de ahí
+los \code{atomic}. Aplicar tiling sobre \code{i} se llama \emph{register blocking} o \emph{unroll-and-jam}.
+En el servidor el tiling no mejora (incluso empeora levemente) porque el problema es pequeño (16\,384 partículas)
+y los atómicos añaden sobrecoste; en otros equipos puede dar entre un 5 y un 40\,\%. Aun así, reduce los accesos a
+la LLC en torno a \(10\times\).
+
+\subsection{Resultados del caso nbody}
+Rendimiento en GFLOPS (mayor es mejor):
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Versión} & \textbf{GCC} & \textbf{Clang} & \textbf{ICC} \\
+\midrule
+01-messages            & 5{,}00  & 6{,}30  & 14{,}60 \\
+02-conversions         & 6{,}90  & 13{,}50 & 17{,}60 \\
+03-strength-reduction  & 7{,}20  & 13{,}60 & 21{,}90 \\
+04-parallel            & 27{,}00 & 44{,}50 & 82{,}90 \\
+05-vectorization       & 200{,}40 & 195{,}10 & 209{,}00 \\
+06-tiling              & 192{,}40 & 195{,}20 & 197{,}80 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Orden de las optimizaciones: conversiones \(\to\) reducción de fuerza \(\to\) paralelización \(\to\) SoA +
+alineamiento \(\to\) tiling. Cada paso se valida contra la versión original y se mide con \code{perf}.
+
+%=====================================================================
+\clearpage
+\section{Chuleta final}
+
+\begin{minipage}[t]{0.49\textwidth}
+\textbf{Formulario}
+\begin{itemize}
+\item \(R_{\text{pico}}=\) elem/instr \(\times\) ops/instr \(\times\) instr/ciclo \(\times f\times\) cores \(\times\) sockets.
+\item FMA: 2 ops/instr. SMT no cuenta.
+\item \(B_{\text{pico}}=\) controladores \(\times\) canales \(\times\) bytes \(\times f_{\text{mem}}\).
+\item \(T=\) iteraciones \(\times\) ciclos \(/ f\); \(c=Tf/N\).
+\item Speedup \(=T_{\text{sec}}/T_{\text{par}}\); eficiencia \(=\) speedup \(/\) núcleos.
+\item \(\text{IPC}=\) instrucciones/ciclos; miss rate \(=\) fallos/accesos.
+\end{itemize}
+
+\textbf{Números del servidor}
+\begin{itemize}
+\item i5-6400: 4 núcleos, sin SMT, 3{,}3 GHz máximo, AVX2, 2 FMA, L3 6 MiB, 1 DIMM 2133 MHz.
+\item Pico SP: 105{,}6 (1 núcleo) / 396{,}8 GFLOPS (4).
+\item Memoria: 17{,}064 GB/s teóricos; 75\,\% alcanzable.
+\item Latencia de suma: 4 ciclos; 2 unidades; 8 sumas en vuelo; máx.\ 15 variables.
+\item Vectorización: \(2{,}12\to15{,}5\) GFLOP/s (\(7{,}31\times\), 91{,}7\,\%).
+\item Integral: 15{,}32 s secuencial; 4{,}34 s datos (\(3{,}52\times\)); 5{,}67 s tareas (\(2{,}70\times\)).
+\item BLAS 5000: 341{,}49 GFLOPS (86\,\% del pico).
+\item nbody: 16\,384 partículas, TILE 4096 (múltiplo de 64).
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Reglas rápidas}
+\begin{itemize}
+\item ICC vectoriza con \code{-O2}; GCC y Clang con \code{-O3}.
+\item AoS \(\to\) SoA: stride 6 \(\to\) 1.
+\item 3 mal restan 1 bien.
+\item Si hay \code{a[i-1]} o un escalar reutilizado, no es vectorizable sin transformar.
+\item \code{atomic}: operación escalar; \code{critical}: cualquier bloque; \code{reduction}: automático.
+\item \code{omp parallel} sin \code{for} no reparte el trabajo: cada hilo hace el bucle completo.
+\end{itemize}
+
+\textbf{Trampas típicas}
+\begin{itemize}
+\item Usar la frecuencia máxima cuando el enunciado dice ``todos los núcleos''.
+\item Contar canales de memoria vacíos o núcleos lógicos SMT.
+\item Creer que un \code{if} impide vectorizar: puede hacerse con masked.
+\item Confundir \code{novector} (desactiva) con \code{omp simd} (vectoriza).
+\item Interpretar los contadores de \code{perf} como tiempos: son sumas de todos los CPUs.
+\item Suponer que el tiling siempre mejora: depende del tamaño y de los atómicos.
+\end{itemize}
+\end{minipage}
+
+\end{document}
