@@ -1,0 +1,30 @@
+SBR-FC - sistemas basados en reglas con factores de certeza
+BC: rb.txt
+BH: fb.txt
+Objetivo: noImprimir
+
+Proceso de inferencia:
+
+R5 (regla activada)
+  R1 (regla activada)
+    atascoFilamento, FC=0.8000 (hecho inicial)
+    errorPantalla, FC=0.3000 (hecho inicial)
+  Caso 1: atascoFilamento o errorPantalla, FC=0.8000
+  Caso 3: falloMecanico, FC=0.5600
+  R3 (regla activada)
+    R2 (regla activada)
+      temperaturaAlta, FC=1.0000 (hecho inicial)
+      ventiladorParado, FC=0.9000 (hecho inicial)
+    Caso 1: temperaturaAlta y ventiladorParado, FC=0.9000
+    Caso 3: sobrecalentamiento, FC=0.8100
+  Caso 3: falloMecanico, FC=0.4860
+  Caso 2: falloMecanico, FC=0.7738
+  R4 (regla activada)
+    filamentoHumedo, FC=0.6000 (hecho inicial)
+    extrusionIrregular, FC=0.7000 (hecho inicial)
+  Caso 1: filamentoHumedo y extrusionIrregular, FC=0.6000
+  Caso 3: malFilamento, FC=0.4800
+Caso 1: falloMecanico o malFilamento, FC=0.7738
+Caso 3: noImprimir, FC=0.6578
+
+Objetivo noImprimir, FC=0.6578

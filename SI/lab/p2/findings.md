@@ -237,8 +237,72 @@ keep it.
 
 ---
 
-## 9. Next step
+## 9. Implementation status (done)
 
-When the read-only constraint is lifted: implement in `src/` (float `verify`
-with all-rules accumulation, `factbase_find`/`factbase_merge`, cycle guard, log
-to the output file) and run the four pruebas against the numbers in §7.
+`src/` now implements SBR-FC with the design above; the classic bugs from §5 are
+fixed.
+
+Changes:
+
+- `base.h`: `rule_t.r_output` is `int32_t` (was `char`); `fact_t` is
+  `{literal, FC, derived}` (compound facts removed); added `cf_combine`
+  (Caso 2), `factbase_find`, `factbase_merge`, `RULE_INPUTS_MAX`.
+- `base.c`: `rulebase_remove` memmove fixed (size in bytes, no off-by-one);
+  rule parser rewritten (single operator, mixed-operator and >32-antecedent
+  errors, FC range check); fact parser reads `literal, FC=` per line and merges
+  duplicate facts via Caso 2; all keywords are case-insensitive as the guion
+  requires (`Si/Entonces/FC=/y/o/Objetivo`, rule prefix `R`/`r`); `%zu`
+  formats; unused locals removed.
+- `iengine.c/.h`: `VERIFICAR-FC` returns float, explores all rules concluding
+  the goal, Caso 1 min/max (OR now handled), Caso 3 with `max(0, ·)`, Caso 2
+  accumulation, memoisation in the BH, cycle guard, indented log with
+  `Ri (regla activada)` / `Caso 1/2/3` lines.
+- `sbr.c`: fixed the `!rulefile` check on the fact file; opens
+  `salida-<BC>-<BH>.txt` (stem of both argument files) containing the BC/BH
+  names, objective and inference log.
+
+Comments and console messages are in English (terminology notes: CF = certainty
+factor, BC = rule base, BH = fact base). The inference log written to the output
+file keeps the Spanish wording the guion mandates (`Ri (regla activada)`,
+`Caso N`, `Objetivo`), as noted in the `iengine.c` header comment.
+
+Build: `make` -> zero warnings with `-Wall -pedantic`.
+
+Test results (all match the reference values in §7):
+
+    holmes.bc    + holmes.bh     FC=0.7178   OK  (0.71775)
+    alien.bc     + alienM.bh     FC=0.4500   OK
+    alien.bc     + alienV.bh     FC=0.1800   OK
+    p2.bc        + p2RM.bh       FC=0.6246   OK  (official BC)
+    p2.bc        + p2EST.bh      FC=-0.4617  OK  (official BC)
+    p3.bc        + p3.bh         FC=0.4600   OK  (official formalization)
+    edge (+1 vs -1)              FC=0.0000   OK  (0/0 guard)
+    cycle (A->B->A)              FC=0.0000   OK  (terminates)
+    duplicate input facts        FC=0.5800   OK  (0.3 + 0.4 via Caso 2)
+    mixed-case keywords          FC=0.5000   OK  (`si`, `Y`, `ENTONCES`, `fc=`)
+
+ASan/UBSan clean on all of the above and on the malformed-input paths (FC out
+of range, missing BH file). `valgrind --leak-check=full` reports 0 bytes in use
+at exit on the normal path and on the error paths (missing file, syntax error
+mid-file, FC out of range); allocations are released by `litbase_free`,
+`rulebase_free` and `factbase_free` from a single `cleanup:` block in `main`.
+
+The §8 data issues are now corrected: `prueba2` uses the official BC/BH and
+adds `fb-ganaEST.txt`; `prueba3` fixes the `conduce2o3horas` typo; and Prueba A
+was created in `pruebas/pruebaA/`. Output files were generated in each prueba
+directory (Prueba-1 -> 0.6600, Prueba-2 -> 0.6246 / -0.4617, Prueba-3 ->
+0.4600, Prueba-A -> 0.6578).
+
+## 10. Report and remaining work
+
+The report is `doc/Practica2-informe.tex` with the compiled
+`doc/Practica2-informe.pdf` (16 pages, Spanish, article class, TikZ only for the
+inference networks). Before submitting, fill `\nombreAlumno` and `\subgrupo` at
+the top of the .tex (`\fechaEntrega` defaults to `\today`).
+
+The questionnaire is `doc/Practica2-Cuestiones.tex` with the compiled
+`doc/Practica2-Cuestiones.pdf` (3 pages, answers to the six questions with the
+same FC criteria as the engine).
+
+Remaining deliverables: the Windows executable, and assembling the final
+12-file set.

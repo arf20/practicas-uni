@@ -1,0 +1,1074 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\spanishdecimal{.}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{babel}
+\usepackage[hidelinks]{hyperref}
+
+% Rellenar estos datos antes de entregar.
+\newcommand{\nombreAlumno}{[Nombre y apellidos]}
+\newcommand{\subgrupo}{[Subgrupo]}
+\newcommand{\fechaEntrega}{\today}
+
+% Estilos de los dibujos de las redes de inferencia.
+\tikzset{
+  hecho/.style={draw, rounded corners=2pt, minimum width=2.2cm,
+                minimum height=0.75cm, align=center, font=\small},
+  hechoP/.style={hecho, font=\scriptsize, minimum width=1.6cm},
+  regla/.style={draw, minimum width=1.15cm, minimum height=0.75cm,
+                align=center, font=\small},
+  reglaP/.style={regla, font=\scriptsize, minimum width=1.0cm},
+  flecha/.style={->, semithick}
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+% Portada
+% ---------------------------------------------------------------
+\begin{titlepage}
+  \centering
+  {\Large \textbf{Universidad de Murcia}}\\[0.3cm]
+  {\large Grado en Ingeniería Informática}\\[1.6cm]
+
+  {\Large \textbf{Sistemas Inteligentes}}\\[0.3cm]
+  {\large Curso académico 2026--2027}\\[2.2cm]
+
+  {\LARGE \textbf{Práctica 2}}\\[0.4cm]
+  {\Large Sistemas basados en reglas con factores de certeza}\\[2.8cm]
+
+  \begin{tabular}{rl}
+    Asignatura:        & Sistemas Inteligentes \\
+    Curso:             & 3º, Grado en Ingeniería Informática \\
+    Subgrupo:          & \subgrupo \\
+    Nombre y apellidos:& \nombreAlumno \\
+    Práctica:          & 2 \\
+    Fecha de entrega:  & \fechaEntrega \\
+  \end{tabular}
+
+  \vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------
+\section{Introducción}
+% ---------------------------------------------------------------
+
+En esta práctica se ha construido un sistema basado en reglas (SBR) que
+trabaja con conocimiento incierto mediante \emph{factores de certeza} (FC).
+Un SBR tiene tres partes: la base de conocimiento (BC), que contiene las
+reglas; la base de hechos (BH), que contiene los hechos conocidos; y el motor
+de inferencia, que va aplicando las reglas para llegar al objetivo. En este
+caso el motor utiliza encadenamiento hacia atrás, es decir, empieza por el
+objetivo y va comprobando hacia atrás los antecedentes de las reglas.
+
+La diferencia con un SBR clásico es que ni los hechos ni las reglas son
+totalmente verdaderos o falsos. Cada hecho y cada regla llevan un FC entre
+$-1$ y $1$, de forma que el motor ya no responde ``sí'' o ``no'', sino con un
+grado de creencia. Los FC se combinan mediante los tres casos que explican los
+apuntes de la asignatura \cite{p21,tema5}.
+
+El informe sigue el guion de la práctica \cite{guion}: primero se explica cómo
+se ha modificado el algoritmo de encadenamiento hacia atrás, después se
+describen las pruebas realizadas y por último se muestran las ejecuciones y
+las conclusiones que se obtienen en cada una.
+
+% ---------------------------------------------------------------
+\section{Encadenamiento hacia atrás con factores de certeza}
+% ---------------------------------------------------------------
+
+\subsection{El algoritmo clásico}
+
+El procedimiento de encadenamiento hacia atrás del tema (transparencia 14 de
+\cite{p21}) es, de forma resumida, el siguiente:
+
+{\footnotesize
+\begin{verbatim}
+función ENCADENAMIENTO-HACIA-ATRAS
+    BH = HechosIniciales
+    devolver VERIFICAR(Meta, BH)
+
+función VERIFICAR(Meta, BH)
+    si Contenida(Meta, BH) entonces devolver Verdadero
+    CC = Equiparar(Consecuentes(BC), Meta)
+    Verificado = Falso
+    mientras NoVacio(CC) y No(Verificado) hacer
+        R = Resolver(CC)
+        Eliminar(R, CC)
+        NuevasMetas = Antecedentes(R)
+        Verificado = Verdadero
+        mientras NoVacio(NuevasMetas) y Verificado hacer
+            NMet = SeleccionarMeta(NuevasMetas)
+            Eliminar(NMet, NuevasMetas)
+            Verificado = VERIFICAR(NMet, BH)
+        fin mientras
+        si Verificado entonces Añadir(Meta, BH)
+    fin mientras
+    devolver Verificado
+fin función
+\end{verbatim}
+}
+
+El algoritmo devuelve verdadero o falso. Si la meta ya está en la BH, se da
+por buena; si no, se buscan las reglas que la concluyen y se verifican sus
+antecedentes como si fueran nuevas metas. En cuanto una regla se verifica, se
+añade la meta a la BH y se termina.
+
+\subsection{Los tres casos de combinación}
+
+Para poder trabajar con FC hay que combinar números en lugar de valores
+lógicos. Los tres casos son los siguientes.
+
+\textbf{Caso 1: combinación de antecedentes.} Si una regla tiene varios
+antecedentes, primero se calcula el FC del conjunto:
+
+\[
+FC(e_1 \wedge e_2) = \min\{FC(e_1), FC(e_2)\}, \qquad
+FC(e_1 \vee e_2) = \max\{FC(e_1), FC(e_2)\}.
+\]
+
+Es decir, para una conjunción se toma el mínimo y para una disyunción el
+máximo. Se puede aplicar varias veces si hay más de dos antecedentes.
+
+\textbf{Caso 2: adquisición incremental de evidencia.} Ocurre cuando dos
+reglas distintas concluyen el mismo hecho. Los dos FC se acumulan así:
+
+\[
+FC(h,e_1 \cup e_2) =
+\begin{cases}
+FC(h,e_1)+FC(h,e_2)\,(1-FC(h,e_1)) & \text{si } FC(h,e_1),FC(h,e_2)\ge 0,\\[0.2cm]
+FC(h,e_1)+FC(h,e_2)\,(1+FC(h,e_1)) & \text{si } FC(h,e_1),FC(h,e_2)\le 0,\\[0.2cm]
+\dfrac{FC(h,e_1)+FC(h,e_2)}{1-\min\{|FC(h,e_1)|,|FC(h,e_2)|\}} & \text{en otro caso.}
+\end{cases}
+\]
+
+Si las dos evidencias son positivas, el resultado es mayor que cada una de
+ellas; si son negativas, pasa lo mismo pero en valor absoluto; y si tienen
+signos distintos, una resta a la otra.
+
+\textbf{Caso 3: encadenamiento de evidencia.} Se aplica cuando el resultado de
+una regla es el antecedente de otra:
+
+\[
+FC(h,e) = FC(\text{regla}) \cdot \max\{0, FC(\text{antecedente})\}.
+\]
+
+El $\max\{0,\cdot\}$ es importante: si el antecedente es desconocido (FC $=0$)
+o negativo, la regla no se dispara y no aporta nada.
+
+\subsection{Procedimiento modificado}
+
+El procedimiento que se ha implementado es el siguiente:
+
+{\footnotesize
+\begin{verbatim}
+función ENCADENAMIENTO-HACIA-ATRAS-FC(BC, BH, Meta)
+    devolver VERIFICAR-FC(BC, BH, Meta)
+
+función VERIFICAR-FC(BC, BH, Meta)
+    si Contenida(Meta, BH) entonces
+        devolver FC(Meta, BH)
+    si EnProceso(Meta) entonces
+        devolver 0
+    MarcarEnProceso(Meta)
+    FCacum = 0
+    CC = Equiparar(Consecuentes(BC), Meta)
+    mientras NoVacio(CC) hacer
+        R = Resolver(CC)
+        Eliminar(R, CC)
+        FCant = EVALUAR-ANTECEDENTES(BC, BH, Antecedentes(R), Operador(R))
+        FCregla = FC(R) * max{0, FCant}
+        FCacum = COMBINAR-FC(FCacum, FCregla)
+    fin mientras
+    DesmarcarEnProceso(Meta)
+    Añadir(Meta, FCacum, BH)
+    devolver FCacum
+fin función
+
+función EVALUAR-ANTECEDENTES(BC, BH, Lits, Op)
+    si Op = y entonces FCant = 1
+    si no FCant = -1
+    para cada L en Lits hacer
+        FCL = VERIFICAR-FC(BC, BH, L)
+        si Op = y entonces FCant = min(FCant, FCL)
+        si no FCant = max(FCant, FCL)
+    fin para
+    devolver FCant
+fin función
+
+función COMBINAR-FC(c1, c2)
+    si c1 >= 0 y c2 >= 0 entonces devolver c1 + c2*(1 - c1)
+    si c1 <= 0 y c2 <= 0 entonces devolver c1 + c2*(1 + c1)
+    si 1 - min{|c1|,|c2|} < 0.000001 entonces devolver 0
+    devolver (c1 + c2) / (1 - min{|c1|,|c2|})
+fin función
+\end{verbatim}
+}
+
+\subsection{Cambios y decisiones tomadas}
+
+Los cambios respecto al algoritmo clásico son los siguientes:
+
+\begin{itemize}
+  \item \texttt{VERIFICAR} ya no devuelve verdadero o falso, sino el FC de la
+        meta, que es un número entre $-1$ y $1$.
+  \item ``No se puede verificar'' pasa a ser FC $=0$, que significa ``no hay
+        evidencia ni a favor ni en contra''. No se usa $-1$, porque $-1$
+        querría decir que el hecho es falso con total seguridad.
+  \item Si la meta ya está en la BH, se devuelve su FC tal cual. Puede ser un
+        hecho de entrada o un hecho que ya se había calculado antes.
+  \item Se recorren \textbf{todas} las reglas que concluyen la meta, no solo
+        la primera que funcione. Cada una aporta su grano de arena mediante el
+        Caso 2. Por eso el orden en el que se eligen las reglas ya no importa.
+  \item La BH guarda parejas ``literal $\rightarrow$ FC'' y sirve también como
+        memoria. Cuando se termina de calcular una meta, se guarda su FC para
+        no volver a calcularlo si se necesita otra vez. Como en una llamada se
+        recorren todas las reglas de esa meta, el valor guardado ya es el
+        definitivo.
+  \item Se ha añadido una marca de ``en proceso'' para evitar bucles si la BC
+        tiene reglas que dependen unas de otras en círculo. Si se vuelve a
+        pedir una meta que ya se está calculando, se devuelve 0.
+  \item En el Caso 3 se usa $\max\{0, FCant\}$, así que una regla con
+        antecedente desconocido o negativo no se dispara.
+\end{itemize}
+
+El motor está implementado en C y trabaja con números en coma flotante. Las
+redes de inferencia no se guardan en memoria como un árbol: la propia
+recursión hace de árbol y la BH guarda los resultados ya calculados.
+
+% ---------------------------------------------------------------
+\section{Pruebas}
+% ---------------------------------------------------------------
+
+En este apartado se describen las pruebas 2, 3 y A. La Prueba 1 viene dada
+completa en el enunciado, así que se muestra directamente en el apartado de
+ejecuciones.
+
+\subsection{Prueba 2: final de la liga ACB}
+
+\subsubsection*{Enunciado}
+
+Se juega el quinto partido de la final de la ACB entre el Estudiantes y el
+Real Madrid, en la cancha del Estudiantes. Los árbitros son moderados, el
+Estudiantes tiene dos pívots lesionados y el Madrid también. Se espera que el
+pabellón sea mayoritariamente del Estudiantes con FC $=0.65$, o que esté
+equilibrado con FC $=0.35$. La pregunta es quién ganará el partido.
+
+\subsubsection*{Formalización}
+
+La signatura está formada por los siguientes literales:
+
+\begin{description}
+  \item[localEST:] el Estudiantes es el equipo local.
+  \item[visitanteRM:] el Real Madrid es el equipo visitante.
+  \item[arbMod:] los árbitros son moderados.
+  \item[publicoMayEST:] el público es mayoritariamente del Estudiantes.
+  \item[publicoEqui:] el público está equilibrado.
+  \item[les2pivEST:] al Estudiantes le faltan dos pívots.
+  \item[les2pivRM:] al Real Madrid le faltan dos pívots.
+  \item[ganaEST:] gana el Estudiantes.
+  \item[ganaRM:] gana el Real Madrid.
+\end{description}
+
+Las reglas son:
+
+\begin{itemize}
+  \item R1: Si arbMod entonces ganaEST, FC $=0.4$.
+  \item R2: Si arbMod entonces ganaRM, FC $=0.75$.
+  \item R3: Si publicoMayEST entonces ganaRM, FC $=-0.4$.
+  \item R4: Si publicoEqui entonces ganaEST, FC $=-0.55$.
+  \item R5: Si les2pivRM y visitanteRM entonces ganaRM, FC $=-0.1$.
+  \item R6: Si les2pivEST entonces ganaEST, FC $=-0.6$.
+\end{itemize}
+
+Los hechos de entrada son:
+
+\begin{itemize}
+  \item localEST, FC $=1$.
+  \item visitanteRM, FC $=1$.
+  \item arbMod, FC $=1$.
+  \item publicoMayEST, FC $=0.65$.
+  \item publicoEqui, FC $=0.35$.
+  \item les2pivEST, FC $=1$.
+  \item les2pivRM, FC $=1$.
+\end{itemize}
+
+\subsubsection*{Base de conocimiento y base de hechos}
+
+Fichero \texttt{rb.txt} (BC):
+
+{\footnotesize
+\begin{verbatim}
+6
+R1: Si arbMod Entonces ganaEST, FC=0.4
+R2: Si arbMod Entonces ganaRM, FC=0.75
+R3: Si publicoMayEST Entonces ganaRM, FC=-0.4
+R4: Si publicoEqui Entonces ganaEST, FC=-0.55
+R5: Si les2pivRM y visitanteRM Entonces ganaRM, FC=-0.1
+R6: Si les2pivEST Entonces ganaEST, FC=-0.6
+\end{verbatim}
+}
+
+Fichero \texttt{fb.txt} (BH, objetivo ganaRM):
+
+{\footnotesize
+\begin{verbatim}
+7
+localEST, FC=1
+visitanteRM, FC=1
+arbMod, FC=1
+publicoMayEST, FC=0.65
+publicoEqui, FC=0.35
+les2pivEST, FC=1
+les2pivRM, FC=1
+Objetivo
+ganaRM
+\end{verbatim}
+}
+
+Para la ejecución con objetivo ganaEST se usa el mismo fichero cambiando solo
+la última línea; se entrega como \texttt{fb-ganaEST.txt}. El hecho
+\texttt{localEST} no interviene en ninguna regla, así que no aparece en la red
+de inferencia.
+
+\subsubsection*{Red de inferencia}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.9, transform shape]
+    \node[hecho] (pe) at (0,8)    {publicoEqui\\{\scriptsize FC=0.35}};
+    \node[hecho] (le) at (0,6.8)  {les2pivEST\\{\scriptsize FC=1}};
+    \node[hecho] (am) at (0,4.4)  {arbMod\\{\scriptsize FC=1}};
+    \node[hecho] (pm) at (0,2.0)  {publicoMayEST\\{\scriptsize FC=0.65}};
+    \node[hecho] (lr) at (0,0.4)  {les2pivRM\\{\scriptsize FC=1}};
+    \node[hecho] (vr) at (0,-0.7) {visitanteRM\\{\scriptsize FC=1}};
+
+    \node[regla] (r4) at (3,8)    {R4\\{\scriptsize FC=$-0.55$}};
+    \node[regla] (r6) at (3,6.8)  {R6\\{\scriptsize FC=$-0.6$}};
+    \node[regla] (r1) at (3,5.6)  {R1\\{\scriptsize FC=0.4}};
+    \node[regla] (r2) at (3,3.4)  {R2\\{\scriptsize FC=0.75}};
+    \node[regla] (r3) at (3,2.0)  {R3\\{\scriptsize FC=$-0.4$}};
+    \node[regla] (r5) at (3,-0.15){R5\\{\scriptsize $y$, FC=$-0.1$}};
+
+    \node[hecho] (ge) at (7.5,6.8) {ganaEST};
+    \node[hecho] (gr) at (7.5,1.2) {ganaRM};
+
+    \draw[flecha] (pe.east) -- (r4.west);
+    \draw[flecha] (le.east) -- (r6.west);
+    \draw[flecha] (am.east) -- (r1.west);
+    \draw[flecha] (am.east) -- (r2.west);
+    \draw[flecha] (pm.east) -- (r3.west);
+    \draw[flecha] (lr.east) -- (r5.west);
+    \draw[flecha] (vr.east) -- (r5.west);
+    \draw[flecha] (r4.east) -- (ge.west);
+    \draw[flecha] (r6.east) -- (ge.west);
+    \draw[flecha] (r1.east) -- (ge.west);
+    \draw[flecha] (r2.east) -- (gr.west);
+    \draw[flecha] (r3.east) -- (gr.west);
+    \draw[flecha] (r5.east) -- (gr.west);
+  \end{tikzpicture}
+  \caption{Red de inferencia de la Prueba 2 con los FC de las reglas y de los
+  hechos.}
+\end{figure}
+
+\subsection{Prueba 3: accidente de tráfico}
+
+\subsubsection*{Enunciado}
+
+Ha ocurrido un accidente y hay un conductor sospechoso. Un conductor con
+entre 2 y 3 años de antigüedad se considera experimentado con FC $=0.5$; si
+tiene más de 3 años, con FC $=0.9$. Conducir entre 2 y 3 horas da una
+evidencia de 0.5 de que el conductor está cansado, y conducir más de 3 horas
+da seguridad total. Si el conductor es experimentado y no viaja solo, hay una
+evidencia de $-0.5$ de que sea el causante. Si está cansado, la evidencia es
+$0.5$, y si es joven o ha bebido, es $0.7$. Sabemos que tiene 4 años de
+antigüedad, que ha conducido entre 2 y 3 horas, que viajaba solo y que es
+joven con FC $=0.4$.
+
+\subsubsection*{Formalización}
+
+La signatura está formada por los siguientes literales:
+
+\begin{description}
+  \item[conductor2o3años:] el conductor tiene entre 2 y 3 años de antigüedad.
+  \item[conductorMas3años:] el conductor tiene más de 3 años de antigüedad.
+  \item[conduce2o3horas:] ha conducido entre 2 y 3 horas.
+  \item[conduceMas3horas:] ha conducido más de 3 horas.
+  \item[conductorExperimentado:] el conductor es experimentado.
+  \item[conductorCansado:] el conductor está cansado.
+  \item[conductorNoViajaSolo:] el conductor no viaja solo.
+  \item[conductorJoven:] el conductor es joven.
+  \item[conductorBebido:] el conductor ha bebido alcohol.
+  \item[conductorCausa:] el conductor es el causante del accidente.
+\end{description}
+
+Las reglas son:
+
+\begin{itemize}
+  \item R1: Si conductor2o3años entonces conductorExperimentado, FC $=0.5$.
+  \item R2: Si conductorMas3años entonces conductorExperimentado, FC $=0.9$.
+  \item R3: Si conduce2o3horas entonces conductorCansado, FC $=0.5$.
+  \item R4: Si conduceMas3horas entonces conductorCansado, FC $=1$.
+  \item R5: Si conductorExperimentado y conductorNoViajaSolo entonces
+        conductorCausa, FC $=-0.5$.
+  \item R6: Si conductorCansado entonces conductorCausa, FC $=0.5$.
+  \item R7: Si conductorJoven o conductorBebido entonces conductorCausa,
+        FC $=0.7$.
+\end{itemize}
+
+Los hechos de entrada son:
+
+\begin{itemize}
+  \item conductorMas3años, FC $=1$ (tiene 4 años).
+  \item conduce2o3horas, FC $=1$.
+  \item conductorNoViajaSolo, FC $=0$ (viajaba solo, así que no hay evidencia
+        a favor de que no viaje solo).
+  \item conductorJoven, FC $=0.4$.
+\end{itemize}
+
+\subsubsection*{Base de conocimiento y base de hechos}
+
+Fichero \texttt{rb.txt} (BC):
+
+{\footnotesize
+\begin{verbatim}
+7
+R1: Si conductor2o3años Entonces conductorExperimentado, FC=0.5
+R2: Si conductorMas3años Entonces conductorExperimentado, FC=0.9
+R3: Si conduce2o3horas Entonces conductorCansado, FC=0.5
+R4: Si conduceMas3horas Entonces conductorCansado, FC=1
+R5: Si conductorExperimentado y conductorNoViajaSolo Entonces conductorCausa, FC=-0.5
+R6: Si conductorCansado Entonces conductorCausa, FC=0.5
+R7: Si conductorJoven o conductorBebido Entonces conductorCausa, FC=0.7
+\end{verbatim}
+}
+
+Fichero \texttt{fb.txt} (BH):
+
+{\footnotesize
+\begin{verbatim}
+4
+conductorMas3años, FC=1
+conduce2o3horas, FC=1
+conductorNoViajaSolo, FC=0
+conductorJoven, FC=0.4
+Objetivo
+conductorCausa
+\end{verbatim}
+}
+
+\subsubsection*{Red de inferencia}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.9, transform shape]
+    \node[hechoP, dashed] (a23) at (0,9) {conductor2o3años\\{\scriptsize no consta}};
+    \node[hechoP] (am3) at (0,7.8) {conductorMas3años\\{\scriptsize FC=1}};
+    \node[hechoP] (c23) at (0,4.4) {conduce2o3horas\\{\scriptsize FC=1}};
+    \node[hechoP, dashed] (cm3) at (0,3.2) {conduceMas3horas\\{\scriptsize no consta}};
+    \node[hechoP] (jov) at (0,1.6) {conductorJoven\\{\scriptsize FC=0.4}};
+    \node[hechoP, dashed] (beb) at (0,0.4) {conductorBebido\\{\scriptsize no consta}};
+
+    \node[reglaP] (r1) at (3.4,9)   {R1\\{\scriptsize FC=0.5}};
+    \node[reglaP] (r2) at (3.4,7.8) {R2\\{\scriptsize FC=0.9}};
+    \node[reglaP] (r3) at (3.4,4.4) {R3\\{\scriptsize FC=0.5}};
+    \node[reglaP] (r4) at (3.4,3.2) {R4\\{\scriptsize FC=1}};
+    \node[reglaP] (r7) at (10.2,1)  {R7\\{\scriptsize $o$, FC=0.7}};
+
+    \node[hechoP] (ex) at (7.2,8)   {conductorExperimentado};
+    \node[hechoP] (nv) at (7.2,6.2) {conductorNoViajaSolo\\{\scriptsize FC=0}};
+    \node[hechoP] (ca) at (7.2,4)   {conductorCansado};
+
+    \node[reglaP] (r5) at (10.2,7) {R5\\{\scriptsize $y$, FC=$-0.5$}};
+    \node[reglaP] (r6) at (10.2,4) {R6\\{\scriptsize FC=0.5}};
+
+    \node[hechoP] (cc) at (13.2,4.6) {conductorCausa};
+
+    \draw[flecha] (a23.east) -- (r1.west);
+    \draw[flecha] (am3.east) -- (r2.west);
+    \draw[flecha] (c23.east) -- (r3.west);
+    \draw[flecha] (cm3.east) -- (r4.west);
+    \draw[flecha] (jov.east) -- (r7.west);
+    \draw[flecha] (beb.east) -- (r7.west);
+    \draw[flecha] (r1.east) -- (ex.west);
+    \draw[flecha] (r2.east) -- (ex.west);
+    \draw[flecha] (r3.east) -- (ca.west);
+    \draw[flecha] (r4.east) -- (ca.west);
+    \draw[flecha] (ex.east) -- (r5.west);
+    \draw[flecha] (nv.east) -- (r5.west);
+    \draw[flecha] (ca.east) -- (r6.west);
+    \draw[flecha] (r5.east) -- (cc.west);
+    \draw[flecha] (r6.east) -- (cc.west);
+    \draw[flecha] (r7.east) -- (cc.west);
+  \end{tikzpicture}
+  \caption{Red de inferencia de la Prueba 3 con los FC de las reglas y de los
+  hechos. Los hechos con borde discontinuo no aparecen en la BH.}
+\end{figure}
+
+\subsection{Prueba A: impresora 3D}
+
+\subsubsection*{Enunciado}
+
+Un taller tiene una impresora 3D y quiere saber si debe detener la impresión
+antes de que se estropee. El sistema recibe estos datos: hay un atasco de
+filamento con FC $=0.8$ y un error en la pantalla con FC $=0.3$; la
+temperatura es alta (FC $=1$) y el ventilador está parado (FC $=0.9$); el
+filamento está húmedo (FC $=0.6$) y la extrusión es irregular (FC $=0.7$).
+
+Las reglas que conocemos son cinco: un atasco o un error de pantalla indican
+un fallo mecánico con FC $=0.7$; una temperatura alta junto con el ventilador
+parado indica sobrecalentamiento con FC $=0.9$; el sobrecalentamiento también
+indica fallo mecánico con FC $=0.6$; el filamento húmedo y una extrusión
+irregular indican mal filamento con FC $=0.8$; y un fallo mecánico o un mal
+filamento indican que no se debe imprimir con FC $=0.85$. La pregunta es si
+debemos detener la impresora.
+
+La prueba cumple lo que pide el guion: tiene 5 reglas, 6 hechos, hay reglas
+con conjunciones (R2 y R4) y con disyunciones (R1 y R5), y las reglas se
+encadenan hasta una profundidad de 3 (noImprimir $\leftarrow$ falloMecanico
+$\leftarrow$ sobrecalentamiento $\leftarrow$ temperaturaAlta y
+ventiladorParado).
+
+\subsubsection*{Formalización}
+
+La signatura está formada por los siguientes literales:
+
+\begin{description}
+  \item[atascoFilamento:] hay un atasco de filamento.
+  \item[errorPantalla:] la impresora muestra un error en la pantalla.
+  \item[temperaturaAlta:] la temperatura es alta.
+  \item[ventiladorParado:] el ventilador está parado.
+  \item[filamentoHumedo:] el filamento está húmedo.
+  \item[extrusionIrregular:] la extrusión es irregular.
+  \item[falloMecanico:] hay un fallo mecánico.
+  \item[sobrecalentamiento:] la impresora se está sobrecalentando.
+  \item[malFilamento:] el filamento está en mal estado.
+  \item[noImprimir:] no se debe seguir imprimiendo.
+\end{description}
+
+Las reglas son:
+
+\begin{itemize}
+  \item R1: Si atascoFilamento o errorPantalla entonces falloMecanico,
+        FC $=0.7$.
+  \item R2: Si temperaturaAlta y ventiladorParado entonces
+        sobrecalentamiento, FC $=0.9$.
+  \item R3: Si sobrecalentamiento entonces falloMecanico, FC $=0.6$.
+  \item R4: Si filamentoHumedo y extrusionIrregular entonces malFilamento,
+        FC $=0.8$.
+  \item R5: Si falloMecanico o malFilamento entonces noImprimir, FC $=0.85$.
+\end{itemize}
+
+Los hechos de entrada son:
+
+\begin{itemize}
+  \item atascoFilamento, FC $=0.8$.
+  \item errorPantalla, FC $=0.3$.
+  \item temperaturaAlta, FC $=1$.
+  \item ventiladorParado, FC $=0.9$.
+  \item filamentoHumedo, FC $=0.6$.
+  \item extrusionIrregular, FC $=0.7$.
+\end{itemize}
+
+\subsubsection*{Base de conocimiento y base de hechos}
+
+Fichero \texttt{rb.txt} (BC):
+
+{\footnotesize
+\begin{verbatim}
+5
+R1: Si atascoFilamento o errorPantalla Entonces falloMecanico, FC=0.7
+R2: Si temperaturaAlta y ventiladorParado Entonces sobrecalentamiento, FC=0.9
+R3: Si sobrecalentamiento Entonces falloMecanico, FC=0.6
+R4: Si filamentoHumedo y extrusionIrregular Entonces malFilamento, FC=0.8
+R5: Si falloMecanico o malFilamento Entonces noImprimir, FC=0.85
+\end{verbatim}
+}
+
+Fichero \texttt{fb.txt} (BH):
+
+{\footnotesize
+\begin{verbatim}
+6
+atascoFilamento, FC=0.8
+errorPantalla, FC=0.3
+temperaturaAlta, FC=1
+ventiladorParado, FC=0.9
+filamentoHumedo, FC=0.6
+extrusionIrregular, FC=0.7
+Objetivo
+noImprimir
+\end{verbatim}
+}
+
+\subsubsection*{Red de inferencia}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.85, transform shape]
+    \node[hecho] (at) at (0,7.1) {atascoFilamento\\{\scriptsize FC=0.8}};
+    \node[hecho] (er) at (0,5.9) {errorPantalla\\{\scriptsize FC=0.3}};
+    \node[regla] (r1) at (3,6.5) {R1\\{\scriptsize $o$, FC=0.7}};
+
+    \node[hecho] (ta) at (0,2.9) {temperaturaAlta\\{\scriptsize FC=1}};
+    \node[hecho] (vp) at (0,1.7) {ventiladorParado\\{\scriptsize FC=0.9}};
+    \node[regla] (r2) at (3,2.3) {R2\\{\scriptsize $y$, FC=0.9}};
+
+    \node[hecho] (fh) at (0,0.1) {filamentoHumedo\\{\scriptsize FC=0.6}};
+    \node[hecho] (ei) at (0,-1.1) {extrusionIrregular\\{\scriptsize FC=0.7}};
+    \node[regla] (r4) at (3,-0.5) {R4\\{\scriptsize $y$, FC=0.8}};
+
+    \node[hecho] (fm) at (6.5,6.5) {falloMecanico};
+    \node[hecho] (sc) at (6.5,2.3) {sobrecalentamiento};
+    \node[regla] (r3) at (6.5,4.4) {R3\\{\scriptsize FC=0.6}};
+    \node[hecho] (mf) at (6.5,-0.5) {malFilamento};
+
+    \node[regla] (r5) at (10.2,3.0) {R5\\{\scriptsize $o$, FC=0.85}};
+    \node[hecho] (ni) at (13.2,3.0) {noImprimir};
+
+    \draw[flecha] (at.east) -- (r1.west);
+    \draw[flecha] (er.east) -- (r1.west);
+    \draw[flecha] (r1.east) -- (fm.west);
+    \draw[flecha] (ta.east) -- (r2.west);
+    \draw[flecha] (vp.east) -- (r2.west);
+    \draw[flecha] (r2.east) -- (sc.west);
+    \draw[flecha] (sc.north) -- (r3.south);
+    \draw[flecha] (r3.north) -- (fm.south);
+    \draw[flecha] (fh.east) -- (r4.west);
+    \draw[flecha] (ei.east) -- (r4.west);
+    \draw[flecha] (r4.east) -- (mf.west);
+    \draw[flecha] (fm.east) -- (r5.west);
+    \draw[flecha] (mf.east) -- (r5.west);
+    \draw[flecha] (r5.east) -- (ni.west);
+  \end{tikzpicture}
+  \caption{Red de inferencia de la Prueba A con los FC de las reglas y de los
+  hechos.}
+\end{figure}
+
+% ---------------------------------------------------------------
+\section{Ejecuciones}
+% ---------------------------------------------------------------
+
+En este apartado se muestra, para cada prueba, la red de inferencia con los
+FC que ha calculado el motor y la conclusión que se obtiene. Los ficheros de
+salida completos se entregan junto con la práctica; aquí se incluye la traza
+del motor.
+
+\subsection{Prueba 1}
+
+La BC y la BH son las del enunciado (\texttt{BC-1.txt} y \texttt{BH-1.txt}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.9, transform shape]
+    \node[hecho] (h5) at (0,4)   {h5\\{\scriptsize FC=0.6}};
+    \node[hecho] (h6) at (0,3)   {h6\\{\scriptsize FC=0.9}};
+    \node[regla] (r3) at (2.6,3.5) {R3\\{\scriptsize $y$, FC=0.7}};
+    \node[hecho] (h7) at (0,2)   {h7\\{\scriptsize FC=0.5}};
+    \node[regla] (r4) at (2.6,2) {R4\\{\scriptsize FC=$-0.5$}};
+    \node[hecho] (h3) at (5,2.75) {h3\\{\scriptsize FC=0.2267}};
+    \node[hecho] (h2) at (0,5)   {h2\\{\scriptsize FC=0.3}};
+    \node[regla] (r1) at (7.4,3.6) {R1\\{\scriptsize $o$, FC=0.5}};
+    \node[hecho] (h4) at (0,1)   {h4\\{\scriptsize FC=0.6}};
+    \node[regla] (r2) at (7.4,1.2) {R2\\{\scriptsize FC=1}};
+    \node[hecho] (h1) at (10.2,3) {h1\\{\scriptsize FC=0.6600}};
+
+    \draw[flecha] (h5.east) -- (r3.west);
+    \draw[flecha] (h6.east) -- (r3.west);
+    \draw[flecha] (h7.east) -- (r4.west);
+    \draw[flecha] (r3.east) -- (h3.west);
+    \draw[flecha] (r4.east) -- (h3.west);
+    \draw[flecha] (h2.east) -- (r1.west);
+    \draw[flecha] (h3.east) -- (r1.west);
+    \draw[flecha] (r1.east) -- (h1.west);
+    \draw[flecha] (h4.east) -- (r2.west);
+    \draw[flecha] (r2.east) -- (h1.west);
+  \end{tikzpicture}
+  \caption{Prueba 1: red de inferencia con los FC calculados por el motor.}
+\end{figure}
+
+\textbf{Cálculos.} Primero se calcula h3. La regla R3 combina h5 y h6 con un
+mínimo: $\min(0.6,0.9)=0.6$, y al pasar por la regla queda $0.7\cdot0.6=0.42$.
+La regla R4 da $-0.5\cdot0.5=-0.25$. Como los signos son distintos, se aplica
+el tercer caso del Caso 2:
+$(0.42-0.25)/(1-\min(0.42,0.25))=0.17/0.75=0.2267$.
+
+Para h1, la regla R1 combina h2 y h3 con un máximo:
+$\max(0.3,0.2267)=0.3$, y queda $0.5\cdot0.3=0.15$. La regla R2 da
+$1\cdot0.6=0.6$. Las dos evidencias son positivas, así que
+$0.15+0.6\cdot(1-0.15)=0.66$.
+
+\textbf{Conclusión.} $FC(h1)=0.66>0$, por lo que el sistema cree que h1 se
+cumple, con una certeza bastante alta pero no absoluta.
+
+Traza del fichero \texttt{salida-BC-1-BH-1.txt}:
+
+{\footnotesize
+\begin{verbatim}
+R1 (regla activada)
+  h2, FC=0.3000 (hecho inicial)
+  R3 (regla activada)
+    h5, FC=0.6000 (hecho inicial)
+    h6, FC=0.9000 (hecho inicial)
+  Caso 1: h5 y h6, FC=0.6000
+  Caso 3: h3, FC=0.4200
+  R4 (regla activada)
+    h7, FC=0.5000 (hecho inicial)
+  Caso 3: h3, FC=-0.2500
+  Caso 2: h3, FC=0.2267
+Caso 1: h2 o h3, FC=0.3000
+Caso 3: h1, FC=0.1500
+R2 (regla activada)
+  h4, FC=0.6000 (hecho inicial)
+Caso 3: h1, FC=0.6000
+Caso 2: h1, FC=0.6600
+
+Objetivo h1, FC=0.6600
+\end{verbatim}
+}
+
+\subsection{Prueba 2}
+
+Se han hecho dos ejecuciones, una con objetivo ganaRM y otra con objetivo
+ganaEST, usando los mismos hechos. En la red se muestran los resultados de
+cada una.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.9, transform shape]
+    \node[hecho] (pe) at (0,8)    {publicoEqui\\{\scriptsize FC=0.35}};
+    \node[hecho] (le) at (0,6.8)  {les2pivEST\\{\scriptsize FC=1}};
+    \node[hecho] (am) at (0,4.4)  {arbMod\\{\scriptsize FC=1}};
+    \node[hecho] (pm) at (0,2.0)  {publicoMayEST\\{\scriptsize FC=0.65}};
+    \node[hecho] (lr) at (0,0.4)  {les2pivRM\\{\scriptsize FC=1}};
+    \node[hecho] (vr) at (0,-0.7) {visitanteRM\\{\scriptsize FC=1}};
+
+    \node[regla] (r4) at (3,8)    {R4\\{\scriptsize FC=$-0.55$}};
+    \node[regla] (r6) at (3,6.8)  {R6\\{\scriptsize FC=$-0.6$}};
+    \node[regla] (r1) at (3,5.6)  {R1\\{\scriptsize FC=0.4}};
+    \node[regla] (r2) at (3,3.4)  {R2\\{\scriptsize FC=0.75}};
+    \node[regla] (r3) at (3,2.0)  {R3\\{\scriptsize FC=$-0.4$}};
+    \node[regla] (r5) at (3,-0.15){R5\\{\scriptsize $y$, FC=$-0.1$}};
+
+    \node[hecho] (ge) at (7.5,6.8) {ganaEST\\{\scriptsize FC=$-0.4617$}};
+    \node[hecho] (gr) at (7.5,1.2) {ganaRM\\{\scriptsize FC=0.6246}};
+
+    \draw[flecha] (pe.east) -- (r4.west);
+    \draw[flecha] (le.east) -- (r6.west);
+    \draw[flecha] (am.east) -- (r1.west);
+    \draw[flecha] (am.east) -- (r2.west);
+    \draw[flecha] (pm.east) -- (r3.west);
+    \draw[flecha] (lr.east) -- (r5.west);
+    \draw[flecha] (vr.east) -- (r5.west);
+    \draw[flecha] (r4.east) -- (ge.west);
+    \draw[flecha] (r6.east) -- (ge.west);
+    \draw[flecha] (r1.east) -- (ge.west);
+    \draw[flecha] (r2.east) -- (gr.west);
+    \draw[flecha] (r3.east) -- (gr.west);
+    \draw[flecha] (r5.east) -- (gr.west);
+  \end{tikzpicture}
+  \caption{Prueba 2: red de inferencia con los FC calculados. El FC de ganaEST
+  procede de la ejecución con objetivo ganaEST y el de ganaRM de la ejecución
+  con objetivo ganaRM.}
+\end{figure}
+
+\textbf{Cálculos para ganaRM.} R2 da $0.75\cdot1=0.75$. R3 da
+$-0.4\cdot0.65=-0.26$. El Caso 2 entre las dos queda
+$(0.75-0.26)/(1-0.26)=0.6622$. R5 combina les2pivRM y visitanteRM con el
+mínimo, que es 1, y da $-0.1$. Otra vez el Caso 2:
+$(0.6622-0.1)/(1-0.1)=0.6246$.
+
+\textbf{Cálculos para ganaEST.} R1 da $0.4\cdot1=0.4$. R4 da
+$-0.55\cdot0.35=-0.1925$. El Caso 2 queda
+$(0.4-0.1925)/(1-0.1925)=0.2570$. R6 da $-0.6\cdot1=-0.6$. Al acumular,
+$(0.2570-0.6)/(1-0.2570)=-0.4617$.
+
+\textbf{Conclusión.} El FC de ganaRM es $0.6246>0$, así que creemos que gana
+el Real Madrid. Además, el FC de ganaEST es negativo ($-0.4617$), lo que
+refuerza la conclusión: hay evidencia en contra de que gane el Estudiantes.
+
+Traza de la ejecución con objetivo ganaRM:
+
+{\footnotesize
+\begin{verbatim}
+R2 (regla activada)
+  arbMod, FC=1.0000 (hecho inicial)
+Caso 3: ganaRM, FC=0.7500
+R3 (regla activada)
+  publicoMayEST, FC=0.6500 (hecho inicial)
+Caso 3: ganaRM, FC=-0.2600
+Caso 2: ganaRM, FC=0.6622
+R5 (regla activada)
+  les2pivRM, FC=1.0000 (hecho inicial)
+  visitanteRM, FC=1.0000 (hecho inicial)
+Caso 1: les2pivRM y visitanteRM, FC=1.0000
+Caso 3: ganaRM, FC=-0.1000
+Caso 2: ganaRM, FC=0.6246
+
+Objetivo ganaRM, FC=0.6246
+\end{verbatim}
+}
+
+Traza de la ejecución con objetivo ganaEST:
+
+{\footnotesize
+\begin{verbatim}
+R1 (regla activada)
+  arbMod, FC=1.0000 (hecho inicial)
+Caso 3: ganaEST, FC=0.4000
+R4 (regla activada)
+  publicoEqui, FC=0.3500 (hecho inicial)
+Caso 3: ganaEST, FC=-0.1925
+Caso 2: ganaEST, FC=0.2570
+R6 (regla activada)
+  les2pivEST, FC=1.0000 (hecho inicial)
+Caso 3: ganaEST, FC=-0.6000
+Caso 2: ganaEST, FC=-0.4617
+
+Objetivo ganaEST, FC=-0.4617
+\end{verbatim}
+}
+
+\subsection{Prueba 3}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.9, transform shape]
+    \node[hechoP, dashed] (a23) at (0,9) {conductor2o3años\\{\scriptsize FC=0}};
+    \node[hechoP] (am3) at (0,7.8) {conductorMas3años\\{\scriptsize FC=1}};
+    \node[hechoP] (c23) at (0,4.4) {conduce2o3horas\\{\scriptsize FC=1}};
+    \node[hechoP, dashed] (cm3) at (0,3.2) {conduceMas3horas\\{\scriptsize FC=0}};
+    \node[hechoP] (jov) at (0,1.6) {conductorJoven\\{\scriptsize FC=0.4}};
+    \node[hechoP, dashed] (beb) at (0,0.4) {conductorBebido\\{\scriptsize FC=0}};
+
+    \node[reglaP] (r1) at (3.4,9)   {R1\\{\scriptsize FC=0.5}};
+    \node[reglaP] (r2) at (3.4,7.8) {R2\\{\scriptsize FC=0.9}};
+    \node[reglaP] (r3) at (3.4,4.4) {R3\\{\scriptsize FC=0.5}};
+    \node[reglaP] (r4) at (3.4,3.2) {R4\\{\scriptsize FC=1}};
+    \node[reglaP] (r7) at (10.2,1)  {R7\\{\scriptsize $o$, FC=0.7}};
+
+    \node[hechoP] (ex) at (7.2,8)   {conductorExperimentado\\{\scriptsize FC=0.9000}};
+    \node[hechoP] (nv) at (7.2,6.2) {conductorNoViajaSolo\\{\scriptsize FC=0}};
+    \node[hechoP] (ca) at (7.2,4)   {conductorCansado\\{\scriptsize FC=0.5000}};
+
+    \node[reglaP] (r5) at (10.2,7) {R5\\{\scriptsize $y$, FC=$-0.5$}};
+    \node[reglaP] (r6) at (10.2,4) {R6\\{\scriptsize FC=0.5}};
+
+    \node[hechoP] (cc) at (13.2,4.6) {conductorCausa\\{\scriptsize FC=0.4600}};
+
+    \draw[flecha] (a23.east) -- (r1.west);
+    \draw[flecha] (am3.east) -- (r2.west);
+    \draw[flecha] (c23.east) -- (r3.west);
+    \draw[flecha] (cm3.east) -- (r4.west);
+    \draw[flecha] (jov.east) -- (r7.west);
+    \draw[flecha] (beb.east) -- (r7.west);
+    \draw[flecha] (r1.east) -- (ex.west);
+    \draw[flecha] (r2.east) -- (ex.west);
+    \draw[flecha] (r3.east) -- (ca.west);
+    \draw[flecha] (r4.east) -- (ca.west);
+    \draw[flecha] (ex.east) -- (r5.west);
+    \draw[flecha] (nv.east) -- (r5.west);
+    \draw[flecha] (ca.east) -- (r6.west);
+    \draw[flecha] (r5.east) -- (cc.west);
+    \draw[flecha] (r6.east) -- (cc.west);
+    \draw[flecha] (r7.east) -- (cc.west);
+  \end{tikzpicture}
+  \caption{Prueba 3: red de inferencia con los FC calculados. Los hechos con
+  borde discontinuo no están en la BH y valen 0.}
+\end{figure}
+
+\textbf{Cálculos.} Para conductorExperimentado, R1 no se dispara porque
+conductor2o3años no está en la BH (FC $=0$), y R2 da $0.9\cdot1=0.9$. Para
+conductorCansado, R3 da $0.5\cdot1=0.5$ y R4 no se dispara.
+
+Para conductorCausa, R5 combina conductorExperimentado (0.9) con
+conductorNoViajaSolo (0) mediante un mínimo, que es 0, así que la regla no
+aporta nada. R6 da $0.5\cdot0.5=0.25$. R7 combina conductorJoven y conductorBebido con un máximo:
+$\max(0.4,0)=0.4$, y da $0.7\cdot0.4=0.28$. Las dos evidencias son
+positivas, así que $0.25+0.28\cdot(1-0.25)=0.46$.
+
+\textbf{Conclusión.} $FC(conductorCausa)=0.46>0$, por lo que creemos que el
+conductor fue el causante del accidente, con una certeza moderada. La
+experiencia del conductor no le exculpa porque no consta que no viajara solo;
+como viajaba solo, la regla R5 no se dispara. Si se hubiera usado FC $=-1$ en
+conductorNoViajaSolo el resultado sería el mismo, porque el Caso 3 no dispara
+reglas con antecedente no positivo.
+
+Traza del fichero \texttt{salida-rb-fb.txt}:
+
+{\footnotesize
+\begin{verbatim}
+R5 (regla activada)
+  R1 (regla activada)
+    conductor2o3años, FC=0.0000 (sin reglas)
+  Caso 3: conductorExperimentado, FC=0.0000 (no se dispara)
+  R2 (regla activada)
+    conductorMas3años, FC=1.0000 (hecho inicial)
+  Caso 3: conductorExperimentado, FC=0.9000
+  Caso 2: conductorExperimentado, FC=0.9000
+  conductorNoViajaSolo, FC=0.0000 (hecho inicial)
+Caso 1: conductorExperimentado y conductorNoViajaSolo, FC=0.0000
+Caso 3: conductorCausa, FC=0.0000 (no se dispara)
+R6 (regla activada)
+  R3 (regla activada)
+    conduce2o3horas, FC=1.0000 (hecho inicial)
+  Caso 3: conductorCansado, FC=0.5000
+  R4 (regla activada)
+    conduceMas3horas, FC=0.0000 (sin reglas)
+  Caso 3: conductorCansado, FC=0.0000 (no se dispara)
+  Caso 2: conductorCansado, FC=0.5000
+Caso 3: conductorCausa, FC=0.2500
+Caso 2: conductorCausa, FC=0.2500
+R7 (regla activada)
+  conductorJoven, FC=0.4000 (hecho inicial)
+  conductorBebido, FC=0.0000 (sin reglas)
+Caso 1: conductorJoven o conductorBebido, FC=0.4000
+Caso 3: conductorCausa, FC=0.2800
+Caso 2: conductorCausa, FC=0.4600
+
+Objetivo conductorCausa, FC=0.4600
+\end{verbatim}
+}
+
+\subsection{Prueba A}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.85, transform shape]
+    \node[hecho] (at) at (0,7.1) {atascoFilamento\\{\scriptsize FC=0.8}};
+    \node[hecho] (er) at (0,5.9) {errorPantalla\\{\scriptsize FC=0.3}};
+    \node[regla] (r1) at (3,6.5) {R1\\{\scriptsize $o$, FC=0.7}};
+
+    \node[hecho] (ta) at (0,2.9) {temperaturaAlta\\{\scriptsize FC=1}};
+    \node[hecho] (vp) at (0,1.7) {ventiladorParado\\{\scriptsize FC=0.9}};
+    \node[regla] (r2) at (3,2.3) {R2\\{\scriptsize $y$, FC=0.9}};
+
+    \node[hecho] (fh) at (0,0.1) {filamentoHumedo\\{\scriptsize FC=0.6}};
+    \node[hecho] (ei) at (0,-1.1) {extrusionIrregular\\{\scriptsize FC=0.7}};
+    \node[regla] (r4) at (3,-0.5) {R4\\{\scriptsize $y$, FC=0.8}};
+
+    \node[hecho] (fm) at (6.5,6.5) {falloMecanico\\{\scriptsize FC=0.7738}};
+    \node[hecho] (sc) at (6.5,2.3) {sobrecalentamiento\\{\scriptsize FC=0.8100}};
+    \node[regla] (r3) at (6.5,4.4) {R3\\{\scriptsize FC=0.6}};
+    \node[hecho] (mf) at (6.5,-0.5) {malFilamento\\{\scriptsize FC=0.4800}};
+
+    \node[regla] (r5) at (10.2,3.0) {R5\\{\scriptsize $o$, FC=0.85}};
+    \node[hecho] (ni) at (13.2,3.0) {noImprimir\\{\scriptsize FC=0.6578}};
+
+    \draw[flecha] (at.east) -- (r1.west);
+    \draw[flecha] (er.east) -- (r1.west);
+    \draw[flecha] (r1.east) -- (fm.west);
+    \draw[flecha] (ta.east) -- (r2.west);
+    \draw[flecha] (vp.east) -- (r2.west);
+    \draw[flecha] (r2.east) -- (sc.west);
+    \draw[flecha] (sc.north) -- (r3.south);
+    \draw[flecha] (r3.north) -- (fm.south);
+    \draw[flecha] (fh.east) -- (r4.west);
+    \draw[flecha] (ei.east) -- (r4.west);
+    \draw[flecha] (r4.east) -- (mf.west);
+    \draw[flecha] (fm.east) -- (r5.west);
+    \draw[flecha] (mf.east) -- (r5.west);
+    \draw[flecha] (r5.east) -- (ni.west);
+  \end{tikzpicture}
+  \caption{Prueba A: red de inferencia con los FC calculados.}
+\end{figure}
+
+\textbf{Cálculos.} R1 combina atascoFilamento y errorPantalla con un máximo:
+$\max(0.8,0.3)=0.8$, y da $0.7\cdot0.8=0.56$. R2 combina temperaturaAlta y
+ventiladorParado con un mínimo: $\min(1,0.9)=0.9$, y da
+$0.9\cdot0.9=0.81$ para sobrecalentamiento. R3 pasa ese valor por la regla:
+$0.6\cdot0.81=0.486$. Las dos evidencias de falloMecanico son positivas, así
+que $0.56+0.486\cdot(1-0.56)=0.7738$.
+
+R4 combina filamentoHumedo y extrusionIrregular con un mínimo:
+$\min(0.6,0.7)=0.6$, y da $0.8\cdot0.6=0.48$ para malFilamento. Por último,
+R5 combina falloMecanico y malFilamento con un máximo:
+$\max(0.7738,0.48)=0.7738$, y da $0.85\cdot0.7738=0.6578$.
+
+\textbf{Conclusión.} $FC(noImprimir)=0.6578>0$, por lo que el sistema cree
+que se debe detener la impresora. La causa principal es el fallo mecánico,
+que a su vez viene sobre todo del sobrecalentamiento.
+
+Traza del fichero \texttt{salida-rb-fb.txt}:
+
+{\footnotesize
+\begin{verbatim}
+R5 (regla activada)
+  R1 (regla activada)
+    atascoFilamento, FC=0.8000 (hecho inicial)
+    errorPantalla, FC=0.3000 (hecho inicial)
+  Caso 1: atascoFilamento o errorPantalla, FC=0.8000
+  Caso 3: falloMecanico, FC=0.5600
+  R3 (regla activada)
+    R2 (regla activada)
+      temperaturaAlta, FC=1.0000 (hecho inicial)
+      ventiladorParado, FC=0.9000 (hecho inicial)
+    Caso 1: temperaturaAlta y ventiladorParado, FC=0.9000
+    Caso 3: sobrecalentamiento, FC=0.8100
+  Caso 3: falloMecanico, FC=0.4860
+  Caso 2: falloMecanico, FC=0.7738
+  R4 (regla activada)
+    filamentoHumedo, FC=0.6000 (hecho inicial)
+    extrusionIrregular, FC=0.7000 (hecho inicial)
+  Caso 1: filamentoHumedo y extrusionIrregular, FC=0.6000
+  Caso 3: malFilamento, FC=0.4800
+Caso 1: falloMecanico o malFilamento, FC=0.7738
+Caso 3: noImprimir, FC=0.6578
+
+Objetivo noImprimir, FC=0.6578
+\end{verbatim}
+}
+
+% ---------------------------------------------------------------
+\section{Conclusiones}
+% ---------------------------------------------------------------
+
+Con esta práctica se ha comprobado que los tres casos de combinación de FC
+bastan para adaptar un SBR clásico. El motor obtiene en las cuatro pruebas los
+mismos valores que se calculan a mano, y las conclusiones tienen sentido:
+en la Prueba 1 se cree que h1 se cumple; en la Prueba 2 se cree que gana el
+Real Madrid; en la Prueba 3 se cree, con certeza moderada, que el conductor
+fue el causante; y en la Prueba A se recomienda detener la impresora.
+
+La parte más importante del diseño es que no hace falta construir la red de
+inferencia en memoria. La recursión sobre las reglas hace el papel del árbol
+y la base de hechos guarda los FC ya calculados, de forma que cada hecho se
+calcula una sola vez. También es fundamental recorrer todas las reglas que
+concluyen una meta: si el motor se parase en la primera, los resultados serían
+incorrectos, como se puede ver en la Prueba 1.
+
+Como limitaciones, el sistema no aprende ni justifica los FC, que los
+proporciona el experto. Además, si la BC tuviera ciclos, el motor los corta
+devolviendo 0, que es una solución conservadora.
+
+% ---------------------------------------------------------------
+\begin{thebibliography}{9}
+
+\bibitem{p21}
+  Departamento de Informática y Sistemas, Universidad de Murcia.
+  \emph{P2.1. Fundamentos teóricos. Sistemas Inteligentes}, curso 2026--2027.
+
+\bibitem{tema5}
+  Departamento de Informática y Sistemas, Universidad de Murcia.
+  \emph{Tema 5. Representación del conocimiento. Razonamiento}, curso
+  2026--2027.
+
+\bibitem{guion}
+  Departamento de Informática y Sistemas, Universidad de Murcia.
+  \emph{Guion Práctica 2. Sistemas Inteligentes}, curso 2026--2027.
+
+\bibitem{mycin}
+  B. G. Buchanan y E. H. Shortliffe (eds.).
+  \emph{Rule-Based Expert Systems: The MYCIN Experiments of the Stanford
+  Heuristic Programming Project}. Addison-Wesley, 1984.
+
+\end{thebibliography}
+
+\end{document}

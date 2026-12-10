@@ -1,123 +1,171 @@
 #include "iengine.h"
 #include "base.h"
 
+#include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 /*
+ * Backward-chaining inference engine with certainty factors (CFs).
+ *
+ * Adaptation of the classical VERIFICAR procedure (P2.1, slide 14): instead
+ * of returning true/false, every fact carries a CF in [-1, 1] and verifying
+ * a goal returns its CF (0 = no evidence for or against).
+ *
+ * The three combination cases are:
+ *
+ *   Case 1 (antecedents): min for conjunction, max for disjunction
+ *   Case 2 (same hypothesis through several rules):
+ *       c1 + c2*(1 - c1)                 if c1, c2 >= 0
+ *       c1 + c2*(1 + c1)                 if c1, c2 <= 0
+ *       (c1 + c2)/(1 - min{|c1|,|c2|})   if opposite signs
+ *   Case 3 (chaining): CF(rule) * max(0, CF(antecedent))
+ *
+ * The inference network is never built in memory: the recursion over the BC
+ * (rule base) plays the role of the tree, and the BH (fact base) memoises
+ * the CF of every literal already evaluated.
+ *
+ * The inference log written to the output file keeps the Spanish wording
+ * required by the guion ("regla activada", "Caso N", "Objetivo"); everything
+ * else in the program is in English.
+ */
 
-FOR REFERENCE
+typedef struct {
+    const rulebase_t *ie_rb;
+    const litbase_t  *ie_lb;
+    factbase_t       *ie_fb;
+    FILE             *ie_log;
+    uint8_t          *ie_visiting;  /* anti-cycle marks, indexed by literal */
+} iengine_t;
 
-generic_inference_engine() {
-    while (!completion_condition(fb) && !stop_action) {
-        conflict_set = equate(rb, fb);
-        r = solve(conflict_set);
-        new_facts = apply(r, fb);
-        update(fb, new_facts);
+static void log_indent(const iengine_t *ie, int depth)
+{
+    if (!ie->ie_log)
+        return;
+
+    for (int i = 0; i < depth; i++)
+        fputs("  ", ie->ie_log);
+}
+
+static void log_antecedent(FILE *f, const rule_t *r, const litbase_t *lb)
+{
+    for (unsigned int i = 0; i < r->r_inputs_size; i++) {
+        fputs(litbase_lookup_name(lb, r->r_inputs[i]), f);
+        if (i < r->r_inputs_size - 1)
+            fputs(r->r_oper == OPER_AND ? " y " : " o ", f);
     }
 }
 
-forward_linking(rb, ifb) {
-    fb = ifb; cs = {}; applied_rules = {};
-    do {
-        cs -= applied_rules
-        cs += equate(antecedents(rb, fb))
-        if (!empty(cs)) {
-            r = solve(cs);
-            new_facts = apply(r, fb);
-            applied_rules applied_rules + {r}
-            update(fb, new_facts);
-        }
-    } while (contains(goal, fb) || empty(cs));
-    return contains(goal, fb);
-}
-
-THIS CASE
-
-backwards_linking(rb, ifb) {
-    fb = ifb;
-    return verify(rb, fb);
-}
-
-verify(rb, ifb) {
-    if (contains(goal, fb))
-        return true;
-    cs = equate(consequentials(rb), goal);  // this means picking rules that have goal as output
-    verified = false;
-    while (!empty(cs) && !verified) {
-        r = solve(cs);                      // this means selecting a rule somehow
-        remove(r, cc);
-        new_goals = antecedents(r);
-        verified = true;
-        while (!empty(new_goals) && verified) {
-            new_goal = select_goal(new_goal);
-            remove(new_goal, new_goals);
-            verified = verify(new_goal, fb);
-        }
-        if (verified)
-            insert(goal, fb);
-        return verified;
-    }
-}
-*/
-
-int factbase_contains(const factbase_t *fb, uint8_t l)
+/* Case 1: combine one antecedent literal with the accumulated evidence */
+static float combine_antecedent(const rule_t *r, float fc_acum, float fc_lit)
 {
-    for (size_t i = 0; i < fb->fb_facts_size; i++)
-        if (fb->fb_facts[i].f_lits_size == 1 && fb->fb_facts[i].f_lits[0] == l)
-            return 1;
-    return 0;
+    if (r->r_oper == OPER_AND)
+        return fminf(fc_acum, fc_lit);
+    else
+        return fmaxf(fc_acum, fc_lit);
 }
 
-/* filter rules by having goal as output (consequent) */
-void rulebase_filter(const rulebase_t *rb, uint8_t goal, rulebase_t *cs)
+static float verify(iengine_t *ie, int32_t goal, int depth)
 {
-    for (size_t i = 0; i < rb->rb_rules_size; i++)
-        if (rb->rb_rules[i].r_output == goal)
-            rulebase_insert(cs, &rb->rb_rules[i]);
-}
+    const char *name = litbase_lookup_name(ie->ie_lb, goal);
+    ssize_t idx = factbase_find(ie->ie_fb, goal);
+    float fc_acum = 0.0f;
+    int n_rules = 0;
 
-const rule_t *solve(const rulebase_t *rb)
-{
-    if (rb->rb_rules && rb->rb_rules_size)
-        return &rb->rb_rules[0];
-    else return NULL;
-}
-
-int verify(const rulebase_t *rb, factbase_t *fb, uint8_t goal)
-{
-    if (factbase_contains(fb, goal))
-        return 1;
-
-    rulebase_t cs = { 0 };
-    rulebase_filter(rb, goal, &cs);
-    int verified = 0;
-
-    while (cs.rb_rules_size > 0 && !verified) {
-        /* select rule smartly from conflict set and remove it from set */
-        const rule_t *r = solve(&cs);
-        rule_t sel_rule = *r;
-        rulebase_remove(&cs, r);
-
-        /* check that all antedecents verify */
-        verified = 1;
-        while (sel_rule.r_inputs_size > 0 && verified) {
-            uint8_t newgoal = sel_rule.r_inputs[sel_rule.r_inputs_size - 1];
-            sel_rule.r_inputs_size--;
-            verified = verify(rb, fb, newgoal);
-        }
-
-        if (verified)
-            factbase_insert(fb, goal);
+    /* fact already known: input data or memoised result of this sub-tree */
+    if (idx >= 0) {
+        log_indent(ie, depth);
+        if (ie->ie_log)
+            fprintf(ie->ie_log, "%s, FC=%.4f (%s)\n", name,
+                ie->ie_fb->fb_facts[idx].f_cert,
+                ie->ie_fb->fb_facts[idx].f_derived ? "inferido" : "hecho inicial");
+        return ie->ie_fb->fb_facts[idx].f_cert;
     }
 
-    free(cs.rb_rules);
-    
-    return verified;
+    /* a rule that depends on itself cannot support the hypothesis */
+    if (ie->ie_visiting[goal]) {
+        log_indent(ie, depth);
+        if (ie->ie_log)
+            fprintf(ie->ie_log, "%s, FC=0.0000 (ciclo)\n", name);
+        return 0.0f;
+    }
+    ie->ie_visiting[goal] = 1;
+
+    /* every rule with this literal as consequent contributes (Case 2) */
+    for (size_t i = 0; i < ie->ie_rb->rb_rules_size; i++) {
+        const rule_t *r = &ie->ie_rb->rb_rules[i];
+        float fc_ant, fc_reg;
+
+        if (r->r_output != goal)
+            continue;
+
+        log_indent(ie, depth);
+        if (ie->ie_log)
+            fprintf(ie->ie_log, "R%zu (regla activada)\n", r->r_id);
+
+        /* antecedent evidence: min (AND) or max (OR), see Case 1 */
+        fc_ant = r->r_oper == OPER_AND ? 1.0f : -1.0f;
+        for (unsigned int j = 0; j < r->r_inputs_size; j++)
+            fc_ant = combine_antecedent(r, fc_ant,
+                verify(ie, r->r_inputs[j], depth + 1));
+
+        if (ie->ie_log && r->r_inputs_size > 1) {
+            log_indent(ie, depth);
+            fprintf(ie->ie_log, "Caso 1: ");
+            log_antecedent(ie->ie_log, r, ie->ie_lb);
+            fprintf(ie->ie_log, ", FC=%.4f\n", fc_ant);
+        }
+
+        /* Case 3: propagate the antecedent certainty through the rule */
+        fc_reg = fc_ant > 0.0f ? r->r_cert * fc_ant : 0.0f;
+        if (ie->ie_log) {
+            log_indent(ie, depth);
+            fprintf(ie->ie_log, "Caso 3: %s, FC=%.4f%s\n", name, fc_reg,
+                fc_ant <= 0.0f ? " (no se dispara)" : "");
+        }
+
+        /* Case 2: accumulate this rule with the previous ones */
+        fc_acum = cf_combine(fc_acum, fc_reg);
+        if (ie->ie_log && n_rules > 0) {
+            log_indent(ie, depth);
+            fprintf(ie->ie_log, "Caso 2: %s, FC=%.4f\n", name, fc_acum);
+        }
+        n_rules++;
+    }
+
+    if (ie->ie_log && n_rules == 0) {
+        log_indent(ie, depth);
+        fprintf(ie->ie_log, "%s, FC=0.0000 (sin reglas)\n", name);
+    }
+
+    ie->ie_visiting[goal] = 0;
+    factbase_insert(ie->ie_fb, goal, fc_acum, 1);
+
+    return fc_acum;
 }
 
-int backwards_chaining(const rulebase_t *rb, const factbase_t *ifb, factbase_t *fb)
+float backwards_chaining(const rulebase_t *rb, const factbase_t *ifb,
+    factbase_t *fb, const litbase_t *lb, FILE *log)
 {
+    iengine_t ie = { 0 };
+    float fc = 0.0f;
+
     factbase_clone(fb, ifb);
-    return verify(rb, fb, fb->fb_goal);
-}
 
+    ie.ie_rb = rb;
+    ie.ie_lb = lb;
+    ie.ie_fb = fb;
+    ie.ie_log = log;
+    ie.ie_visiting = calloc(lb->lb_lits_size, sizeof(uint8_t));
+
+    if (!ie.ie_visiting) {
+        fprintf(stderr, "error allocating inference engine state\n");
+        exit(1);
+    }
+
+    fc = verify(&ie, fb->fb_goal, 0);
+
+    free(ie.ie_visiting);
+
+    return fc;
+}

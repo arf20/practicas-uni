@@ -1,0 +1,180 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\spanishdecimal{.}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+% Rellenar estos datos antes de entregar.
+\newcommand{\nombreAlumno}{[Nombre y apellidos]}
+\newcommand{\subgrupo}{[Subgrupo]}
+\newcommand{\fechaEntrega}{\today}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+% Cabecera
+% ---------------------------------------------------------------
+\begin{center}
+  {\Large \textbf{Universidad de Murcia}}\\[0.2cm]
+  {\large Grado en Ingeniería Informática}\\[1.0cm]
+
+  {\Large \textbf{Sistemas Inteligentes}}\\[0.2cm]
+  {\large Curso académico 2026--2027}\\[1.0cm]
+
+  {\LARGE \textbf{Práctica 2 -- Cuestiones}}\\[1.0cm]
+
+  \begin{tabular}{rl}
+    Nombre y apellidos: & \nombreAlumno \\
+    Subgrupo:           & \subgrupo \\
+    Fecha de entrega:   & \fechaEntrega \\
+  \end{tabular}
+\end{center}
+
+\vspace{0.8cm}
+
+% ---------------------------------------------------------------
+\section*{Pregunta 1. Elementos de un sistema basado en reglas}
+
+\textit{Explicación breve de los tres elementos de los que consta un Sistema
+basado en Reglas (SBR).}
+
+Un SBR consta de tres elementos:
+
+\begin{itemize}
+  \item \textbf{Base de conocimiento (BC).} Contiene las reglas del tipo
+        ``SI condición ENTONCES acción''. Es el conocimiento del dominio y no
+        cambia mientras se resuelve un problema.
+  \item \textbf{Base de hechos (BH).} También se llama memoria de trabajo.
+        Guarda los hechos que se conocen en cada momento: los datos de entrada
+        y las conclusiones que va obteniendo el motor. Es la parte que cambia
+        durante la ejecución.
+  \item \textbf{Motor de inferencia (MI).} Es el programa que aplica la BC
+        sobre la BH. Busca las reglas que se pueden aplicar (equiparación),
+        elige una (resolución) y actualiza la BH con lo que concluye. Puede
+        trabajar hacia delante, partiendo de los datos, o hacia atrás,
+        partiendo del objetivo.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\section*{Pregunta 2. Representación del conocimiento incierto con FC}
+
+\textit{Explicación breve de cómo se representa el conocimiento incierto
+mediante Factores de Certeza.}
+
+El conocimiento incierto se representa dando a cada hecho y a cada regla un
+\textbf{factor de certeza (FC)}, que es un número entre $-1$ y $1$ asignado de
+forma subjetiva por el experto. No es una probabilidad.
+
+Para un hecho $h$ y una evidencia $e$ se define:
+
+\[
+FC(h,e) = MC(h,e) - MI(h,e),
+\]
+
+donde $MC(h,e)$ mide cuánto apoya la evidencia a $h$ (un valor entre 0 y 1) y
+$MI(h,e)$ mide cuánto apoya su negación (también entre 0 y 1). Como mucho uno
+de los dos puede ser distinto de cero.
+
+La interpretación es sencilla: $1$ significa que el hecho es cierto, $-1$ que
+es falso y $0$ que no hay evidencia ni a favor ni en contra. Durante la
+inferencia, los FC se van combinando con los tres casos: combinación de
+antecedentes, acumulación de reglas que concluyen lo mismo y encadenamiento de
+reglas.
+
+% ---------------------------------------------------------------
+\section*{Pregunta 3. Qué mide el FC de un hecho}
+
+\textit{¿Qué es lo que mide un factor de certeza FC asociado a un hecho A?}
+
+Mide el grado de creencia neto que tenemos en $A$ con la evidencia disponible,
+es decir, el balance entre lo que la evidencia apoya a $A$ y lo que apoya a su
+negación. El signo indica la dirección: si es positivo, la evidencia está a
+favor de $A$; si es negativo, está en contra; y si es cero, no hay evidencia en
+ningún sentido. El valor absoluto indica la fuerza de esa creencia.
+
+No mide la probabilidad de que $A$ sea verdadero ni una certeza objetiva. Dos
+expertos pueden dar FC distintos al mismo hecho, porque son valoraciones
+subjetivas.
+
+% ---------------------------------------------------------------
+\section*{Pregunta 4. Interpretación de varios valores de FC}
+
+\textit{¿Qué es lo que dirías sobre ``culpable'' con la siguiente información?}
+
+\begin{enumerate}
+  \item[$a)$] $FC(\mathrm{culpable}) = 0.9$. Hay una creencia fuerte en que es
+        culpable: la evidencia lo apoya claramente. No es una certeza absoluta,
+        porque para eso haría falta un FC igual a 1, pero la conclusión sería
+        que sí, que se le considera culpable.
+  \item[$b)$] $FC(\mathrm{culpable}) = 0$. No hay evidencia ni a favor ni en
+        contra. No significa que sea inocente, sino que no sabemos nada: es un
+        hecho desconocido. También podría ocurrir que una evidencia positiva y
+        otra negativa se hubieran compensado, pero con el dato aislado no se
+        puede distinguir.
+  \item[$c)$] $FC(\mathrm{culpable}) = -0.1$. Hay una evidencia muy débil en
+        contra de que sea culpable. La balanza se inclina un poco hacia ``no
+        culpable'', pero con tan poca fuerza que no se puede afirmar nada
+        serio.
+\end{enumerate}
+
+% ---------------------------------------------------------------
+\section*{Pregunta 5. Para qué se necesita el Caso 2}
+
+\textit{¿Para qué se necesita utilizar el CASO 2 durante el proceso de
+inferencia?}
+
+Porque en un SBR con FC puede haber varias reglas distintas que concluyan el
+mismo hecho, y todas aportan información. El Caso 2 sirve para acumular esas
+evidencias en un único FC: si las dos son positivas se refuerzan, si las dos
+son negativas también se refuerzan en valor absoluto, y si tienen signos
+distintos se restan.
+
+Sin el Caso 2 habría que quedarse con una sola regla, se perdería información
+y el resultado dependería del orden en el que se recorren las reglas. Por
+ejemplo, si dos reglas dan $0.5$ y $0.4$ a favor de un hecho $h$, el FC
+acumulado es $0.5+0.4\cdot(1-0.5)=0.7$, y no $0.5$.
+
+% ---------------------------------------------------------------
+\section*{Pregunta 6. Qué hacer con un hecho sin FC}
+
+\textit{Disponemos de una BC compuesta de un conjunto de reglas $R_i$ las
+cuales utilizan 4 hechos ($A$, $B$, $C$, $D$). Si para un proceso de
+inferencia nos proporcionan FCs de los hechos $A$, $C$ y $D$, ¿qué debemos
+hacer con el hecho $B$? ¿Por qué? Si lo utilizamos, ¿qué FC se le asignaría?
+¿Por qué?}
+
+Al hecho $B$ se le asigna $FC=0$ y se utiliza igual que los demás hechos. El
+valor $0$ significa ``no hay evidencia ni a favor ni en contra''
+($MC=MI=0$); no significa que $B$ sea falso.
+
+Se hace así porque el algoritmo no necesita un caso especial para hechos que no
+aparecen en la BH. Si un literal no está en la BH y ninguna regla lo concluye,
+el motor devuelve $0$, y el álgebra de los FC funciona sola:
+
+\begin{itemize}
+  \item En una disyunción, $\max\{FC(A),0\}$ no impide que la regla se dispare
+        si otro antecedente tiene un FC positivo.
+  \item En una conjunción, $\min\{FC(A),0\}=0$, así que la regla no se puede
+        afirmar.
+  \item Al encadenar, $\max\{0,0\}=0$, con lo que una regla que dependa solo
+        de $B$ no se dispara.
+\end{itemize}
+
+No se le debe asignar $-1$, porque $-1$ significa que $B$ es falso con total
+seguridad, y no tenemos ninguna evidencia de eso. Tampoco se debe inventar un
+valor positivo, porque estaríamos suponiendo información que no tenemos.
+
+% ---------------------------------------------------------------
+\section*{Referencias}
+
+\begin{itemize}
+  \item \emph{P2.1. Fundamentos teóricos. Sistemas Inteligentes}, curso
+        2026--2027.
+  \item \emph{Tema 5. Representación del conocimiento. Razonamiento}, curso
+        2026--2027.
+\end{itemize}
+
+\end{document}

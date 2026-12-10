@@ -5,4 +5,4 @@ R3: Si conduce2o3horas Entonces conductorCansado, FC=0.5
 R4: Si conduceMas3horas Entonces conductorCansado, FC=1
 R5: Si conductorExperimentado y conductorNoViajaSolo Entonces conductorCausa, FC=-0.5
 R6: Si conductorCansado Entonces conductorCausa, FC=0.5
-R7: Si conductorJoven o conductorBebido Entonces conductorCausa, Fc=0.7
+R7: Si conductorJoven o conductorBebido Entonces conductorCausa, FC=0.7

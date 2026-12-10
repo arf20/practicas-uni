@@ -1,0 +1,9 @@
+6
+atascoFilamento, FC=0.8
+errorPantalla, FC=0.3
+temperaturaAlta, FC=1
+ventiladorParado, FC=0.9
+filamentoHumedo, FC=0.6
+extrusionIrregular, FC=0.7
+Objetivo
+noImprimir

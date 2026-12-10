@@ -1,0 +1,6 @@
+5
+R1: Si atascoFilamento o errorPantalla Entonces falloMecanico, FC=0.7
+R2: Si temperaturaAlta y ventiladorParado Entonces sobrecalentamiento, FC=0.9
+R3: Si sobrecalentamiento Entonces falloMecanico, FC=0.6
+R4: Si filamentoHumedo y extrusionIrregular Entonces malFilamento, FC=0.8
+R5: Si falloMecanico o malFilamento Entonces noImprimir, FC=0.85

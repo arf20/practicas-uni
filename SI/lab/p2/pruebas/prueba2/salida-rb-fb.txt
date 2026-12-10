@@ -1,0 +1,22 @@
+SBR-FC - sistemas basados en reglas con factores de certeza
+BC: rb.txt
+BH: fb.txt
+Objetivo: ganaRM
+
+Proceso de inferencia:
+
+R2 (regla activada)
+  arbMod, FC=1.0000 (hecho inicial)
+Caso 3: ganaRM, FC=0.7500
+R3 (regla activada)
+  publicoMayEST, FC=0.6500 (hecho inicial)
+Caso 3: ganaRM, FC=-0.2600
+Caso 2: ganaRM, FC=0.6622
+R5 (regla activada)
+  les2pivRM, FC=1.0000 (hecho inicial)
+  visitanteRM, FC=1.0000 (hecho inicial)
+Caso 1: les2pivRM y visitanteRM, FC=1.0000
+Caso 3: ganaRM, FC=-0.1000
+Caso 2: ganaRM, FC=0.6246
+
+Objetivo ganaRM, FC=0.6246

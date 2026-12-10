@@ -1,0 +1,36 @@
+SBR-FC - sistemas basados en reglas con factores de certeza
+BC: rb.txt
+BH: fb.txt
+Objetivo: conductorCausa
+
+Proceso de inferencia:
+
+R5 (regla activada)
+  R1 (regla activada)
+    conductor2o3años, FC=0.0000 (sin reglas)
+  Caso 3: conductorExperimentado, FC=0.0000 (no se dispara)
+  R2 (regla activada)
+    conductorMas3años, FC=1.0000 (hecho inicial)
+  Caso 3: conductorExperimentado, FC=0.9000
+  Caso 2: conductorExperimentado, FC=0.9000
+  conductorNoViajaSolo, FC=0.0000 (hecho inicial)
+Caso 1: conductorExperimentado y conductorNoViajaSolo, FC=0.0000
+Caso 3: conductorCausa, FC=0.0000 (no se dispara)
+R6 (regla activada)
+  R3 (regla activada)
+    conduce2o3horas, FC=1.0000 (hecho inicial)
+  Caso 3: conductorCansado, FC=0.5000
+  R4 (regla activada)
+    conduceMas3horas, FC=0.0000 (sin reglas)
+  Caso 3: conductorCansado, FC=0.0000 (no se dispara)
+  Caso 2: conductorCansado, FC=0.5000
+Caso 3: conductorCausa, FC=0.2500
+Caso 2: conductorCausa, FC=0.2500
+R7 (regla activada)
+  conductorJoven, FC=0.4000 (hecho inicial)
+  conductorBebido, FC=0.0000 (sin reglas)
+Caso 1: conductorJoven o conductorBebido, FC=0.4000
+Caso 3: conductorCausa, FC=0.2800
+Caso 2: conductorCausa, FC=0.4600
+
+Objetivo conductorCausa, FC=0.4600

@@ -1,0 +1,26 @@
+SBR-FC - sistemas basados en reglas con factores de certeza
+BC: BC-1.txt
+BH: BH-1.txt
+Objetivo: h1
+
+Proceso de inferencia:
+
+R1 (regla activada)
+  h2, FC=0.3000 (hecho inicial)
+  R3 (regla activada)
+    h5, FC=0.6000 (hecho inicial)
+    h6, FC=0.9000 (hecho inicial)
+  Caso 1: h5 y h6, FC=0.6000
+  Caso 3: h3, FC=0.4200
+  R4 (regla activada)
+    h7, FC=0.5000 (hecho inicial)
+  Caso 3: h3, FC=-0.2500
+  Caso 2: h3, FC=0.2267
+Caso 1: h2 o h3, FC=0.3000
+Caso 3: h1, FC=0.1500
+R2 (regla activada)
+  h4, FC=0.6000 (hecho inicial)
+Caso 3: h1, FC=0.6000
+Caso 2: h1, FC=0.6600
+
+Objetivo h1, FC=0.6600

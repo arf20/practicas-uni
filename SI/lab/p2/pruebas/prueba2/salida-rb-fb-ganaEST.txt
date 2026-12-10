@@ -1,0 +1,20 @@
+SBR-FC - sistemas basados en reglas con factores de certeza
+BC: rb.txt
+BH: fb-ganaEST.txt
+Objetivo: ganaEST
+
+Proceso de inferencia:
+
+R1 (regla activada)
+  arbMod, FC=1.0000 (hecho inicial)
+Caso 3: ganaEST, FC=0.4000
+R4 (regla activada)
+  publicoEqui, FC=0.3500 (hecho inicial)
+Caso 3: ganaEST, FC=-0.1925
+Caso 2: ganaEST, FC=0.2570
+R6 (regla activada)
+  les2pivEST, FC=1.0000 (hecho inicial)
+Caso 3: ganaEST, FC=-0.6000
+Caso 2: ganaEST, FC=-0.4617
+
+Objetivo ganaEST, FC=-0.4617

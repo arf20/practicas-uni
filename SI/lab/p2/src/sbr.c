@@ -8,65 +8,122 @@
 #include "base.h"
 #include "iengine.h"
 
+/* strip directory and extension: "pruebas/prueba1/BC-1.txt" -> "BC-1" */
+static void file_stem(const char *path, char *out, size_t out_size)
+{
+    const char *sep = path;
+    char *dot = NULL;
+
+    for (const char *p = path; *p; p++)
+        if (*p == '/' || *p == '\\')
+            sep = p + 1;
+
+    snprintf(out, out_size, "%s", sep);
+
+    dot = strrchr(out, '.');
+    if (dot)
+        *dot = '\0';
+}
 
 int main(int argc, char **argv)
 {
+    char bcb[256], bhb[256], outname[600];
+    litbase_t lb = { 0 };
+    rulebase_t rb = { 0 };
+    factbase_t fb = { 0 };
+    factbase_t solved_fb = { 0 };
+    FILE *rulefile = NULL, *factfile = NULL, *outfile = NULL;
+    float fc = 0.0f;
+    int rc = 1;
+
     printf("ssii sbr by arf20\n");
 
     if (argc != 3) {
         fprintf(stderr, "usage: %s <bc file> <bh file>\n", argv[0]);
-        exit(1);
+        return 1;
     }
 
-    FILE *rulefile = fopen(argv[1], "r");
+    rulefile = fopen(argv[1], "r");
     if (!rulefile) {
         fprintf(stderr, "error opening %s: %s\n", argv[1], strerror(errno));
-        exit(1);
+        goto cleanup;
     }
 
-    FILE *factfile = fopen(argv[2], "r");
-    if (!rulefile) {
+    factfile = fopen(argv[2], "r");
+    if (!factfile) {
         fprintf(stderr, "error opening %s: %s\n", argv[2], strerror(errno));
-        exit(1);
+        goto cleanup;
     }
-
-    litbase_t lb = { 0 };
-    rulebase_t rb = { 0 };
-    factbase_t fb = { 0 };
 
     litbase_init(&lb);
 
     if (rulebase_read(&rb, &lb, rulefile) < 0) {
         fprintf(stderr, "error reading rules\n");
-        exit(1);
+        goto cleanup;
     }
 
     if (factbase_read(&fb, &lb, factfile) < 0) {
         fprintf(stderr, "error reading facts\n");
-        exit(1);
+        goto cleanup;
     }
 
 
     fclose(rulefile);
+    rulefile = NULL;
     fclose(factfile);
+    factfile = NULL;
 
     litbase_print(&lb);
     rulebase_print(&rb, &lb);
     factbase_print(&fb, &lb);
     printf("\n");
 
-    factbase_t solved_fb = { 0 };
+    /* output file name must identify the BC (rule base) and BH (fact base) */
+    file_stem(argv[1], bcb, sizeof(bcb));
+    file_stem(argv[2], bhb, sizeof(bhb));
+    snprintf(outname, sizeof(outname), "salida-%s-%s.txt", bcb, bhb);
+
+    outfile = fopen(outname, "w");
+    if (!outfile) {
+        fprintf(stderr, "error opening %s: %s\n", outname, strerror(errno));
+        goto cleanup;
+    }
+
+    /* the output file is the Spanish deliverable; keep the guion wording */
+    fprintf(outfile, "SBR-FC - sistemas basados en reglas con factores de certeza\n");
+    fprintf(outfile, "BC: %s\n", argv[1]);
+    fprintf(outfile, "BH: %s\n", argv[2]);
+    fprintf(outfile, "Objetivo: %s\n\n",
+        litbase_lookup_name(&lb, fb.fb_goal));
+    fprintf(outfile, "Proceso de inferencia:\n\n");
 
     printf("backwards chaining...\n");
-    int res = backwards_chaining(&rb, &fb, &solved_fb);
-    printf("result = %s\n", (const char*[]){"fail", "success"}[res]);
+    fc = backwards_chaining(&rb, &fb, &solved_fb, &lb, outfile);
+
+    fprintf(outfile, "\nObjetivo %s, FC=%.4f\n",
+        litbase_lookup_name(&lb, solved_fb.fb_goal), fc);
+    fclose(outfile);
+    outfile = NULL;
+
+    printf("result: cf=%.4f\n", fc);
+    printf("output written to %s\n\n", outname);
 
     factbase_print(&solved_fb, &lb);
 
-    free(solved_fb.fb_facts);
-    free(rb.rb_rules);
-    free(fb.fb_facts);
+    rc = 0;
 
-    return 0;
+cleanup:
+    if (rulefile)
+        fclose(rulefile);
+    if (factfile)
+        fclose(factfile);
+    if (outfile)
+        fclose(outfile);
+
+    litbase_free(&lb);
+    rulebase_free(&rb);
+    factbase_free(&fb);
+    factbase_free(&solved_fb);
+
+    return rc;
 }
-
