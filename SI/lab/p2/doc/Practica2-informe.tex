@@ -10,12 +10,9 @@
 \usetikzlibrary{babel}
 \usepackage[hidelinks]{hyperref}
 
-% Rellenar estos datos antes de entregar.
-\newcommand{\nombreAlumno}{[Nombre y apellidos]}
-\newcommand{\subgrupo}{[Subgrupo]}
-\newcommand{\fechaEntrega}{\today}
+\newcommand{\nombreAlumno}{Angel Ruiz Fernandez}
+\newcommand{\subgrupo}{3.4}
 
-% Estilos de los dibujos de las redes de inferencia.
 \tikzset{
   hecho/.style={draw, rounded corners=2pt, minimum width=2.2cm,
                 minimum height=0.75cm, align=center, font=\small},
@@ -28,9 +25,6 @@
 
 \begin{document}
 
-% ---------------------------------------------------------------
-% Portada
-% ---------------------------------------------------------------
 \begin{titlepage}
   \centering
   {\Large \textbf{Universidad de Murcia}}\\[0.3cm]
@@ -48,7 +42,6 @@
     Subgrupo:          & \subgrupo \\
     Nombre y apellidos:& \nombreAlumno \\
     Práctica:          & 2 \\
-    Fecha de entrega:  & \fechaEntrega \\
   \end{tabular}
 
   \vfill
@@ -57,9 +50,7 @@
 \tableofcontents
 \newpage
 
-% ---------------------------------------------------------------
 \section{Introducción}
-% ---------------------------------------------------------------
 
 En esta práctica se ha construido un sistema basado en reglas (SBR) que
 trabaja con conocimiento incierto mediante \emph{factores de certeza} (FC).
@@ -80,9 +71,7 @@ se ha modificado el algoritmo de encadenamiento hacia atrás, después se
 describen las pruebas realizadas y por último se muestran las ejecuciones y
 las conclusiones que se obtienen en cada una.
 
-% ---------------------------------------------------------------
 \section{Encadenamiento hacia atrás con factores de certeza}
-% ---------------------------------------------------------------
 
 \subsection{El algoritmo clásico}
 
@@ -243,9 +232,7 @@ El motor está implementado en C y trabaja con números en coma flotante. Las
 redes de inferencia no se guardan en memoria como un árbol: la propia
 recursión hace de árbol y la BH guarda los resultados ya calculados.
 
-% ---------------------------------------------------------------
 \section{Pruebas}
-% ---------------------------------------------------------------
 
 En este apartado se describen las pruebas 2, 3 y A. La Prueba 1 viene dada
 completa en el enunciado, así que se muestra directamente en el apartado de
@@ -652,9 +639,7 @@ noImprimir
   hechos.}
 \end{figure}
 
-% ---------------------------------------------------------------
 \section{Ejecuciones}
-% ---------------------------------------------------------------
 
 En este apartado se muestra, para cada prueba, la red de inferencia con los
 FC que ha calculado el motor y la conclusión que se obtiene. Los ficheros de
@@ -1026,9 +1011,7 @@ Objetivo noImprimir, FC=0.6578
 \end{verbatim}
 }
 
-% ---------------------------------------------------------------
 \section{Conclusiones}
-% ---------------------------------------------------------------
 
 Con esta práctica se ha comprobado que los tres casos de combinación de FC
 bastan para adaptar un SBR clásico. El motor obtiene en las cuatro pruebas los
@@ -1048,7 +1031,6 @@ Como limitaciones, el sistema no aprende ni justifica los FC, que los
 proporciona el experto. Además, si la BC tuviera ciclos, el motor los corta
 devolviendo 0, que es una solución conservadora.
 
-% ---------------------------------------------------------------
 \begin{thebibliography}{9}
 
 \bibitem{p21}

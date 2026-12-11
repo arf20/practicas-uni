@@ -7,16 +7,11 @@
 \usepackage[a4paper,margin=2.5cm]{geometry}
 \usepackage[hidelinks]{hyperref}
 
-% Rellenar estos datos antes de entregar.
-\newcommand{\nombreAlumno}{[Nombre y apellidos]}
-\newcommand{\subgrupo}{[Subgrupo]}
-\newcommand{\fechaEntrega}{\today}
+\newcommand{\nombreAlumno}{Angel Ruiz Fernandez}
+\newcommand{\subgrupo}{3.4}
 
 \begin{document}
 
-% ---------------------------------------------------------------
-% Cabecera
-% ---------------------------------------------------------------
 \begin{center}
   {\Large \textbf{Universidad de Murcia}}\\[0.2cm]
   {\large Grado en Ingeniería Informática}\\[1.0cm]
@@ -29,13 +24,11 @@
   \begin{tabular}{rl}
     Nombre y apellidos: & \nombreAlumno \\
     Subgrupo:           & \subgrupo \\
-    Fecha de entrega:   & \fechaEntrega \\
   \end{tabular}
 \end{center}
 
 \vspace{0.8cm}
 
-% ---------------------------------------------------------------
 \section*{Pregunta 1. Elementos de un sistema basado en reglas}
 
 \textit{Explicación breve de los tres elementos de los que consta un Sistema
@@ -58,7 +51,6 @@ Un SBR consta de tres elementos:
         partiendo del objetivo.
 \end{itemize}
 
-% ---------------------------------------------------------------
 \section*{Pregunta 2. Representación del conocimiento incierto con FC}
 
 \textit{Explicación breve de cómo se representa el conocimiento incierto
@@ -84,7 +76,6 @@ inferencia, los FC se van combinando con los tres casos: combinación de
 antecedentes, acumulación de reglas que concluyen lo mismo y encadenamiento de
 reglas.
 
-% ---------------------------------------------------------------
 \section*{Pregunta 3. Qué mide el FC de un hecho}
 
 \textit{¿Qué es lo que mide un factor de certeza FC asociado a un hecho A?}
@@ -99,7 +90,6 @@ No mide la probabilidad de que $A$ sea verdadero ni una certeza objetiva. Dos
 expertos pueden dar FC distintos al mismo hecho, porque son valoraciones
 subjetivas.
 
-% ---------------------------------------------------------------
 \section*{Pregunta 4. Interpretación de varios valores de FC}
 
 \textit{¿Qué es lo que dirías sobre ``culpable'' con la siguiente información?}
@@ -120,7 +110,6 @@ subjetivas.
         serio.
 \end{enumerate}
 
-% ---------------------------------------------------------------
 \section*{Pregunta 5. Para qué se necesita el Caso 2}
 
 \textit{¿Para qué se necesita utilizar el CASO 2 durante el proceso de
@@ -137,7 +126,6 @@ y el resultado dependería del orden en el que se recorren las reglas. Por
 ejemplo, si dos reglas dan $0.5$ y $0.4$ a favor de un hecho $h$, el FC
 acumulado es $0.5+0.4\cdot(1-0.5)=0.7$, y no $0.5$.
 
-% ---------------------------------------------------------------
 \section*{Pregunta 6. Qué hacer con un hecho sin FC}
 
 \textit{Disponemos de una BC compuesta de un conjunto de reglas $R_i$ las
@@ -167,7 +155,6 @@ No se le debe asignar $-1$, porque $-1$ significa que $B$ es falso con total
 seguridad, y no tenemos ninguna evidencia de eso. Tampoco se debe inventar un
 valor positivo, porque estaríamos suponiendo información que no tenemos.
 
-% ---------------------------------------------------------------
 \section*{Referencias}
 
 \begin{itemize}
