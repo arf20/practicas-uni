@@ -1,0 +1,415 @@
+\documentclass[12pt]{article}
+
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+\usepackage{textcomp}
+\usepackage{listings}
+
+\title{Práctica 3: SDNs y OpenFlow - Arquitectura de Redes Avanzadas - Convocatoria I}
+\date{11 de Diciembre, 2026}
+\author{Ángel Ruiz Fernandez 23836363Z \textless a.ruizfernandez@um.es\textgreater}
+
+\begin{document}
+    \maketitle
+    \pagebreak
+
+    \tableofcontents
+    \pagebreak
+
+    \begin{tabular}{l l l l}
+    \textbf{Puerto} & \textbf{Host}  & \textbf{Dirección IP} & \textbf{Dirección MAC} \\
+    \hline
+    s1-eth1 & h1   & 10.0.0.1 & 00:00:00:00:00:01 \\
+    s1-eth2 & h2   & 10.0.0.2 & 00:00:00:00:00:02 \\
+    s1-eth3 & h3   & 10.0.0.3 & 00:00:00:00:00:03 \\
+    s1-eth4 & ser1 & 10.0.0.4 & 00:00:00:00:00:04 \\
+    s1-eth5 & ser2 & 10.0.0.5 & 00:00:00:00:00:05
+    \end{tabular}
+    \\~\\
+
+    \section{Ejecución del controlador POX con el módulo de l2\_learning.py (switch). (4 puntos)}
+
+
+    \begin{verbatim}
+$ ./pox.py forwarding.l2_learning
+POX 0.7.0 (gar) / Copyright 2011-2020 James McCauley, et al.
+WARNING:version:Support for Python 3 is experimental.
+INFO:core:POX 0.7.0 (gar) is up.
+INFO:openflow.of_01:[00-00-00-00-00-01 2] connected
+    \end{verbatim}
+
+    \begin{verbatim}
+$ sudo mn --custom mininet/custom/topology.py --topo mytopo --mac --controller remote
+*** Creating network
+*** Adding controller
+Unable to contact the remote controller at 127.0.0.1:6653
+Connecting to remote controller at 127.0.0.1:6633
+*** Adding hosts:
+h1 h2 h3 ser1 ser2 
+*** Adding switches:
+s1 
+*** Adding links:
+(h1, s1) (h2, s1) (h3, s1) (ser1, s1) (ser2, s1) 
+*** Configuring hosts
+h1 h2 h3 ser1 ser2 
+*** Starting controller
+c0 
+*** Starting 1 switches
+s1 ...
+*** Starting CLI:
+mininet> 
+    \end{verbatim}
+
+    Interfaces
+
+    \begin{verbatim}
+mininet> sh ovs-ofctl show s1
+OFPT_FEATURES_REPLY (xid=0x2): dpid:0000000000000001
+n_tables:254, n_buffers:0
+capabilities: FLOW_STATS TABLE_STATS PORT_STATS QUEUE_STATS ARP_MATCH_IP
+actions: output enqueue set_vlan_vid set_vlan_pcp strip_vlan mod_dl_src mod_dl_dst mod_nw_src mod_nw_dst mod_nw_tos mod_tp_src mod_tp_dst
+ 1(s1-eth1): addr:be:51:15:07:23:8f
+     config:     0
+     state:      0
+     current:    10GB-FD COPPER
+     speed: 10000 Mbps now, 0 Mbps max
+ 2(s1-eth2): addr:5e:ee:9e:2c:c4:ac
+     config:     0
+     state:      0
+     current:    10GB-FD COPPER
+     speed: 10000 Mbps now, 0 Mbps max
+ 3(s1-eth3): addr:52:11:97:ba:55:fe
+     config:     0
+     state:      0
+     current:    10GB-FD COPPER
+     speed: 10000 Mbps now, 0 Mbps max
+ 4(s1-eth4): addr:a6:56:26:ad:44:13
+     config:     0
+     state:      0
+     current:    10GB-FD COPPER
+     speed: 10000 Mbps now, 0 Mbps max
+ 5(s1-eth5): addr:fa:e5:33:19:7e:5b
+     config:     0
+     state:      0
+     current:    10GB-FD COPPER
+     speed: 10000 Mbps now, 0 Mbps max
+ LOCAL(s1): addr:82:74:2a:58:54:48
+     config:     PORT_DOWN
+     state:      LINK_DOWN
+     speed: 0 Mbps now, 0 Mbps max
+OFPT_GET_CONFIG_REPLY (xid=0x4): frags=normal miss_send_len=0
+    \end{verbatim}
+
+    Flujos
+
+    \begin{verbatim}
+mininet> sh ovs-ofctl dump-flows s1
+mininet>
+    \end{verbatim}
+
+    La tabla aparece vacía antes de generar tráfico porque l2\_learning no instala
+    ninguna regla proactiva. El switch está en modo \texttt{secure} y, cuando un
+    paquete no coincide con ninguna regla (table-miss, reason=OFPR\_NO\_MATCH), lo
+    envía al controlador mediante PACKET\_IN. Como se verá más adelante, tras el ping
+    aparecen dos flujos ICMP; si se consulta la tabla más de 10\,s después del último
+    paquete, vuelve a estar vacía porque idle\_timeout=10\,s y hard\_timeout=30\,s.
+    Por eso el dump debe hacerse inmediatamente después del ping.
+
+    \subsection{Comprueba la conectividad entre los clientes y servidores.}
+
+    \begin{verbatim}
+mininet> pingall
+*** Ping: testing ping reachability
+h1 -> h2 h3 ser1 ser2 
+h2 -> h1 h3 ser1 ser2 
+h3 -> h1 h2 ser1 ser2 
+ser1 -> h1 h2 h3 ser2 
+ser2 -> h1 h2 h3 ser1 
+*** Results: 0% dropped (20/20 received)
+    \end{verbatim}
+
+    Así queda demonstrado que existe conectividad entre los clientes y los servidores.
+    
+    \subsection{Analiza el intercambio de mensajes.}
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{ws-ping-h1-ser1}
+    \caption{Captura de Wireshark de l2\_learning con el filtro \texttt{openflow\_v1 || arp || icmp}}
+    \end{figure}
+
+    \begin{tabular}{p{0.12\textwidth} p{0.8\textwidth}}
+    \textbf{Dirección}      & \textbf{Descripción} \\
+    \hline
+    h1\textrightarrow s1      & ARP request (broadcast, in\_port s1-eth1) \\
+    s1\textrightarrow c0      & PACKET\_IN (reason=OFPR\_NO\_MATCH) \\
+    c0\textrightarrow s1      & PACKET\_OUT (output=OFPP\_FLOOD=65531) \\
+    s1\textrightarrow all     & ARP request flooded \\
+    ser1\textrightarrow s1    & ARP reply (unicast, in\_port s1-eth4) \\
+    s1\textrightarrow c0      & PACKET\_IN \\
+    c0\textrightarrow s1      & FLOW\_MOD (ARP) + BARRIER\_REQUEST + PACKET\_OUT (output=OFPP\_TABLE=65529) \\
+    s1\textrightarrow h1      & ARP reply (through the new flow) \\
+    h1\textrightarrow s1      & ICMP request (in\_port s1-eth1) \\
+    s1\textrightarrow c0      & PACKET\_IN \\
+    c0\textrightarrow s1      & FLOW\_MOD (ICMP type 8) + BARRIER + PACKET\_OUT (OFPP\_TABLE) \\
+    s1\textrightarrow ser1    & ICMP request (out s1-eth4) \\
+    ser1\textrightarrow s1    & ICMP reply (in\_port s1-eth4) \\
+    s1\textrightarrow c0      & PACKET\_IN \\
+    c0\textrightarrow s1      & FLOW\_MOD (ICMP type 0) + BARRIER + PACKET\_OUT (OFPP\_TABLE) \\
+    s1\textrightarrow h1      & ICMP reply (out s1-eth1)
+    \end{tabular}
+    \\~\\
+
+    En la captura se puede observar las tramas correspondientes a un ping de h1 a ser1
+    (10.0.0.1 a 10.0.0.4). El tráfico entre el switch y el controlador es OpenFlow 1.0
+    sobre TCP 6633; el resto es ARP e ICMP.
+
+    Primero ocurre el proceso de ARP: h1 pregunta por la MAC de 10.0.0.4 mediante un
+    ARP request broadcast, que entra por s1-eth1. Como el destino es broadcast,
+    l2\_learning no instala ninguna regla: el switch envía un PACKET\_IN al controlador
+    y este lo inunda con un PACKET\_OUT cuya acción es output=OFPP\_FLOOD (65531).
+    El ARP reply de ser1 es unicast y entra por s1-eth4; en este caso el controlador sí
+    instala una regla ARP (dl\_type=0x0806, arp\_op=2) y reenvía el paquete por la tabla.
+
+    A continuación se envía el ICMP ping request a 10.0.0.4, que entra por s1-eth1.
+    Como no hay ninguna regla que coincida (table-miss, reason=OFPR\_NO\_MATCH), el
+    switch lo envía al controlador mediante PACKET\_IN. El controlador aprende la MAC
+    origen y su puerto, y para un destino unicast ya conocido instala una regla
+    específica para ese paquete.
+
+    En el mismo frame TCP se envían tres mensajes OpenFlow distintos: FLOW\_MOD
+    (OFPFC\_ADD), BARRIER\_REQUEST y PACKET\_OUT. El PACKET\_OUT lleva
+    output=OFPP\_TABLE (65529), que no es un puerto físico: indica al switch que
+    reenvíe el paquete por la tabla de flujos. Allí coincide con la regla recién
+    instalada, cuya acción output lo envía por s1-eth4 (o s1-eth1 en el sentido
+    contrario). El FLOW\_MOD no coincide solo con las MACs: incluye in\_port, dl\_src,
+    dl\_dst, dl\_type, nw\_proto, nw\_src, nw\_dst e icmp\_type. No hay VLAN:
+    vlan\_tci=0x0000 e Input VLAN id=65535 (OFP\_VLAN\_NONE); la prioridad la fija POX.
+
+    Seguido del intercambio OpenFlow, se observa el paquete ICMP salir por la interfaz
+    de egress (s1-eth4), llegar al destino y volver como ICMP reply por s1-eth4. La
+    contestación provoca un intercambio equivalente en sentido contrario: PACKET\_IN,
+    FLOW\_MOD (ICMP type 0) + BARRIER\_REQUEST + PACKET\_OUT (OFPP\_TABLE), y salida
+    por s1-eth1.
+
+    En la captura tomada con \texttt{tcpdump -i any} los paquetes unicast (ARP reply
+    e ICMP) aparecen dos veces, al entrar y al salir del switch; el ARP request
+    broadcast aparece una vez por cada puerto alcanzado por el flood. Por eso no es
+    correcto decir que todos los paquetes se ven exactamente dos veces.
+
+    \subsection{Analiza las reglas instaladas en el switch}
+    
+    \begin{lstlisting}[breaklines=true]
+mininet> sh ovs-ofctl dump-flows s1
+ cookie=0x0, duration=3.853s, table=0, n_packets=4, n_bytes=392, idle_timeout=10, hard_timeout=30, priority=65535,icmp,in_port="s1-eth1",vlan_tci=0x0000,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:04,nw_src=10.0.0.1,nw_dst=10.0.0.4,nw_tos=0,icmp_type=8,icmp_code=0 actions=output:"s1-eth4"
+ cookie=0x0, duration=3.853s, table=0, n_packets=4, n_bytes=392, idle_timeout=10, hard_timeout=30, priority=65535,icmp,in_port="s1-eth4",vlan_tci=0x0000,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:01,nw_src=10.0.0.4,nw_dst=10.0.0.1,nw_tos=0,icmp_type=0,icmp_code=0 actions=output:"s1-eth1"
+    \end{lstlisting}
+
+    La tabla contiene dos flujos ICMP, uno por sentido, instalados por el controlador
+    tras el ping. Cada flujo tiene idle\_timeout=10\,s y hard\_timeout=30\,s: desaparece
+    a los 10\,s sin tráfico o, como máximo, a los 30\,s de su instalación. Por eso la
+    tabla puede aparecer vacía si el dump se ejecuta tarde; no es un fallo del switch.
+
+    Los flujos se componen de cookie, tabla, contadores, timeouts, prioridad,
+    protocolo, puerto de entrada, campo VLAN, direcciones L2 y L3, y acción (puerto de
+    salida). En estos flujos \texttt{vlan\_tci=0x0000}, es decir, el tráfico va sin
+    VLAN (untagged); la prioridad la asigna POX. Los contadores indican que cada flujo
+    ha visto 4 paquetes y 392 bytes.
+
+    Se pueden ver dos flujos unidireccionales: el primero va de h1 a ser1
+    (icmp\_type=8, in\_port=s1-eth1, salida s1-eth4) y el segundo de ser1 a h1
+    (icmp\_type=0, in\_port=s1-eth4, salida s1-eth1). Ambos llevan 3.853\,s instalados
+    en el momento del dump. En la captura también se instala un flujo para el ARP
+    reply (dl\_type=0x0806, arp\_op=2); en este dump solo aparecen los dos flujos
+    ICMP. Si se consulta la tabla inmediatamente después del ARP, también aparece.
+
+    En conjunto, l2\_learning implementa un switch de aprendizaje reactivo: aprende la
+    MAC origen y su puerto con cada paquete; si la MAC destino es desconocida o
+    multicast, inunda; si es conocida, instala una regla específica para ese flujo
+    (match completo, no solo MACs) con idle\_timeout=10 y hard\_timeout=30. El plano de
+    datos reenvía los paquetes siguientes y el controlador solo ve los table-miss y la
+    instalación inicial.
+
+    \section{Ejecución del controlador POX con el módulo de balanceador de carga (balanceador\_carga\_enunciado.py). (6 puntos)}
+    \subsection{Comprueba la conectividad entre los clientes y servidores.}
+
+    \begin{verbatim}
+mininet> pingall
+*** Ping: testing ping reachability
+h1 -> h2 h3 ser1 ser2 
+h2 -> h1 h3 ser1 ser2 
+h3 -> h1 h2 ser1 ser2 
+ser1 -> h1 h2 h3 ser2 
+ser2 -> h1 h2 h3 ser1 
+*** Results: 0% dropped (20/20 received)
+    \end{verbatim}
+
+    Existe conectividad entre todos los clientes y servidores.
+
+    \subsection{Lanza un servidor web en los servidores e intenta acceder 2 veces desde el cliente h1 con wget a la VIP. Repite la operación con h2}
+
+    \begin{verbatim}
+mininet> ser1 python -m http.server 80 &
+mininet> ser2 python -m http.server 80 &
+    \end{verbatim}
+
+    \begin{verbatim}
+mininet> h1 wget -O - 10.0.0.200
+mininet> h1 wget -O - 10.0.0.200
+mininet> h2 wget -O - 10.0.0.200
+mininet> h2 wget -O - 10.0.0.200
+    \end{verbatim}
+
+    \subsection{Analiza las reglas instaladas en el switch}
+
+    \begin{lstlisting}[breaklines=true]
+mininet> sh ovs-ofctl dump-flows s1
+ cookie=0x0, duration=3.265s, table=0, n_packets=1, n_bytes=42, idle_timeout=10, hard_timeout=30, priority=65535,arp,in_port="s1-eth5",vlan_tci=0x0000,dl_src=00:00:00:00:00:05,dl_dst=00:00:00:00:00:01,arp_spa=10.0.0.5,arp_tpa=10.0.0.1,arp_op=1 actions=output:"s1-eth1"
+ cookie=0x0, duration=3.262s, table=0, n_packets=1, n_bytes=42, idle_timeout=10, hard_timeout=30, priority=65535,arp,in_port="s1-eth1",vlan_tci=0x0000,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:05,arp_spa=10.0.0.1,arp_tpa=10.0.0.5,arp_op=2 actions=output:"s1-eth5"
+ cookie=0x0, duration=8.513s, table=0, n_packets=1, n_bytes=54, idle_timeout=60, ip,in_port="s1-eth5",dl_src=00:00:00:00:00:05,dl_dst=00:00:00:00:00:01,nw_src=10.0.0.5,nw_dst=10.0.0.1 actions=mod_nw_src:10.0.0.200,mod_dl_src:ca:fe:00:0d:ec:af,output:"s1-eth1"
+ cookie=0x0, duration=8.513s, table=0, n_packets=14, n_bytes=4672, idle_timeout=60, ip,in_port="s1-eth4",dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:01,nw_src=10.0.0.4,nw_dst=10.0.0.1 actions=mod_nw_src:10.0.0.200,mod_dl_src:ca:fe:00:0d:ec:af,output:"s1-eth1"
+ cookie=0x0, duration=8.513s, table=0, n_packets=16, n_bytes=1447, idle_timeout=60, ip,in_port="s1-eth1",dl_src=00:00:00:00:00:01,dl_dst=ca:fe:00:0d:ec:af,nw_src=10.0.0.1,nw_dst=10.0.0.200 actions=mod_nw_dst:10.0.0.4,mod_dl_dst:00:00:00:00:00:04,output:"s1-eth4"
+ cookie=0x0, duration=4.074s, table=0, n_packets=1, n_bytes=54, idle_timeout=60, ip,in_port="s1-eth4",dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:02,nw_src=10.0.0.4,nw_dst=10.0.0.2 actions=mod_nw_src:10.0.0.200,mod_dl_src:ca:fe:00:0d:ec:af,output:"s1-eth2"
+ cookie=0x0, duration=4.074s, table=0, n_packets=14, n_bytes=4672, idle_timeout=60, ip,in_port="s1-eth5",dl_src=00:00:00:00:00:05,dl_dst=00:00:00:00:00:02,nw_src=10.0.0.5,nw_dst=10.0.0.2 actions=mod_nw_src:10.0.0.200,mod_dl_src:ca:fe:00:0d:ec:af,output:"s1-eth2"
+ cookie=0x0, duration=4.074s, table=0, n_packets=16, n_bytes=1447, idle_timeout=60, ip,in_port="s1-eth2",dl_src=00:00:00:00:00:02,dl_dst=ca:fe:00:0d:ec:af,nw_src=10.0.0.2,nw_dst=10.0.0.200 actions=mod_nw_dst:10.0.0.5,mod_dl_dst:00:00:00:00:00:05,output:"s1-eth5"
+    \end{lstlisting}
+
+    Tras las cuatro ejecuciones de \texttt{wget}, la tabla contiene ocho reglas:
+    dos de ARP instaladas por l2\_learning y seis de IP instaladas por el
+    balanceador. Las reglas ARP tienen \texttt{idle\_timeout=10} y
+    \texttt{hard\_timeout=30}; las de IP tienen \texttt{idle\_timeout=60} y
+    \texttt{hard\_timeout=0}, es decir, no expiran por tiempo duro.
+
+    \begin{itemize}
+      \item \textbf{Reglas ARP.} Las dos primeras reglas no son del balanceador:
+      las instala l2\_learning para el intercambio ARP entre ser2 y h1
+      (\texttt{arp\_op=1} y \texttt{arp\_op=2}). El balanceador solo intercepta
+      los ARP cuyo destino es la VIP; el ARP de la VIP lo contesta directamente
+      el controlador con un \texttt{PACKET\_OUT}, sin instalar una regla.
+      \item \textbf{Reglas cliente\(\rightarrow\)servidor.} Coinciden con
+      \texttt{nw\_dst=10.0.0.200} y con la MAC virtual como \texttt{dl\_dst}.
+      Aplican DNAT: cambian la IP y la MAC destino por las del servidor elegido
+      y sacan el paquete por su puerto. La regla de h1 apunta a ser1 (10.0.0.4,
+      puerto s1-eth4) y la de h2 a ser2 (10.0.0.5, puerto s1-eth5); ambas tienen
+      16 paquetes y 1447 bytes.
+      \item \textbf{Reglas servidor\(\rightarrow\)cliente.} Coinciden con la IP
+      del servidor y la IP del cliente. Aplican SNAT: cambian la IP y la MAC
+      origen por las de la VIP y sacan el paquete por el puerto del cliente. Las
+      reglas ser1\(\rightarrow\)h1 y ser2\(\rightarrow\)h2 tienen 14 paquetes y
+      4672 bytes; son las que devuelven las respuestas HTTP.
+    \end{itemize}
+
+    Las reglas de 1 paquete y 54 bytes (ser2\(\rightarrow\)h1 y
+    ser1\(\rightarrow\)h2) son reglas de vuelta que quedaron instaladas cuando el
+    controlador cambió de servidor durante la primera conexión de cada cliente.
+    Ese paquete es un RST del servidor que no fue el elegido finalmente: el
+    cliente había recibido el SYN-ACK del servidor bueno, pero un ACK o un GET
+    acabó en el otro servidor, que respondió con RST. Es consecuencia de que
+    \texttt{handle\_request} se ejecute otra vez para paquetes del mismo flujo y
+    de que las reglas con el mismo match se solapen; la última regla
+    cliente\(\rightarrow\)servidor es la que gana.
+
+    Los contadores permiten reconstruir el tráfico: las reglas
+    cliente\(\rightarrow\)servidor ven 16 paquetes y 1447 bytes (las tres
+    conexiones HTTP por cliente, con SYN, ACK, GET y FIN), y las reglas de
+    vuelta del servidor final ven 14 paquetes y 4672 bytes (las tres respuestas
+    de 1089 bytes más cabeceras). Las reglas ARP tienen 1 paquete y 42 bytes.
+
+    El balanceador es \textbf{stateful} a nivel de flujo: el controlador
+    mantiene el contador \texttt{last\_server} para el reparto round-robin y las
+    reglas NAT de ida y vuelta mantienen la asociación cliente-servidor. No es
+    un balanceador stateless que decida por cada paquete. Ahora bien, el estado
+    es por flujo IP, no por conexión TCP: las reglas mostradas no incluyen
+    puertos TCP, así que todas las conexiones de un mismo cliente a la VIP
+    comparten la misma regla mientras no expire su \texttt{idle\_timeout} de
+    60\,s. Por eso los dos \texttt{wget} de h1 van a ser1 y los dos de h2 van a
+    ser2; el round-robin solo cambia cuando se instala una regla nueva o cuando
+    la anterior expira.
+
+    \subsection{Analiza del intercambio de mensajes. (Filtros wireshark: openflow\_v1\textbar\textbar arp\textbar\textbar http)}
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{ws-wget-h1-ser1}
+    \caption{Captura de Wireshark de balanceador con el filtro \texttt{openflow\_v1 || arp || http}}
+    \end{figure}
+
+    La captura \texttt{2.pcap} contiene 216 paquetes en 9.6\,s. Con el filtro
+    \texttt{openflow\_v1 || arp || http} se observan ARP, HTTP y OpenFlow 1.0
+    sobre TCP 6633. La captura empieza con la conexión al controlador ya
+    establecida, así que no incluye el handshake HELLO/FEATURES; se ven los
+    mensajes de la fase de datos. Como el balanceador hace NAT, cada paquete
+    HTTP aparece dos veces: una con la VIP (10.0.0.200) y otra con la IP real
+    del servidor (10.0.0.4 o 10.0.0.5). Wireshark los muestra como dos streams
+    TCP distintos, y por eso se ven dos GET y dos respuestas 200 por conexión.
+
+    \textbf{Resolución ARP de la VIP.} Cuando h2 necesita la MAC de la VIP
+    (frame 92, 4.437\,s), envía un ARP request broadcast. El switch lo manda al
+    controlador con un PACKET\_IN (frame 93); el controlador no instala una
+    regla, sino que construye un ARP reply con la MAC virtual
+    CA:FE:00:0D:EC:AF y lo envía con un PACKET\_OUT (frame 94). El cliente ve la
+    respuesta como si la VIP fuera un host real (frame 96). El ARP de h1 para
+    la VIP ocurrió antes del inicio de la captura. Los ARP entre servidores y
+    clientes para resolver sus MAC (por ejemplo, ser2 pregunta por 10.0.0.1 en
+    el frame 139) no los toca el balanceador: los resuelve l2\_learning con sus
+    propios PACKET\_IN/PACKET\_OUT y reglas de 10/30\,s.
+
+    \textbf{Primera conexión de h1.} h1 envía un SYN a 10.0.0.200:80 (frame 1,
+    0.000\,s). El switch no tiene una regla que coincida y genera un PACKET\_IN
+    (frame 2, in\_port=s1-eth1, reason=OFPR\_NO\_MATCH). El controlador ejecuta
+    \texttt{handle\_request}, elige un servidor y envía dos FLOW\_MOD: uno para
+    la ida (cliente\(\rightarrow\)servidor) y otro para la vuelta
+    (servidor\(\rightarrow\)cliente), seguidos de un BARRIER\_REQUEST y un
+    PACKET\_OUT con output=OFPP\_TABLE (frames 3 y 5; el BARRIER\_REQUEST y el
+    PACKET\_OUT van en el mismo frame 5). El SYN se reenvía por la tabla, se
+    DNATea a ser1 (10.0.0.4) y sale por s1-eth4 (frame 8); ser1 responde con
+    SYN-ACK (frame 9) y la regla de vuelta lo SNATea a la VIP (frame 10). El
+    cliente manda el ACK y el GET (frames 11 y 12).
+
+    En esta primera conexión el flujo no queda estable: el ACK y el GET vuelven
+    a generar PACKET\_IN (frames 13 y 19), el controlador vuelve a ejecutar
+    \texttt{handle\_request} y elige otro servidor (ser2), y luego otra vez
+    ser1. Se instalan FLOW\_MOD solapados (frames 15/17 y 20/22) y queda una
+    regla de vuelta de ser2\(\rightarrow\)h1 que ya no corresponde al servidor
+    final. Por eso ser2 recibe un ACK que no espera y contesta con RST (frame
+    26); la regla de vuelta lo traduce a la VIP (frame 27), y h1 ve un RST de
+    10.0.0.200. A pesar del RST, el GET que sí llega a ser1 (frame 30) recibe
+    un HTTP/1.0 200 OK de 1089 bytes (frames 37/38), que es la respuesta que
+    wget acaba usando. La primera conexión de h2 reproduce el mismo patrón:
+    selección inicial de ser2, luego ser1, luego ser2; ser1 recibe un ACK
+    inesperado y responde RST (frame 122), mientras que ser2 devuelve el 200
+    (frames 133/134).
+
+    \textbf{Conexiones siguientes.} Las dos conexiones posteriores de cada
+    cliente (h1 en 1.005\,s y 1.733\,s; h2 en 5.444\,s y 6.106\,s) ya coinciden
+    con la regla cliente\(\rightarrow\)servidor instalada, así que no generan
+    PACKET\_IN de IP ni nuevos FLOW\_MOD. Los GET y las respuestas 200 se ven en
+    los dos lados del NAT, pero no hay RST ni cambios de servidor: h1 sigue
+    yendo a ser1 y h2 a ser2. En total se observan tres conexiones HTTP por
+    cliente para las dos ejecuciones de \texttt{wget}: la primera es la que
+    sufre los RST (y probablemente provoca un reintento de wget), y las dos
+    siguientes son las ejecuciones limpias.
+
+    \textbf{Balanceo y estado.} El reparto no es un round-robin por petición: la
+    primera conexión de h1 acaba en ser1 y la de h2 en ser2, y las conexiones
+    posteriores de cada cliente se quedan con el mismo servidor porque comparten
+    la regla de flujo permitido por el timeout. El controlador sí mantiene
+    el contador \texttt{last\_server} y las reglas NAT de ida/vuelta, por lo que
+    el balanceador es stateful a nivel de flujo; no es un balanceo stateless que
+    decida por cada paquete ni mantiene una tabla de conexiones TCP.
+
+    \subsection{¿Qué tipo de balanceador de carga (stateless o stateful) se está implementando?}
+
+    Stateful a nivel de flujo. El controlador mantiene el contador
+    \texttt{last\_server} para el reparto round-robin y las reglas NAT de ida y
+    vuelta conservan la asociación cliente-servidor; la respuesta del servidor
+    se reconoce por esas reglas y se reescribe a la VIP. No es un balanceador
+    stateless que decida por cada paquete. Eso sí, no mantiene una tabla de
+    conexiones TCP: las reglas no incluyen puertos, así que todas las conexiones
+    de un mismo cliente a la VIP comparten la misma regla mientras no expire su
+    \texttt{idle\_timeout} de 60\,s.
+
+\end{document}
+
+
