@@ -4,8 +4,7 @@
 \usepackage{hyperref}
 \usepackage{float}
 
-\title{Práctica 2 - Balanceo de Carga y alta disponibilidad - ARA}
-\subtitle{Primera Convocatoria}
+\title{Práctica 2 - Balanceo de Carga y alta disponibilidad - Arquiectura de Red Avanzada - Convocatoria I}
 \date{25 de Noviembre, 2026}
 \author{Ángel Ruiz Fernandez 23836363Z \textless a.ruizfernandez@um.es\textgreater}
 
@@ -22,11 +21,90 @@
 
     \subsubsection{Añada un cliente, un balanceador de carga y dos servidores más, al escenario que se entrega con el enunciado de prácticas.}
 
-    Hecho
+
+    Cliente
+
+    \begin{verbatim}
+h2:
+build: base/cliente
+hostname: h2
+cap_add:
+  - SYS_ADMIN
+  - NET_ADMIN
+depends_on:
+  - "lb1"
+networks:
+    client_net:
+        ipv4_address: 176.3.2.205
+    \end{verbatim}
+
+    Balanceador
+
+    \begin{verbatim}
+lb2:
+build: base/haproxy
+volumes: 
+  - ./base/haproxy:/tmp
+hostname: lb2
+cap_add:
+  - SYS_ADMIN
+  - NET_ADMIN
+networks:
+    client_net:
+        ipv4_address: 176.3.2.210
+    server_net:
+        ipv4_address: 180.2.3.110
+    \end{verbatim}
+
+    Servidores
+
+    \begin{verbatim}
+s2:
+ hostname: s2
+ build: base/servidor
+ ports:
+       - "8081:80"
+ cap_add:
+   - SYS_ADMIN
+   - NET_ADMIN
+ depends_on:
+   - "lb1"
+ networks:
+     server_net:
+         ipv4_address: 180.2.3.102
+
+s3:
+ hostname: s3
+ build: base/servidor
+ ports:
+       - "8082:80"
+ cap_add:
+   - SYS_ADMIN
+   - NET_ADMIN
+ depends_on:
+   - "lb1"
+ networks:
+     server_net:
+         ipv4_address: 180.2.3.103
+    \end{verbatim}
+
 
     \subsubsection{Configure las diferentes subredes, IPs, etc. en el nuevo escenario siguiendo la convención del enunciado de prácticas.}
 
-    Hecho
+    \begin{itemize}
+    \item \textbf{Red de clientes:} 176.3.2.0/24
+    \item \textbf{Red de servidores:} 180.2.3.0/24
+    \end{itemize}
+
+    \begin{itemize}
+    \item \textbf{h1:} 176.3.2.204
+    \item \textbf{h2:} 176.3.2.205
+    \item \textbf{lb1:} 176.3.2.200 & 180.2.3.100
+    \item \textbf{lb2:} 176.3.2.210 & 180.2.3.110
+    \item \textbf{s1:} 180.2.3.101
+    \item \textbf{s2:} 180.2.3.102
+    \item \textbf{s3:} 180.2.3.103
+    \end{itemize}
 
     \subsubsection{Compruebe la conectividad y el funcionamiento del escenario antes de poner en marcha las herramientas de balanceo de carga y alta disponibilidad.}
 
