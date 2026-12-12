@@ -6,7 +6,7 @@
 
 \title{Práctica 2 - Balanceo de Carga y alta disponibilidad - Arquitectura de Redes Avanzadas - Convocatoria I}
 \date{25 de Noviembre, 2026}
-\author{Ángel Ruiz Fernandez 23836363Z \textless a.ruizfernandez@um.es\textgreater}
+\author{Ángel Ruiz Fernandez 23836363Z \textless a.ruizfernandez@um.es\textgreater \and Carlos Rivero Meseguer 23308702L \textless carlosjose.riverom@um.es\textgreater}
 
 \begin{document}
     \maketitle
@@ -31,7 +31,7 @@
 
     Los servicios nuevos se declaran en el mismo \texttt{docker-compose.yml}, reutilizando las imágenes de \texttt{base/cliente}, \texttt{base/haproxy} y \texttt{base/servidor}. Se mantienen las redes \texttt{client\_net} y \texttt{server\_net} y se añaden las direcciones de cada contenedor.
 
-    Cliente
+    \textbf{Cliente}
 
     \begin{verbatim}
 h2:
@@ -47,7 +47,7 @@ networks:
         ipv4_address: 176.3.2.205
     \end{verbatim}
 
-    Balanceador
+    \textbf{Balanceador}
 
     \begin{verbatim}
 lb2:
@@ -65,7 +65,7 @@ networks:
         ipv4_address: 180.2.3.110
     \end{verbatim}
 
-    Servidores
+    \textbf{Servidores}
 
     \begin{verbatim}
 s2:

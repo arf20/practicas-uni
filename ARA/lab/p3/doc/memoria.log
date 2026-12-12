@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2025/dev/Debian) (preloaded format=pdflatex 2026.10.14)  11 DEC 2026 06:48
+This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2025/dev/Debian) (preloaded format=pdflatex 2026.10.14)  12 DEC 2026 20:54
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -294,6 +294,11 @@ File: omlcmr.fd 2024/11/19 v2.5n Standard LaTeX font definitions
 LaTeX Font Info:    Font shape `OML/cmr/m/n' in size <14.4> not available
 (Font)              Font shape `OML/cmm/m/it' tried instead on input line 15.
 
+Overfull \hbox (20.7017pt too wide) in paragraph at lines 15--15
+ [] 
+ []
+
+
 
 [1
 
@@ -489,7 +494,7 @@ Package rerunfilecheck Info: File `memoria.out' has not changed.
 Here is how much of TeX's memory you used:
  10309 strings out of 475043
  156779 string characters out of 5763018
- 747360 words of memory out of 5000000
+ 747420 words of memory out of 5000000
  33181 multiletter control sequences out of 15000+600000
  564766 words of font info for 56 fonts, out of 8000000 for 9000
  85 hyphenation exceptions out of 8191
@@ -502,7 +507,7 @@ xlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr12.pfb></usr/share/texlive/t
 exmf-dist/fonts/type1/public/amsfonts/cm/cmr17.pfb></usr/share/texlive/texmf-di
 st/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/texlive/texmf-dist/fon
 ts/type1/public/amsfonts/cm/cmtt12.pfb>
-Output written on memoria.pdf (14 pages, 512894 bytes).
+Output written on memoria.pdf (14 pages, 512973 bytes).
 PDF statistics:
  196 PDF objects out of 1000 (max. 8388607)
  159 compressed objects within 2 object streams

@@ -1,0 +1,323 @@
+\documentclass[12pt]{article}
+
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+
+\title{Práctica 1: IPv6 y Movilidad IPv6 - Arquitectura de Redes Avanzadas - Convocatoria I}
+\date{12 de Diciembre, 2026}
+\author{Ángel Ruiz Fernandez 23836363Z \textless a.ruizfernandez@um.es\textgreater \and Carlos Rivero Meseguer 23308702L \textless carlosjose.riverom@um.es\textgreater}
+
+\begin{document}
+    \maketitle
+    \pagebreak
+
+    \tableofcontents
+    \pagebreak
+
+    \begin{table}
+        \begin{tabular}{c c}
+            \textbf{Red} & \textbf{IP} \\
+            \hline
+            R1-AR1 & 3F32:0:1::/64 \\
+            R2-AR2 & 2D32:0:1::/64 \\
+            AR1-VMs & 3F32::/64 \\
+            AR2-VM & 2F32::/64
+        \end{tabular}
+    \end{table}
+
+    \section{Cree un nuevo proyecto GNS3 con la topología de red que se muestra en la figura.
+    Configure todos los routers de forma que haya conectividad IPv6 entre todas las
+    redes. Muestre y explique las configuraciones relevantes y compruebe el correcto
+    funcionamiento con los siguientes comandos:
+    ping ipv6 \textless address\textgreater o traceroute ipv6 \textless address\textgreater}
+
+    Usando GNS3, se ha creado la topología utilizando las IPs que corresponden por nuestros
+    DNIs tal y como se ve en la figura 1.
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figura_1}
+    \caption{Topología de red GNS3.}
+    \end{figure}
+
+    Haciendo ping podemos ver que hay conectividad entre los distintos nodos de la red. En la
+    figura 2 podemos ver un ejemplo de un traceroute desde el router AR1 al AR2 para ver que
+    efectivamente hay conectividad entre los nodos.
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figura_2}
+    \caption{\texttt{traceroute} ipv6 desde AR1 a AR2.}
+    \end{figure}
+
+    \section{Mire la interfaz eth0 del CN y anote la dirección IPv6 global que se le ha asignado.
+    ¿Por qué es una dirección global? ¿Cuál es el router de salida por defecto de este
+    equipo CN según su tabla de rutas?}
+
+    Con un ifconfig podemos ver que la IPv6 global del CN es 3F32::A00:27FF:FE64:9D1F/64.
+    Se trata de una dirección global porque pertenece al rango de direcciones IPv6 globales
+    unicast.
+
+    Viendo la tabla de rutas del CN con ip -6 route podemos ver que su salida por defecto es la
+    dirección link local FE80::C803:64FF:FE78:6, que corresponde con el router AR1. Se trata
+    de una dirección link local porque los routers anuncian su presencia mediante direcciones
+    link local
+
+
+    \section{Ponga el analizador en el enlace que va de AR1 y el SW3. Analice los mensajes de
+    Neighbour Discovery (Neighbor Solitication y Neighbour Advertisement) tras hacer
+    un ping a la interfaz f0/1 del router AR1. Compruebe que son mensajes que se
+    utilizan para la resolución de una MAC.}
+
+    Hemos capturado los paquetes en el punto entre el router AR1 y el switch SW3 y hemos
+    hecho un ping desde el CN hasta la dirección 3F32::C803:64FF:FE78:6, que pertenece al
+    router AR1.
+
+    Analizando los mensajes de Neighbor Discovery, desplegando la parte de Internet Control
+    Message Protocol v6 en Wireshark, vemos que en el NS la Target Address es la MAC
+    fe80::a00:27ff:fe64:9d1f, que es la dirección MAC del router AR1, y en el NA la Target Link-
+    Layer Address es la misma dirección MAC.
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figura_3}
+    \caption{Captura de paquetes Neighbor Discovery.}
+    \end{figure}
+
+    \section{Configure la máquina HA para que sea el Home Agent de la red 3fXY::/64. Una vez
+    configurado, comente las opciones que aparecen en el fichero de configuración /usr/
+    local/etc/mip6d.conf y /etc/radvd.conf}
+
+    El fichero mip6d.conf, configura el equipo para que funcione como un Home Agent.
+
+    \begin{verbatim}
+# Configura el equipo como Home Agent
+NodeConfig HA;
+
+# Nivel de depuración
+DebugLevel 10;
+
+# Interfaz conectada a la red local
+Interface "eth0";
+
+# Permite al nodo móvil 3f32::3 registrar su ubicación
+BindingAclPolicy 3f32::3 allow;
+
+# Deniega el registro al resto de nodos
+DefaultBindingAclPolicy deny;
+
+# Desactiva IPsec entre MN y HA
+UseMnHaIPsec disabled;
+
+# Desactiva la capacidad de gestión de claves
+KeyMngMobCapability disabled;
+    \end{verbatim}
+
+    El fichero radvd.conf, su función es anunciar información de la red y comunicar a los nodos
+    móviles que este equipo puede actuar como Home Agent.
+
+    \begin{verbatim}
+# Activa el envío de anuncios de router (RA) por la interfaz eth0.
+interface eth0 {
+    AdvSendAdvert on;
+}
+
+# Establece el intervalo máximo (3 segundos) y mínimo (1 segundo) entre anuncios RA.
+MaxRtrAdvInterval 3;
+MinRtrAdvInterval 1;
+
+# Incluye en los anuncios información sobre el intervalo de envío.
+AdvIntervalOpt on;
+
+# Indica mediante una bandera que este equipo funciona como Home Agent.
+AdvHomeAgentFlag on;
+
+# Activa el anuncio de información específica del Home Agent.
+AdvHomeAgentInfo on;
+
+# Establece el tiempo de validez del anuncio del Home Agent en 1800 segundos.
+HomeAgentLifetime 1800;
+
+# Establece la preferencia del Home Agent en 10.
+HomeAgentPreference 10;
+
+# Anuncia el prefijo IPv6 de la red
+prefix 3f32::/64
+{
+    # Anuncia la dirección del router
+    AdvRouterAddr on;
+    # Indica que el prefijo pertenece al enlace local
+    AdvOnLink on;
+    # Permite que los equipos generen automáticamente sus propias direcciones IPv6
+    AdvAutonomous on;
+};
+    \end{verbatim}
+
+    \section{En este apartado vamos a activar el demonio de movilidad IPv6 (mip6d) en el MN sin
+    optimización de rutas. Active la interfaz eth0 del MN. Cree el fichero de
+    configuración /usr/local/etc/mip6d.conf y comente las opciones configuradas.
+    IMPORTANTE: No olvide desactivar la opción para optimizar rutas (return
+    routability). A continuación, inicie el demonio:
+    /etc/init.d/mip6d restart
+    ó bien con mip6d -c /usr/local/etc/mip6d.conf}
+
+    El fichero mip6d.conf configura el equipo como Mobile Node, establece las interfaces eth0 y
+    eth1 con diferentes prioridades y define la dirección del Home Agent y la dirección
+    permanente del nodo móvil.
+
+    \begin{verbatim}
+# Configura el equipo como Mobile Node
+NodeConfig MN;
+
+# Nivel de depuración
+DebugLevel 10;
+
+# Activa los cambios de red optimistas
+OptimisticHandoff enabled;
+
+# Deja la optimización de rutas DESACTIVADA
+DoRouteOptimizationMN disabled;
+
+# Establece 60 segundos como tiempo máximo de validez de la asociación con el HA
+MnMaxHaBindingLife 60;
+
+# Interfaz principal, con prioridad 1
+Interface "eth0" {
+    MnIfPreference 1;
+}
+
+# Interfaz secundaria, con prioridad 2
+Interface "eth1" {
+    MnIfPreference 2;
+}
+
+# Configura el enlace local (Home Link)
+MnHomeLink "eth0" {
+    # Dirección IPv6 del Home Agent
+    HomeAgentAddress 3f32::2;
+
+    # Dirección IPv6 permanente del nodo móvil
+    HomeAddress 3f32::3/64;
+}
+
+# Desactiva IPsec entre MN y HA
+UseMnHaIPsec disabled;
+
+# Desactiva la capacidad de gestión de claves
+KeyMngMobCapability disabled;
+    \end{verbatim}
+
+    Una vez configurado el MN, dejando la optimización de rutas desactivada, ya podemos usar
+    el comando para iniciar el demonio.
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figura_4}
+    \caption{Reinicio del servicio mip6d en el MN.}
+    \end{figure}
+
+    \section{Desde el CN, realice un ping6 a la home address (HoA) del MN. Capture el tráfico
+    con Wireshark y coméntelo. Anote y explique el valor del TTL que aparece.}
+
+    Desde el equipo CN se realiza un ping6 a la Home Address (HoA) del Mobile Node (MN),
+    cuya dirección es 3f32::3. Se capturan los paquetes ICMPv6 Echo Request y Echo Reply,
+    que permiten comprobar la comunicación entre ambos equipos.
+
+    También se observa el campo Hop Limit que nos dice que el TTL es de 64. Este valor indica
+    el número máximo de saltos que puede realizar un paquete antes de ser descartado. Cada
+    router que reenvía el paquete reduce este valor en una unidad.
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figura_5}
+    \caption{Captura de paquetes ping a HoA.}
+    \end{figure}
+
+    \section{Con el wireshark capturando y con el ping6 en marcha, y desactive primero la
+    interfaz eth0 y active después la interfaz eth1 en el MN. Al pasar un tiempo,
+    compruebe que el ping sigue funcionando. Describa y explique en detalle:}
+    \begin{itemize}
+    \item Los mensajes MIPv6 que aparecen en Wireshark.
+    \item Cómo se produce el Proxy Neighbour Discovery realizado por el HA.
+    \item Los datagramas con tráfico de usuario y como estos quedan “tunelados”.
+    \end{itemize}
+    En resumen, el estudiante debe describir el funcionamiento de MIPv6 en base al
+    tráfico capturado.
+
+    Al desactivar la interfaz eth0 y activar eth1 en el Mobile Node (MN), se produce un cambio
+    de red denominado handover. El MN obtiene una nueva Care-of Address (CoA), pero
+    mantiene su Home Address (HoA), que es 3f32::3.
+
+    A continuación, el MN envía un mensaje Binding Update (BU) al Home Agent (HA),
+    informándole de su nueva ubicación. El HA actualiza su tabla de asociaciones y responde
+    mediante un Binding Acknowledgement (BA), confirmando el registro.
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figura_6}
+    \caption{Captura de paquetes Binding Update.}
+    \end{figure}
+
+    El HA realiza Proxy Neighbour Discovery mediante mensajes Neighbour Advertisement
+    (NA), anunciando que él es el responsable de la Home Address del MN. De esta manera,
+    los equipos de la red local siguen enviando los paquetes destinados a la HoA a la dirección
+    MAC del HA.
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figura_7}
+    \caption{Captura de paquetes Proxy Neighbour Discovery.}
+    \end{figure}
+
+    Cuando el CN envía paquetes a la HoA del MN, estos llegan primero al HA. El HA los
+    encapsula dentro de otro datagrama IPv6 cuyo destino es la nueva CoA del MN. Así, el
+    paquete original viaja a través de un túnel IPv6 hasta el MN, donde se desencapsula y se
+    procesa.
+    
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figura_8}
+    \caption{Captura de paquetes encapsulados.}
+    \end{figure}
+
+    De esta manera, el MN puede cambiar de interfaz y de red sin perder su dirección IPv6
+    permanente, manteniendo la comunicación con el CN. Esto demuestra el funcionamiento de
+    Mobile IPv6 y su capacidad para proporcionar movilidad sin interrumpir las conexiones
+    existentes.
+
+    \section{Analice (explique el motivo) el cambio del valor de TTL del ping6 tras llevar a cabo el
+    handover durante el paso anterior.}
+
+    Esto se debe a que el MN cambia de interfaz y obtiene una nueva Care of Address (CoA),
+    modificando el recorrido de los paquetes.
+
+    El Home Agent recibe los paquetes destinados a la Home Address del MN y los encapsula
+    en nuevos datagramas IPv6 para enviarlos a su nueva ubicación. Cada router que reenvía
+    un paquete reduce su Hop Limit en una unidad. Además, la encapsulación genera una
+    nueva cabecera IPv6 exterior con su propio Hop Limit. Por esto se puede observar la
+    diferencia.
+
+    \section{Repita los pasos del 5 al 8 pero con la opción de optimizar rutas activadas. ¿Cuáles
+    son las diferencias principales? Analice el proceso de return routability.}
+
+    Al activar la optimización de rutas, el CN puede comunicarse directamente con el MN sin
+    necesidad de que el tráfico pase por el Home Agent (HA).
+
+    Para ello se realiza el proceso Return Routability, que comprueba que el MN tiene acceso
+    tanto a su Home Address (HoA) como a su Care-of Address (CoA).
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figura_9}
+    \caption{Captura de traductor RouteOptimization.}
+    \end{figure}
+
+    Una vez completado, el MN envía un Binding Update (BU) al CN, que responde con un
+    Binding Acknowledgement (BA).
+
+    A partir de ese momento, el CN puede enviar los paquetes directamente a la CoA del MN,
+    evitando el túnel a través del HA.
+
+\end{document}
+

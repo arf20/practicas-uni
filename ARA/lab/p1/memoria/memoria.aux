@@ -1,0 +1,23 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Topología de red GNS3.}}{4}{figure.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {1}Cree un nuevo proyecto GNS3 con la topología de red que se muestra en la figura. Configure todos los routers de forma que haya conectividad IPv6 entre todas las redes. Muestre y explique las configuraciones relevantes y compruebe el correcto funcionamiento con los siguientes comandos: ping ipv6 \textless address\textgreater o traceroute ipv6 \textless address\textgreater }{4}{section.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces \texttt  {traceroute} ipv6 desde AR1 a AR2.}}{5}{figure.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Mire la interfaz eth0 del CN y anote la dirección IPv6 global que se le ha asignado. ¿Por qué es una dirección global? ¿Cuál es el router de salida por defecto de este equipo CN según su tabla de rutas?}{5}{section.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Captura de paquetes Neighbor Discovery.}}{6}{figure.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Ponga el analizador en el enlace que va de AR1 y el SW3. Analice los mensajes de Neighbour Discovery (Neighbor Solitication y Neighbour Advertisement) tras hacer un ping a la interfaz f0/1 del router AR1. Compruebe que son mensajes que se utilizan para la resolución de una MAC.}{6}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Configure la máquina HA para que sea el Home Agent de la red 3fXY::/64. Una vez configurado, comente las opciones que aparecen en el fichero de configuración /usr/ local/etc/mip6d.conf y /etc/radvd.conf}{7}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}En este apartado vamos a activar el demonio de movilidad IPv6 (mip6d) en el MN sin optimización de rutas. Active la interfaz eth0 del MN. Cree el fichero de configuración /usr/local/etc/mip6d.conf y comente las opciones configuradas. IMPORTANTE: No olvide desactivar la opción para optimizar rutas (return routability). A continuación, inicie el demonio: /etc/init.d/mip6d restart ó bien con mip6d -c /usr/local/etc/mip6d.conf}{9}{section.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Reinicio del servicio mip6d en el MN.}}{10}{figure.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Captura de paquetes ping a HoA.}}{11}{figure.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Desde el CN, realice un ping6 a la home address (HoA) del MN. Capture el tráfico con Wireshark y coméntelo. Anote y explique el valor del TTL que aparece.}{11}{section.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Con el wireshark capturando y con el ping6 en marcha, y desactive primero la interfaz eth0 y active después la interfaz eth1 en el MN. Al pasar un tiempo, compruebe que el ping sigue funcionando. Describa y explique en detalle:}{12}{section.7}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Captura de paquetes Binding Update.}}{13}{figure.6}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Captura de paquetes Proxy Neighbour Discovery.}}{13}{figure.7}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Captura de paquetes encapsulados.}}{14}{figure.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}Analice (explique el motivo) el cambio del valor de TTL del ping6 tras llevar a cabo el handover durante el paso anterior.}{14}{section.8}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Captura de traductor RouteOptimization.}}{15}{figure.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Repita los pasos del 5 al 8 pero con la opción de optimizar rutas activadas. ¿Cuáles son las diferencias principales? Analice el proceso de return routability.}{15}{section.9}\protected@file@percent }
+\gdef \@abspage@last{15}
