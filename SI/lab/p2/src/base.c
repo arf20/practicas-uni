@@ -8,12 +8,27 @@
 
 #include "base.h"
 
-/*
- * Knowledge representation: literal table, rule base (BC) and fact base (BH).
+/**
+ * @file base.c
+ * @brief Knowledge representation: literal table, rule base (BC) and fact base (BH).
+ *
  * Certainty factors (CFs) are stored in rule_t.r_cert and fact_t.f_cert.
+ * The parser accepts the keywords "Si", "Entonces", "FC=", "y", "o" and
+ * "Objetivo" in any case; literal names remain case-sensitive.
  */
 
-/* Case 2: incremental acquisition of evidence (combination of CFs) */
+/**
+ * @brief Combine two certainty factors for the same hypothesis (Case 2).
+ *
+ * Both positive: c1 + c2*(1 - c1); both negative: c1 + c2*(1 + c1);
+ * opposite signs: (c1 + c2) / (1 - min{|c1|, |c2|}). The last case would
+ * divide by zero when combining +1 with -1 (perfectly opposed certainties),
+ * so it returns 0 there.
+ *
+ * @param c1 First certainty factor, in [-1, 1].
+ * @param c2 Second certainty factor, in [-1, 1].
+ * @return Combined certainty factor in [-1, 1].
+ */
 float cf_combine(float c1, float c2)
 {
     if (c1 >= 0.0f && c2 >= 0.0f)
@@ -83,6 +98,44 @@ static char *strstr_ci(char *haystack, const char *needle)
             return p;
 
     return NULL;
+}
+
+/*
+ * Read a line of any length using only standard C (fgets + realloc).
+ * Same behaviour as getline(): includes the newline if present and returns
+ * the number of bytes read, or -1 on end of file/error.
+ */
+static ssize_t read_line(char **line, size_t *size, FILE *f)
+{
+    size_t len = 0;
+
+    if (!*line || *size == 0) {
+        *size = 128;
+        *line = malloc(*size);
+        if (!*line)
+            return -1;
+    }
+
+    (*line)[0] = '\0';
+
+    while (fgets(*line + len, (int)(*size - len), f)) {
+        len += strlen(*line + len);
+
+        if (len > 0 && (*line)[len - 1] == '\n')
+            return (ssize_t)len;
+
+        if (len + 1 < *size)
+            return (ssize_t)len;
+
+        char *aux = realloc(*line, *size * 2);
+        if (!aux)
+            return -1;
+
+        *line = aux;
+        *size *= 2;
+    }
+
+    return len > 0 ? (ssize_t)len : -1;
 }
 
 void litbase_init(litbase_t *lb)
@@ -162,6 +215,19 @@ void rulebase_remove(rulebase_t *rb, const rule_t *r)
     rb->rb_rules_size--;
 }
 
+/**
+ * @brief Read a rule base (BC) from a text file.
+ *
+ * Expected format: a rule count, then one line per rule
+ * "Ri: Si <antecedents> Entonces <consequent>, FC=<value>". Keywords are
+ * case-insensitive; the antecedent uses a single operator ("y" or "o") and
+ * the consequent is one literal. Literal names are registered in @p lb.
+ *
+ * @param rb Rule base to fill; it must be empty.
+ * @param lb Literal table shared with the fact base.
+ * @param f  Open input stream.
+ * @return Number of rules read, or -1 on read/syntax error.
+ */
 ssize_t rulebase_read(rulebase_t *rb, litbase_t *lb, FILE *f)
 {
     const char *begtoken = ": Si ", *endtoken = " Entonces ", *cftoken = ", FC=";
@@ -169,7 +235,7 @@ ssize_t rulebase_read(rulebase_t *rb, litbase_t *lb, FILE *f)
     size_t len = 0;
     ssize_t nread = 0;
 
-    if ((nread = getline(&line, &len, f)) < 0) {
+    if ((nread = read_line(&line, &len, f)) < 0) {
         fprintf(stderr, "error reading: %s\n", strerror(errno));
         return -1;
     }
@@ -184,7 +250,7 @@ ssize_t rulebase_read(rulebase_t *rb, litbase_t *lb, FILE *f)
         const char *opstr = NULL, *altop = NULL;
         char *lit = NULL;
 
-        if ((nread = getline(&line, &len, f)) < 0) {
+        if ((nread = read_line(&line, &len, f)) < 0) {
             fprintf(stderr, "error reading: %s\n", strerror(errno));
             goto error;
         }
@@ -338,6 +404,18 @@ void factbase_insert(factbase_t *fb, int32_t l, float cert, int derived)
     fb->fb_facts[fb->fb_facts_size - 1].f_derived = derived;
 }
 
+/**
+ * @brief Insert a fact or accumulate its certainty if it already exists.
+ *
+ * Uses Case 2 (cf_combine) so that two input lines for the same literal are
+ * combined rather than duplicated. The derived flag is only set when the fact
+ * is new; an existing input fact keeps its origin.
+ *
+ * @param fb      Fact base.
+ * @param l       Literal id.
+ * @param cert    Certainty factor to add, in [-1, 1].
+ * @param derived 0 for input data, 1 for an inferred fact.
+ */
 void factbase_merge(factbase_t *fb, int32_t l, float cert, int derived)
 {
     ssize_t idx = factbase_find(fb, l);
@@ -351,6 +429,18 @@ void factbase_merge(factbase_t *fb, int32_t l, float cert, int derived)
     fb->fb_facts[idx].f_cert = cf_combine(fb->fb_facts[idx].f_cert, cert);
 }
 
+/**
+ * @brief Read a fact base (BH) from a text file.
+ *
+ * Expected format: a fact count, one "literal, FC=<value>" line per fact,
+ * the keyword "Objetivo" and the goal literal. Repeated facts are merged
+ * with Case 2 instead of being stored twice.
+ *
+ * @param fb Fact base to fill; it must be empty.
+ * @param lb Literal table shared with the rule base.
+ * @param f  Open input stream.
+ * @return Number of distinct facts stored, or -1 on read/syntax error.
+ */
 int factbase_read(factbase_t *fb, litbase_t *lb, FILE *f)
 {
     const char *endtoken = ", FC=";
@@ -359,7 +449,7 @@ int factbase_read(factbase_t *fb, litbase_t *lb, FILE *f)
     ssize_t nread = 0;
     size_t nfacts = 0;
 
-    if ((nread = getline(&line, &len, f)) < 0) {
+    if ((nread = read_line(&line, &len, f)) < 0) {
         fprintf(stderr, "error reading: %s\n", strerror(errno));
         return -1;
     }
@@ -372,7 +462,7 @@ int factbase_read(factbase_t *fb, litbase_t *lb, FILE *f)
         char *sep = NULL;
         float cert = 0.0f;
 
-        if ((nread = getline(&line, &len, f)) < 0) {
+        if ((nread = read_line(&line, &len, f)) < 0) {
             fprintf(stderr, "error reading: %s\n", strerror(errno));
             goto error;
         }
@@ -397,7 +487,7 @@ int factbase_read(factbase_t *fb, litbase_t *lb, FILE *f)
     }
 
     /* read objective end token */
-    if ((nread = getline(&line, &len, f)) < 0) {
+    if ((nread = read_line(&line, &len, f)) < 0) {
         fprintf(stderr, "error reading: %s\n", strerror(errno));
         goto error;
     }
@@ -410,7 +500,7 @@ int factbase_read(factbase_t *fb, litbase_t *lb, FILE *f)
     }
 
     /* read objective */
-    if ((nread = getline(&line, &len, f)) < 0) {
+    if ((nread = read_line(&line, &len, f)) < 0) {
         fprintf(stderr, "error reading: %s\n", strerror(errno));
         goto error;
     }

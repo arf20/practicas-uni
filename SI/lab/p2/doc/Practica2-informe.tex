@@ -415,8 +415,8 @@ Los hechos de entrada son:
 \begin{itemize}
   \item conductorMas3años, FC $=1$ (tiene 4 años).
   \item conduce2o3horas, FC $=1$.
-  \item conductorNoViajaSolo, FC $=0$ (viajaba solo, así que no hay evidencia
-        a favor de que no viaje solo).
+  \item conductorNoViajaSolo, FC $=-1$ (viajaba solo, así que el hecho
+        ``no viaja solo'' es falso con total seguridad).
   \item conductorJoven, FC $=0.4$.
 \end{itemize}
 
@@ -444,7 +444,7 @@ Fichero \texttt{fb.txt} (BH):
 4
 conductorMas3años, FC=1
 conduce2o3horas, FC=1
-conductorNoViajaSolo, FC=0
+conductorNoViajaSolo, FC=-1
 conductorJoven, FC=0.4
 Objetivo
 conductorCausa
@@ -470,7 +470,7 @@ conductorCausa
     \node[reglaP] (r7) at (10.2,1)  {R7\\{\scriptsize $o$, FC=0.7}};
 
     \node[hechoP] (ex) at (7.2,8)   {conductorExperimentado};
-    \node[hechoP] (nv) at (7.2,6.2) {conductorNoViajaSolo\\{\scriptsize FC=0}};
+    \node[hechoP] (nv) at (7.2,6.2) {conductorNoViajaSolo\\{\scriptsize FC=-1}};
     \node[hechoP] (ca) at (7.2,4)   {conductorCansado};
 
     \node[reglaP] (r5) at (10.2,7) {R5\\{\scriptsize $y$, FC=$-0.5$}};
@@ -840,7 +840,7 @@ Objetivo ganaEST, FC=-0.4617
     \node[reglaP] (r7) at (10.2,1)  {R7\\{\scriptsize $o$, FC=0.7}};
 
     \node[hechoP] (ex) at (7.2,8)   {conductorExperimentado\\{\scriptsize FC=0.9000}};
-    \node[hechoP] (nv) at (7.2,6.2) {conductorNoViajaSolo\\{\scriptsize FC=0}};
+    \node[hechoP] (nv) at (7.2,6.2) {conductorNoViajaSolo\\{\scriptsize FC=-1}};
     \node[hechoP] (ca) at (7.2,4)   {conductorCansado\\{\scriptsize FC=0.5000}};
 
     \node[reglaP] (r5) at (10.2,7) {R5\\{\scriptsize $y$, FC=$-0.5$}};
@@ -874,17 +874,18 @@ conductor2o3años no está en la BH (FC $=0$), y R2 da $0.9\cdot1=0.9$. Para
 conductorCansado, R3 da $0.5\cdot1=0.5$ y R4 no se dispara.
 
 Para conductorCausa, R5 combina conductorExperimentado (0.9) con
-conductorNoViajaSolo (0) mediante un mínimo, que es 0, así que la regla no
-aporta nada. R6 da $0.5\cdot0.5=0.25$. R7 combina conductorJoven y conductorBebido con un máximo:
+conductorNoViajaSolo (-1) mediante un mínimo, que es $-1$. Como el Caso 3 usa
+$\max\{0,FCant\}$, la regla no aporta nada. R6 da $0.5\cdot0.5=0.25$. R7
+combina conductorJoven y conductorBebido con un máximo:
 $\max(0.4,0)=0.4$, y da $0.7\cdot0.4=0.28$. Las dos evidencias son
 positivas, así que $0.25+0.28\cdot(1-0.25)=0.46$.
 
 \textbf{Conclusión.} $FC(conductorCausa)=0.46>0$, por lo que creemos que el
 conductor fue el causante del accidente, con una certeza moderada. La
-experiencia del conductor no le exculpa porque no consta que no viajara solo;
-como viajaba solo, la regla R5 no se dispara. Si se hubiera usado FC $=-1$ en
-conductorNoViajaSolo el resultado sería el mismo, porque el Caso 3 no dispara
-reglas con antecedente no positivo.
+experiencia del conductor no le exculpa: como viajaba solo, el hecho ``no viaja
+solo'' es falso (FC $=-1$) y la regla R5 no se dispara. El Caso 3 no dispara
+reglas con antecedente no positivo, así que esta evidencia no cambia el
+resultado.
 
 Traza del fichero \texttt{salida-rb-fb.txt}:
 
@@ -898,8 +899,8 @@ R5 (regla activada)
     conductorMas3años, FC=1.0000 (hecho inicial)
   Caso 3: conductorExperimentado, FC=0.9000
   Caso 2: conductorExperimentado, FC=0.9000
-  conductorNoViajaSolo, FC=0.0000 (hecho inicial)
-Caso 1: conductorExperimentado y conductorNoViajaSolo, FC=0.0000
+  conductorNoViajaSolo, FC=-1.0000 (hecho inicial)
+Caso 1: conductorExperimentado y conductorNoViajaSolo, FC=-1.0000
 Caso 3: conductorCausa, FC=0.0000 (no se dispara)
 R6 (regla activada)
   R3 (regla activada)

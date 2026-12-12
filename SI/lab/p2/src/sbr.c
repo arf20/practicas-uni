@@ -8,6 +8,11 @@
 #include "base.h"
 #include "iengine.h"
 
+/**
+ * @file sbr.c
+ * @brief Command-line front end: load BC/BH, run the engine, write the log.
+ */
+
 /* strip directory and extension: "pruebas/prueba1/BC-1.txt" -> "BC-1" */
 static void file_stem(const char *path, char *out, size_t out_size)
 {
@@ -25,6 +30,17 @@ static void file_stem(const char *path, char *out, size_t out_size)
         *dot = '\0';
 }
 
+/**
+ * @brief Run the SBR-FC from the command line.
+ *
+ * Usage: sbr BC-file BH-file. The rule base is read first, then the fact
+ * base; the inference trace is written to a salida-xxx.txt file in the
+ * current directory, where xxx combines the BC and BH file stems.
+ *
+ * @param argc Argument count; must be 3.
+ * @param argv Program name, BC path and BH path.
+ * @return 0 on success, 1 on usage or input error.
+ */
 int main(int argc, char **argv)
 {
     char bcb[256], bhb[256], outname[600];

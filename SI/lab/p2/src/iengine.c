@@ -5,8 +5,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/*
- * Backward-chaining inference engine with certainty factors (CFs).
+/**
+ * @file iengine.c
+ * @brief Backward-chaining inference engine with certainty factors (CFs).
  *
  * Adaptation of the classical VERIFICAR procedure (P2.1, slide 14): instead
  * of returning true/false, every fact carries a CF in [-1, 1] and verifying
@@ -65,6 +66,25 @@ static float combine_antecedent(const rule_t *r, float fc_acum, float fc_lit)
         return fmaxf(fc_acum, fc_lit);
 }
 
+/**
+ * @brief Verify a goal and return its certainty factor.
+ *
+ * FC version of the classical VERIFICAR procedure. If @p goal is already in
+ * the fact base (input data or a memoised result) its FC is returned.
+ * Otherwise every rule whose consequent is @p goal is evaluated: the
+ * antecedent is combined with Case 1 (min for AND, max for OR), the rule CF
+ * with Case 3 and the contributions with Case 2. The final value is stored in
+ * the fact base so that shared sub-goals are only computed once.
+ *
+ * A cycle (the goal is already being verified higher up the recursion) is cut
+ * by returning 0, and the trace is written to @c ie->ie_log when it is not
+ * NULL.
+ *
+ * @param ie    Engine state (rule base, fact base, log stream, cycle marks).
+ * @param goal  Literal to verify.
+ * @param depth Current recursion depth, used only to indent the log.
+ * @return Certainty factor of @p goal in [-1, 1]; 0 means no evidence.
+ */
 static float verify(iengine_t *ie, int32_t goal, int depth)
 {
     const char *name = litbase_lookup_name(ie->ie_lb, goal);
@@ -144,6 +164,21 @@ static float verify(iengine_t *ie, int32_t goal, int depth)
     return fc_acum;
 }
 
+/**
+ * @brief Run backward chaining for the goal stored in the fact base.
+ *
+ * The input fact base is cloned into @p fb, then VERIFICAR-FC is called on
+ * its objective. The engine allocates only its cycle-mark array, which it
+ * releases before returning; the caller remains responsible for the fact
+ * bases and the rule base.
+ *
+ * @param rb  Rule base (BC).
+ * @param ifb Input fact base (BH); its objective is the goal.
+ * @param fb  Output fact base; receives a copy of @p ifb plus inferred facts.
+ * @param lb  Literal table, used for names in the log.
+ * @param log Trace stream, or NULL to disable the log.
+ * @return Certainty factor of the goal in [-1, 1].
+ */
 float backwards_chaining(const rulebase_t *rb, const factbase_t *ifb,
     factbase_t *fb, const litbase_t *lb, FILE *log)
 {

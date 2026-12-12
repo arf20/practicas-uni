@@ -287,6 +287,18 @@ at exit on the normal path and on the error paths (missing file, syntax error
 mid-file, FC out of range); allocations are released by `litbase_free`,
 `rulebase_free` and `factbase_free` from a single `cleanup:` block in `main`.
 
+Input lines are read with `fgets` into a growing buffer instead of the POSIX
+`getline`, so the sources also build for Windows: `x86_64-w64-mingw32-gcc
+-Wall -pedantic` compiles clean and the resulting .exe was run under wine on LF
+and CRLF files and on a line longer than the initial buffer.
+
+The key functions carry Doxygen comments in English (`@file`, `@brief`,
+`@param`, `@return`): `cf_combine`, `rulebase_read`, `factbase_read`,
+`factbase_merge`, `verify`, `backwards_chaining` and `main`. Running doxygen
+over `src/` reports no warnings; trivial helpers keep their one-line comments.
+`make doc` regenerates the HTML documentation into `doc/doxygen/` using the
+root `Doxyfile`, and rebuilds the three PDFs in `doc/` with pdflatex.
+
 The §8 data issues are now corrected: `prueba2` uses the official BC/BH and
 adds `fb-ganaEST.txt`; `prueba3` fixes the `conduce2o3horas` typo; and Prueba A
 was created in `pruebas/pruebaA/`. Output files were generated in each prueba
@@ -302,7 +314,9 @@ the top of the .tex (`\fechaEntrega` defaults to `\today`).
 
 The questionnaire is `doc/Practica2-Cuestiones.tex` with the compiled
 `doc/Practica2-Cuestiones.pdf` (3 pages, answers to the six questions with the
-same FC criteria as the engine).
+same FC criteria as the engine). The usage manual is
+`doc/Practica2-Manual.tex` with `doc/Practica2-Manual.pdf` (build, run, input
+formats and output explained briefly).
 
 Remaining deliverables: the Windows executable, and assembling the final
 12-file set.

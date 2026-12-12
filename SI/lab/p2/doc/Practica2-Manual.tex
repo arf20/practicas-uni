@@ -1,0 +1,206 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\spanishdecimal{.}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+% Cabecera
+% ---------------------------------------------------------------
+\begin{center}
+  {\Large \textbf{Universidad de Murcia}}\\[0.2cm]
+  {\large Grado en Ingeniería Informática}\\[1.0cm]
+
+  {\Large \textbf{Sistemas Inteligentes}}\\[0.2cm]
+  {\large Curso académico 2026--2027}\\[1.0cm]
+
+  {\LARGE \textbf{Práctica 2 -- Manual de uso}}\\[0.4cm]
+  {\large SBR-FC: sistema basado en reglas con factores de certeza}
+\end{center}
+
+\vspace{0.8cm}
+
+% ---------------------------------------------------------------
+\section{Qué es y qué necesita}
+
+El programa \texttt{sbr} es un motor de inferencia con encadenamiento hacia
+atrás que trabaja con factores de certeza (FC). Para funcionar necesita dos
+ficheros de texto: uno con la base de conocimiento (BC) y otro con la base de
+hechos (BH). No usa ninguna librería externa: solo la librería estándar de C.
+
+% ---------------------------------------------------------------
+\section{Compilación}
+
+Para compilar basta con ejecutar \texttt{make} en el directorio raíz de la
+práctica, donde está el \texttt{Makefile}:
+
+{\footnotesize
+\begin{verbatim}
+make
+\end{verbatim}
+}
+
+El comando genera el ejecutable \texttt{sbr} (en Linux) o \texttt{sbr.exe}
+(en Windows con MinGW). No hay que hacer nada más. Si se quiere borrar el
+ejecutable y los ficheros objeto, se puede usar \texttt{make clean}.
+
+Si se quieren generar los PDF de la práctica y la documentación del código con
+Doxygen, se puede ejecutar \texttt{make doc}. Los PDF se regeneran en
+\texttt{doc/} y la documentación en \texttt{doc/doxygen/}.
+
+% ---------------------------------------------------------------
+\section{Ejecución}
+
+El programa se ejecuta desde la línea de comandos con dos argumentos: primero
+la BC y después la BH.
+
+{\footnotesize
+\begin{verbatim}
+sbr ficheroBC ficheroBH
+\end{verbatim}
+}
+
+En Windows el ejecutable se llama \texttt{sbr.exe}, pero los argumentos son los
+mismos. Por ejemplo, para ejecutar la Prueba 1 desde el directorio de la
+práctica:
+
+{\footnotesize
+\begin{verbatim}
+./sbr pruebas/prueba1/BC-1.txt pruebas/prueba1/BH-1.txt
+\end{verbatim}
+}
+
+El programa muestra por pantalla lo que va leyendo y el FC final del objetivo,
+y crea un fichero de salida en el directorio desde el que se ejecuta (ver la
+sección~\ref{sec:salida}).
+
+% ---------------------------------------------------------------
+\section{Formato de los ficheros de entrada}
+
+\subsection{Base de conocimiento (BC)}
+
+La primera línea indica el número de reglas. Después va una regla por línea con
+esta forma:
+
+{\footnotesize
+\begin{verbatim}
+Ri: Si antecedente Entonces consecuente, FC=valor
+\end{verbatim}
+}
+
+El antecedente puede ser un literal, varios literales unidos todos con
+\texttt{y}, o varios literales unidos todos con \texttt{o}. No se pueden
+mezclar los operadores \texttt{y} y \texttt{o} en la misma regla. El
+consecuente es siempre un único literal. El FC es un número entre $-1$ y $1$,
+ambos incluidos.
+
+Las palabras clave (\texttt{Si}, \texttt{Entonces}, \texttt{FC=},
+\texttt{y}, \texttt{o}) no distinguen mayúsculas de minúsculas. Los nombres de
+los literales sí. En la BH, la palabra \texttt{Objetivo} tampoco distingue
+mayúsculas de minúsculas. Un ejemplo de BC:
+
+{\footnotesize
+\begin{verbatim}
+2
+R1: Si A y B Entonces C, FC=0.8
+R2: Si D o E Entonces C, FC=-0.5
+\end{verbatim}
+}
+
+\subsection{Base de hechos (BH)}
+
+La primera línea indica el número de hechos. Después va un hecho por línea,
+luego la palabra \texttt{Objetivo} y, en la línea siguiente, el literal que se
+quiere comprobar:
+
+{\footnotesize
+\begin{verbatim}
+3
+A, FC=1
+B, FC=0.6
+D, FC=0.4
+Objetivo
+C
+\end{verbatim}
+}
+
+Cada hecho es un único literal con su FC. Si un hecho aparece repetido, sus FC
+se combinan con el Caso 2 (acumulación de evidencia). Los literales que no
+aparecen en la BH no hay que escribirlos: el motor los trata como
+desconocidos, con FC $=0$.
+
+% ---------------------------------------------------------------
+\section{La salida}
+\label{sec:salida}
+
+El programa crea un fichero llamado
+
+{\footnotesize
+\begin{verbatim}
+salida-<BC>-<BH>.txt
+\end{verbatim}
+}
+
+donde \texttt{<BC>} y \texttt{<BH>} son los nombres de los dos ficheros de
+entrada sin la extensión. Por ejemplo, con \texttt{BC-1.txt} y
+\texttt{BH-1.txt} se genera \texttt{salida-BC-1-BH-1.txt}.
+
+El fichero contiene el nombre de la BC, el nombre de la BH, el objetivo y el
+proceso de inferencia. Cada vez que se aplica una regla aparece una línea
+\texttt{Ri (regla activada)} y debajo los casos que se han usado. Por ejemplo,
+en la Prueba 1 el fichero contiene:
+
+{\footnotesize
+\begin{verbatim}
+R3 (regla activada)
+  h5, FC=0.6000 (hecho inicial)
+  h6, FC=0.9000 (hecho inicial)
+Caso 1: h5 y h6, FC=0.6000
+Caso 3: h3, FC=0.4200
+R4 (regla activada)
+  h7, FC=0.5000 (hecho inicial)
+Caso 3: h3, FC=-0.2500
+Caso 2: h3, FC=0.2267
+...
+Objetivo h1, FC=0.6600
+\end{verbatim}
+}
+
+Los textos entre paréntesis indican el origen del hecho o por qué no se ha
+podido usar:
+
+\begin{itemize}
+  \item \texttt{(hecho inicial)}: el hecho venía en la BH.
+  \item \texttt{(inferido)}: el hecho ya se había calculado antes.
+  \item \texttt{(sin reglas)}: no está en la BH y ninguna regla lo concluye;
+        vale 0.
+  \item \texttt{(no se dispara)}: el antecedente era 0 o negativo, así que la
+        regla no aporta nada.
+  \item \texttt{(ciclo)}: se ha cortado una dependencia circular; vale 0.
+\end{itemize}
+
+La última línea del fichero es el FC del objetivo. Su significado es:
+
+\begin{itemize}
+  \item FC positivo: se cree que el objetivo se cumple. Cuanto más cerca de 1,
+        más fuerte es la creencia.
+  \item FC $=0$: no hay evidencia ni a favor ni en contra.
+  \item FC negativo: se cree que el objetivo no se cumple. Cuanto más cerca de
+        $-1$, más fuerte es la creencia en que no se cumple.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\section{Errores frecuentes}
+
+Si un fichero no existe, el programa lo indica y termina. Si una línea no sigue
+el formato, muestra un mensaje del tipo \texttt{syntax error on line <n>},
+donde \texttt{n} es el número de regla o de hecho, y termina sin generar
+salida. Conviene revisar entonces el número de reglas o hechos de la primera
+línea y que todas las líneas de reglas y de hechos tengan su FC.
+
+\end{document}

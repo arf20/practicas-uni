@@ -1,0 +1,17 @@
+# Doxygen configuration for the SBR-FC sources.
+PROJECT_NAME           = "SBR-FC"
+PROJECT_BRIEF          = "Sistema basado en reglas con factores de certeza"
+OUTPUT_DIRECTORY       = doc
+HTML_OUTPUT            = doxygen
+INPUT                  = src
+FILE_PATTERNS          = *.c *.h
+RECURSIVE              = NO
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = NO
