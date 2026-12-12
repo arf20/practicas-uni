@@ -1,0 +1,255 @@
+\documentclass[12pt]{article}
+
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+
+\title{Práctica 2 - Balanceo de Carga y alta disponibilidad - Arquitectura de Redes Avanzadas - Convocatoria I}
+\date{25 de Noviembre, 2026}
+\author{Ángel Ruiz Fernandez 23836363Z \textless a.ruizfernandez@um.es\textgreater}
+
+\begin{document}
+    \maketitle
+    \pagebreak
+
+    \tableofcontents
+    \pagebreak
+
+    \section{Cuestiones}
+
+    \subsection{Escenario}
+
+    \subsubsection{Añada un cliente, un balanceador de carga y dos servidores más, al escenario que se entrega con el enunciado de prácticas.}
+
+    El escenario base contiene un cliente (h1), un balanceador (lb1) y un servidor (s1). Se añaden los siguientes elementos:
+
+    \begin{itemize}
+        \item \textbf{h2}: segundo cliente en la red de clientes, para comprobar el balanceo desde más de un origen.
+        \item \textbf{lb2}: segundo balanceador, con una interfaz en cada red, que actúa como BACKUP de keepalived y permite la alta disponibilidad.
+        \item \textbf{s2 y s3}: dos servidores web adicionales en la red de servidores; junto con s1 forman los tres backends de HAProxy.
+    \end{itemize}
+
+    Los servicios nuevos se declaran en el mismo \texttt{docker-compose.yml}, reutilizando las imágenes de \texttt{base/cliente}, \texttt{base/haproxy} y \texttt{base/servidor}. Se mantienen las redes \texttt{client\_net} y \texttt{server\_net} y se añaden las direcciones de cada contenedor.
+
+    Cliente
+
+    \begin{verbatim}
+h2:
+build: base/cliente
+hostname: h2
+cap_add:
+  - SYS_ADMIN
+  - NET_ADMIN
+depends_on:
+  - "lb1"
+networks:
+    client_net:
+        ipv4_address: 176.3.2.205
+    \end{verbatim}
+
+    Balanceador
+
+    \begin{verbatim}
+lb2:
+build: base/haproxy
+volumes: 
+  - ./base/haproxy:/tmp
+hostname: lb2
+cap_add:
+  - SYS_ADMIN
+  - NET_ADMIN
+networks:
+    client_net:
+        ipv4_address: 176.3.2.210
+    server_net:
+        ipv4_address: 180.2.3.110
+    \end{verbatim}
+
+    Servidores
+
+    \begin{verbatim}
+s2:
+ hostname: s2
+ build: base/servidor
+ ports:
+       - "8081:80"
+ cap_add:
+   - SYS_ADMIN
+   - NET_ADMIN
+ depends_on:
+   - "lb1"
+ networks:
+     server_net:
+         ipv4_address: 180.2.3.102
+
+s3:
+ hostname: s3
+ build: base/servidor
+ ports:
+       - "8082:80"
+ cap_add:
+   - SYS_ADMIN
+   - NET_ADMIN
+ depends_on:
+   - "lb1"
+ networks:
+     server_net:
+         ipv4_address: 180.2.3.103
+    \end{verbatim}
+
+    Los dos balanceadores montan \texttt{./base/haproxy} en \texttt{/tmp}, de modo que tienen disponibles \texttt{haproxy.cfg}, \texttt{keepalived-lb1.conf} y \texttt{keepalived-lb2.conf}. Los contenedores llevan \texttt{SYS\_ADMIN} y \texttt{NET\_ADMIN} para poder configurar interfaces, rutas y direcciones virtuales.
+
+    \subsubsection{Configure las diferentes subredes, IPs, etc. en el nuevo escenario siguiendo la convención del enunciado de prácticas.}
+
+    Siguiendo la convención del enunciado, las redes y direcciones son:
+
+    \begin{itemize}
+    \item \textbf{Red de clientes:} 176.3.2.0/24
+    \item \textbf{Red de servidores:} 180.2.3.0/24
+    \end{itemize}
+
+    \begin{itemize}
+    \item \textbf{h1:} 176.3.2.204
+    \item \textbf{h2:} 176.3.2.205
+    \item \textbf{lb1:} 176.3.2.200 y 180.2.3.100
+    \item \textbf{lb2:} 176.3.2.210 y 180.2.3.110
+    \item \textbf{s1:} 180.2.3.101
+    \item \textbf{s2:} 180.2.3.102
+    \item \textbf{s3:} 180.2.3.103
+    \item \textbf{VIP de clientes:} 176.3.2.220
+    \item \textbf{VIP de servidores:} 180.2.3.220
+    \end{itemize}
+
+    Las dos VIP no se asignan a ninguna interfaz en \texttt{docker-compose}: las añade keepalived a la interfaz del balanceador que está en estado MASTER. Por eso no aparecen como direcciones de un contenedor concreto.
+
+    \subsubsection{Compruebe la conectividad y el funcionamiento del escenario antes de poner en marcha las herramientas de balanceo de carga y alta disponibilidad.}
+
+    Antes de arrancar HAProxy y keepalived, las redes de clientes y servidores están aisladas. Los únicos nodos con interfaces en ambas redes son lb1 y lb2, que actúan como routers y tienen habilitado \texttt{net.ipv4.ip\_forward=1}.
+
+    Las rutas de \texttt{routes.sh} apuntan a las VIP, que todavía no existen mientras keepalived no está en marcha. Para la comprobación inicial se usó temporalmente la IP física de lb1 como puerta de enlace:
+
+    \begin{verbatim}
+# en h1 y h2
+ip route replace 180.2.3.0/24 via 176.3.2.200
+# en s1, s2 y s3
+ip route replace 176.3.2.0/24 via 180.2.3.100
+    \end{verbatim}
+
+    Con esas rutas se comprobó con \texttt{ping} que h1 y h2 alcanzan s1, s2 y s3, y que los servidores alcanzan a los clientes. El balanceador reenvía los paquetes entre \texttt{client\_net} y \texttt{server\_net}; no hay balanceo todavía, solo encaminamiento IP. Antes de arrancar keepalived se restauran las rutas originales de \texttt{routes.sh}, que apuntan a las VIP 176.3.2.220 y 180.2.3.220; son las que se mueven con el maestro.
+
+    \subsection{Balanceo de Carga}
+
+    \subsubsection{Explique los parámetros principales del fichero haproxy.cfg proporcionado}
+
+    \begin{sloppypar}
+    \begin{itemize}
+        \item \textbf{global:} define el registro (\texttt{log localhost local0} y \texttt{log localhost local1 notice}) y el tiempo de espera de las estadísticas (\texttt{stats timeout 30s}).
+        \item \textbf{defaults:} valores comunes a todos los bloques. \texttt{mode http} trabaja en capa 7; \texttt{option httplog} registra las peticiones HTTP; \texttt{option dontlognull} evita registrar conexiones vacías; \texttt{retries 3} permite reintentar una conexión al backend; \texttt{timeout connect 5s}, \texttt{timeout client 15s} y \texttt{timeout server 15s} limitan el establecimiento y la inactividad de las conexiones.
+        \item \textbf{frontend:} el frontend \texttt{www.mybalancer.haproxy} es el punto de entrada. \texttt{bind *:80} escucha en el puerto 80 de todas las interfaces; \texttt{mode http} y \texttt{default\_backend web\_servers} envían las peticiones al backend.
+        \item \textbf{backend:} en \texttt{web\_servers}, \texttt{balance roundrobin} reparte las peticiones en orden cíclico; \texttt{option httpchk HEAD /} activa comprobaciones activas con \texttt{HEAD /}; \texttt{option forwardfor} añade la cabecera \texttt{X-Forwarded-For} con la IP del cliente; \texttt{option http-server-close} cierra la conexión con el servidor después de cada respuesta; \texttt{cookie SERVERUSED insert indirect nocache} inserta una cookie con el servidor elegido, la elimina antes de enviarla al backend y evita que la respuesta se cachee; la directiva \texttt{http-request} de tipo \texttt{set-header} añade la cabecera \texttt{X-Forwarded-Port} con el puerto de destino original.
+        \item \textbf{servidores:} las líneas \texttt{server webserver0/1/2} definen los tres backends (\texttt{180.2.3.101:80}, \texttt{180.2.3.102:80} y \texttt{180.2.3.103:80}), su valor de cookie (\texttt{webserver0}, \texttt{webserver1}, \texttt{webserver2}) y \texttt{check}, que hace que HAProxy los monitorice y los retire del reparto si dejan de responder.
+        \item \textbf{listen stats:} publica el panel de estadísticas en el puerto 8080 (\texttt{bind *:8080}, \texttt{stats enable}, \texttt{stats uri /}, \texttt{stats refresh 5s}).
+    \end{itemize}
+    \end{sloppypar}
+
+    En las capturas se comprueba que HAProxy envía un \texttt{HEAD /} cada 2 s a cada backend (los health checks), que añade \texttt{X-Forwarded-For: 176.3.2.204} y \texttt{X-Forwarded-Port: 80} a la petición que reenvía al servidor, y que inserta \texttt{Set-Cookie: ***} en la respuesta que devuelve al cliente. El Host que ve el backend sigue siendo la IP física del balanceador.
+
+    \subsubsection{Pruebe y estudie con una herramienta analizadora de paquetes de red (p.ej. tcpdump + Wireshark) el comportamiento del sistema cuando un cliente accede al servicio web a través de la IP física de cada uno de los balanceadores.}
+
+    Se accedió desde h1 (176.3.2.204) a la IP física de cada balanceador con \texttt{lynx http://176.3.2.200} (lb1) y \texttt{lynx http://176.3.2.210} (lb2), capturando el tráfico en cada balanceador con \texttt{tcpdump -i any} en \texttt{lb1.pcap} y \texttt{lb2.pcap}.
+
+    HAProxy es un proxy inverso: el cliente abre una conexión TCP contra la IP física del balanceador y el balanceador termina esa conexión y abre otra distinta contra el backend elegido, con origen en su IP de la red de servidores (180.2.3.100 en lb1, 180.2.3.110 en lb2). El backend ve \texttt{X-Forwarded-For: 176.3.2.204} y \texttt{X-Forwarded-Port: 80}, y el Host sigue siendo la IP del balanceador. La respuesta vuelve al balanceador, que la reenvía al cliente e inserta la cookie \texttt{SERVERUSED}. El cliente nunca ve la IP del backend.
+
+    En \texttt{lb1.pcap}, las peticiones de h1 a 176.3.2.200 se reparten así: a los 7.54 s se atiende con 180.2.3.102 (webserver1), a los 15.12 s con 180.2.3.103 (webserver2), a los 22.76 s con 180.2.3.101 (webserver0), a los 31.49 s con 180.2.3.102 y a los 40.03 s con 180.2.3.103. La última petición, a \texttt{/manual} y con la cookie \texttt{SERVERUSED=webserver2}, se envía a 180.2.3.103 y devuelve 404 porque ese recurso no existe en el servidor; sirve para comprobar que la cookie mantiene la persistencia. En \texttt{lb2.pcap}, h1 accede a 176.3.2.210: la primera petición, a los 10.03 s, se atiende con 180.2.3.101 (webserver0); la petición posterior a \texttt{/manual} con \texttt{SERVERUSED=webserver0} vuelve al mismo backend y también devuelve 404.
+
+    Las capturas incluyen muchos \texttt{HEAD /} cada 2 s dirigidos a los tres backends. Son los health checks de \texttt{option httpchk}, no peticiones de clientes, y no consumen el turno del roundrobin. También se observa el ARP de h1 para resolver la MAC física del balanceador (176.3.2.200 o 176.3.2.210), no la VIP.
+
+    \subsubsection{Pruebe y estudie con el comportamiento del sistema cuando el algoritmo de balanceo de carga es roundrobin.}
+
+    Con \texttt{balance roundrobin}, HAProxy recorre los servidores disponibles en orden cíclico para cada petición nueva. En \texttt{lb1.pcap} la secuencia observada es 180.2.3.102, 180.2.3.103, 180.2.3.101, 180.2.3.102 y 180.2.3.103; el ciclo es s1--s2--s3, pero empieza en s2 porque el contador ya había avanzado con peticiones anteriores al inicio de la captura. Cada respuesta del balanceador lleva la cookie del backend que la ha atendido (\texttt{webserver0} para .101, \texttt{webserver1} para .102 y \texttt{webserver2} para .103), lo que permite comprobar la correspondencia.
+
+    La excepción es la petición \texttt{/manual} con \texttt{SERVERUSED=webserver2}: HAProxy reconoce la cookie, elige ese backend y no aplica roundrobin. El backend no recibe la cookie (por \texttt{indirect}) y devuelve 404. En \texttt{lb2.pcap}, las dos peticiones de cliente van a 180.2.3.101: la primera porque roundrobin la eligió y la segunda porque llevaba \texttt{SERVERUSED=webserver0}; si no hubiera cookie, la siguiente habría sido 180.2.3.102.
+
+    Por tanto, roundrobin reparte entre servidores distintos para peticiones nuevas sin cookie; la persistencia por cookie tiene prioridad y mantiene al mismo cliente en el mismo backend. Los \texttt{HEAD /} de health check no cuentan para el reparto. Como \texttt{option http-server-close} cierra la conexión con el servidor tras cada respuesta, cada petición genera una conexión nueva y el contador avanza por petición.
+
+    \subsubsection{Escoja un algoritmo de balanceo diferente y comente sobre el escenario en qué se diferencia. El grupo puede escoger el algoritmo que desee.}
+
+    Se elige \texttt{balance random}. En HAProxy, \texttt{random} elige un servidor al azar (respetando los pesos) para cada petición nueva; no sigue un orden cíclico, por lo que en muestras cortas puede repetir servidor o dejar alguno sin usar, y solo a largo plazo tiende a repartir de forma uniforme. Roundrobin, con pesos iguales, garantiza un ciclo ordenado y un reparto exacto. En este escenario, con tres servidores y pocas peticiones, random podría dar una secuencia como s2, s2, s3, s1, mientras que roundrobin daría s1, s2, s3, s1.
+
+    La cookie \texttt{SERVERUSED} sigue funcionando igual: un cliente que vuelve con la cookie se mantiene en el backend indicado, independientemente del algoritmo. Otros algoritmos de HAProxy son \texttt{leastconn}, que elige el servidor con menos conexiones activas y es útil para conexiones largas, y \texttt{source}, que hashea la IP del cliente para conservar la persistencia. HAProxy no tiene un algoritmo \texttt{weighted roundrobin} separado: los pesos se añaden con \texttt{weight} en cada línea \texttt{server} y se aplican sobre roundrobin.
+
+    \subsection{Alta Disponibilidad}
+
+    \subsubsection{Explique los parámetros principales del fichero keepalived-lb1.conf y keepalived-lb2.conf}
+
+    \begin{itemize}
+        \item \textbf{global\_defs:} configura las notificaciones por correo (\texttt{notification\_email}, \texttt{smtp\_server}, etc.). No interviene en el protocolo VRRP.
+        \item \textbf{vrrp\_sync\_group VG1:} agrupa las instancias \texttt{RH\_EXT} y \texttt{RH\_INT}. Las dos VIP cambian de estado juntas: si falla la interfaz de clientes, también se mueve la de servidores. Esto evita que una VIP quede en el maestro antiguo y la otra en el nuevo, lo que rompería el camino de ida y vuelta.
+        \item \textbf{vrrp\_instance RH\_EXT:} instancia de la red de clientes. \texttt{state MASTER} en lb1 y \texttt{BACKUP} en lb2 es el estado inicial; \texttt{interface eth0} es la interfaz por la que se envían los anuncios; \texttt{virtual\_router\_id 1} debe coincidir en los dos balanceadores; \texttt{priority 100} en lb1 y \texttt{50} en lb2 decide quién es maestro; \texttt{advert\_int 1} envía un anuncio cada segundo; \texttt{authentication PASS/passw123} es la autenticación VRRPv2; \texttt{virtual\_ipaddress 176.3.2.220} es la VIP de clientes.
+        \item \textbf{vrrp\_instance RH\_INT:} equivalente para la red de servidores, sobre \texttt{eth1}, con \texttt{virtual\_router\_id 2}, prioridad 100/50 y VIP \texttt{180.2.3.220}.
+    \end{itemize}
+
+    El maestro envía anuncios VRRP cada segundo y el backup los escucha. Si el backup deja de recibirlos, espera el \texttt{Master\_Down\_Interval} (aproximadamente $3 \times \texttt{advert\_int}$ más un pequeño margen por prioridad) y pasa a MASTER. La prioridad decide el maestro; \texttt{state} solo indica el estado inicial. Cuando lb1 vuelve, su prioridad 100 es mayor que la de lb2 (50) y recupera el papel por preempt. La autenticación VRRPv2 se envía en claro, pero es suficiente para el laboratorio.
+
+    Las VIP no están en \texttt{docker-compose}; las añade keepalived a la interfaz del maestro. Los ficheros se lanzan en primer plano para ver los logs:
+
+    \begin{verbatim}
+keepalived -n -l -f /tmp/keepalived-lb1.conf
+keepalived -n -l -f /tmp/keepalived-lb2.conf
+    \end{verbatim}
+
+    El fichero de configuración debe estar sin permiso de ejecución (\texttt{chmod a-x}), como indican las transparencias.
+
+    \subsubsection{Pruebe y estudie el comportamiento del sistema cuando la consulta http desde un cliente se realiza estando el sistema de alta disponibilidad (keepalived) en marcha. Es decir, a la IP virtual que keepalived gestiona. Analice cómo funciona la sincronización del servicio de alta disponibilidad a través del protocolo VRRP.}
+
+    Con HAProxy y keepalived en marcha, lb1 es MASTER (prioridad 100) y tiene las dos VIP: 176.3.2.220 en \texttt{eth0} y 180.2.3.220 en \texttt{eth1}. lb2 está en BACKUP y no las tiene. h1 accede con \texttt{lynx http://176.3.2.220}; el ARP de la VIP lo contesta lb1 con la MAC de su interfaz \texttt{eth0}, y la petición HTTP llega a HAProxy. HAProxy elige un backend, lo proxya y devuelve la respuesta; el cliente solo ve la VIP. Los servidores usan 180.2.3.220 como puerta de enlace, y el \texttt{vrrp\_sync\_group} mantiene las dos VIP en el mismo balanceador.
+
+    La sincronización VRRP funciona así: lb1 envía cada segundo un anuncio por \texttt{eth0} y otro por \texttt{eth1} (multicast 224.0.0.18, protocolo IP 112), con los identificadores 1 y 2 y prioridad 100. lb2 los recibe y permanece en BACKUP. Si lb1 deja de anunciar, lb2 espera el \texttt{Master\_Down\_Interval} (unos 3--4 s) y pasa a MASTER de las dos instancias del grupo \texttt{VG1}; se asigna las dos VIP y envía gratuitous ARP para que los clientes y servidores actualicen sus tablas ARP. El HTTP sigue funcionando a través de lb2. Cuando lb1 vuelve, preempta y recupera las VIP; lb2 vuelve a BACKUP.
+
+    Los anuncios se pueden observar con \texttt{tcpdump -i any proto 112} o con el filtro \texttt{vrrp} de Wireshark. Las conexiones TCP que estuvieran abiertas pueden perderse durante la transición, porque HAProxy no sincroniza el estado de las sesiones; las peticiones nuevas se atienden sin problema en el balanceador que haya tomado el relevo.
+
+    \subsubsection{Analice qué pasa cuando el demonio de keepalived de lb1 deja de funcionar. ¿Cuál es la reacción a nivel ARP?}
+
+    Si se para keepalived en lb1 (por ejemplo, con \texttt{pkill keepalived}, o con Ctrl-C si se lanzó con \texttt{-n -l}), lb1 deja de enviar anuncios VRRP y, si la parada es ordenada, puede enviar un anuncio con prioridad 0 para liberar las VIP. lb2 detecta la ausencia del maestro y pasa a MASTER de \texttt{RH\_EXT} y \texttt{RH\_INT}, que se mueven juntas por el \texttt{vrrp\_sync\_group}. lb2 se asigna 176.3.2.220 y 180.2.3.220 y envía gratuitous ARP para las dos direcciones.
+
+    La reacción a nivel ARP es precisamente esa: el nuevo maestro anuncia las VIP con ARP broadcast (gratuitous ARP), de modo que los hosts que tenían en su tabla la MAC de lb1 la actualizan por la MAC de lb2. La IP virtual sigue siendo la misma, pero ahora la atiende lb2. En h1 se puede comprobar con \texttt{ip neigh show 176.3.2.220}: la MAC asociada cambia de la de lb1 a la de lb2. En los logs de keepalived se ve la transición de lb2 a MASTER. Si keepalived se mata con \texttt{kill -9}, lb1 puede dejar las VIP asignadas hasta que se limpie; lo correcto es una parada ordenada.
+
+    Para que el servicio HTTP siga, HAProxy debe estar arrancado también en lb2; keepalived solo mueve las VIP, no arranca ni sincroniza HAProxy. Si solo estuviera en lb1, el VIP se movería pero no habría servicio web en lb2.
+
+    \subsubsection{Con los dos equipos que actúan de balanceadores están funcionando con la herramienta keepalived, analice el comportamiento del sistema cuando se hace un ping desde un host a la IP de un servicio web (p.ej. S2). Tire uno de los balanceadores (desactivando la interfaz eth0) y compruebe qué ocurre. ¿Sigue funcionando el ping? ¿Por qué?}
+
+    Desde h1 se hace \texttt{ping 180.2.3.102} (s2). h1 tiene la ruta 180.2.3.0/24 vía 176.3.2.220 (VIP de clientes) y s2 tiene la ruta 176.3.2.0/24 vía 180.2.3.220 (VIP de servidores). El maestro lb1 reenvía los ICMP entre \texttt{eth0} y \texttt{eth1}; en este caso no interviene HAProxy, solo el encaminamiento IP.
+
+    Si en lb1 se ejecuta \texttt{ifconfig eth0 down} (o \texttt{ip link set eth0 down} si está disponible), la instancia \texttt{RH\_EXT} entra en FAULT. Como \texttt{VG1} agrupa \texttt{RH\_EXT} y \texttt{RH\_INT}, la instancia \texttt{RH\_INT} también pasa a FAULT y lb2 se convierte en MASTER de las dos VIP. lb2 envía gratuitous ARP; h1 y s2 actualizan sus tablas ARP y sus rutas siguen apuntando a las VIP, que ahora están en lb2. lb2 reenvía el ping. Se pierden unos pocos paquetes durante la conmutación (aproximadamente el tiempo del \texttt{Master\_Down\_Interval}), pero el ping se recupera y sigue funcionando.
+
+    Si no existiera el \texttt{vrrp\_sync\_group}, \texttt{RH\_INT} podría quedarse en lb1 porque \texttt{eth1} sigue levantada, y el camino de vuelta desde s2 se rompería; el grupo es lo que garantiza que las dos VIP se muevan juntas. Si los balanceadores no tuvieran \texttt{net.ipv4.ip\_forward=1}, el ping no funcionaría ni antes ni después; se habilitó en ambos.
+
+    \subsubsection{Parte opcional: usar los dos balanceadores con dos VIPs}
+
+    Para que lb2 no esté ocioso, se pueden definir dos grupos de sincronización, VG1 y VG2. Cada grupo tiene una VIP en la red de clientes y otra en la de servidores; por tanto, hay dos VIP por red (cuatro en total):
+
+    \begin{itemize}
+        \item \textbf{VG1:} VIP de clientes 176.3.2.220 y de servidores 180.2.3.220; lb1 MASTER (prioridad 100), lb2 BACKUP (prioridad 50).
+        \item \textbf{VG2:} VIP de clientes 176.3.2.221 y de servidores 180.2.3.221; lb2 MASTER (prioridad 100), lb1 BACKUP (prioridad 50).
+    \end{itemize}
+
+    Los clientes pueden usar las dos VIP de clientes (por ejemplo, dos registros DNS o alternando manualmente) y los servidores las dos de servidores; así ambos HAProxy atienden tráfico. Si un balanceador cae, el otro recibe también el otro grupo y mantiene las cuatro VIP, sin dejar el servicio a medias.
+
+    Un esquema de los ficheros de keepalived sería el siguiente (cada instancia incluye además \texttt{advert\_int 1} y la misma autenticación que los ficheros originales):
+
+    \begin{verbatim}
+vrrp_sync_group VG1 { group { RH_EXT_1 RH_INT_1 } }
+vrrp_sync_group VG2 { group { RH_EXT_2 RH_INT_2 } }
+
+# lb1
+RH_EXT_1: MASTER, eth0, VRID 11, priority 100, VIP 176.3.2.220
+RH_INT_1: MASTER, eth1, VRID 12, priority 100, VIP 180.2.3.220
+RH_EXT_2: BACKUP, eth0, VRID 21, priority 50,  VIP 176.3.2.221
+RH_INT_2: BACKUP, eth1, VRID 22, priority 50,  VIP 180.2.3.221
+
+# lb2: VG1 en BACKUP (50) y VG2 en MASTER (100)
+    \end{verbatim}
+
+    Si solo se quisieran dos VIP totales, se podría hacer que lb1 fuera maestro de la VIP de clientes y lb2 de la de servidores, sin \texttt{vrrp\_sync\_group}; ambos estarían activos, pero el reparto sería asimétrico y un fallo dejaría una sola VIP en el superviviente. La solución de dos parejas es la que mantiene la simetría y la alta disponibilidad.
+
+\end{document}
