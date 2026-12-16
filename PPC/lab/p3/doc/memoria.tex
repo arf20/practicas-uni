@@ -1,0 +1,260 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+
+\title{PPC Práctica 3: Pasarela de sensores meteorológicos y de calidad del aire}
+\author{Ángel Ruiz Fernandez}
+\date{15 de diciembre de 2026}
+
+\begin{document}
+
+    \maketitle
+    \pagebreak
+
+    \tableofcontents
+    \pagebreak
+
+    \section{Introducción}
+
+    Esta práctica amplía el cliente de la práctica 2 para convertirlo en una pasarela
+    (\emph{broker}) que almacena los últimos valores recibidos de las estaciones por multicast
+    y ofrece acceso remoto mediante HTTP/HTTPS, SMTP, API REST y MQTT. El código de los
+    servidores de la práctica 2 se mantiene sin cambios; todo lo nuevo está en el cliente.
+
+    El cliente conserva la consola original y añade cuatro servicios de acceso. El estado
+    compartido es el último valor de cada magnitud por estación. La solución prioriza la claridad y separa
+    la recepción multicast de cada protocolo de acceso.
+
+    \section{Funcionalidades}
+
+    \subsection{Funcionalidades obligatorias}
+
+    \begin{itemize}
+        \item \textbf{Recepción multicast.} El cliente se une a \texttt{ff12::cafe} en el
+        puerto 6767, valida XML con \texttt{data.xsd} o parsea JSON y actualiza el último valor
+        de cada estación.
+        \item \textbf{HTTP/HTTPS.} \texttt{/data.html} genera HTML con los últimos datos. HTTPS
+        usa el puerto 8443 con TLS. \texttt{/index.html} muestra las URLs, los datos de acceso SMTP y la
+        configuración MQTT (broker y topics).
+        \item \textbf{API REST.} \texttt{/api/get} (GET) da los valores en JSON, con filtros
+        opcionales \texttt{server} y \texttt{mag}, y \texttt{/api/cmd} (POST) envía comandos
+        de control; las respuestas son siempre JSON, también los errores.
+        \item \textbf{SMTP/IMAP.} El servicio lee el buzón por IMAP y responde por SMTP. La
+        petición es la palabra \texttt{get} en el asunto o en el cuerpo. La respuesta es MIME
+        \texttt{multipart/mixed}: texto legible y un anexo JSON por estación.
+        \item \textbf{MQTT.} Publica datos retenidos en QoS 1, atiende peticiones en un topic
+        de control y responde en QoS 1. Todo el contenido es JSON. El prefijo propio es
+        \texttt{ppc/arf20/p3} y el broker público es \texttt{test.mosquitto.org}.
+    \end{itemize}
+
+    No se han implementado todos los requisitos opcionales: POP3 porque es un protocolo
+    que debía haber muerto hace 20 años; se ha implementado \texttt{POST} para
+    \texttt{/api/cmd}, pero no \texttt{PUT}/\texttt{DELETE}, servicio Java-RS/Jersey ni
+    autenticación o TLS en MQTT. La autenticación mutua de HTTPS sí se mantiene como parte
+    del acceso HTTPS.
+
+    \subsection{Arquitectura y configuración}
+
+    Los servidores envían datagramas multicast y atienden comandos por UDP unicast. El cliente
+    tiene un receptor multicast y un \texttt{Broker} central que guarda el último valor de cada
+    magnitud y ofrece instantáneas sincronizadas y envío de comandos. Cada protocolo de acceso
+    es una clase independiente que consulta al \texttt{Broker}; añadir uno nuevo no obliga a
+    modificar el receptor multicast ni el almacenamiento.
+
+    \begin{table}[h]
+    \centering
+    \small
+    \begin{tabular}{@{}llll@{}}
+        \hline
+        Entidad & Dirección & Puerto & Fijo / variable \\
+        \hline
+        Grupo multicast & \texttt{ff12::cafe} & 6767 & fijo \\
+        Control UDP & IP de la estación & 6768 & IP variable \\
+        HTTP & \texttt{0.0.0.0} & 8080 & fijo \\
+        HTTPS & \texttt{0.0.0.0} & 8443 & fijo \\
+        Broker MQTT & \texttt{test.mosquitto.org} & 1883 & fijo \\
+        IMAP / SMTP & \texttt{mail.arf20.com} & 143 / 587 & fijo \\
+        \hline
+    \end{tabular}
+    \caption{Direcciones y puertos utilizados.}
+    \end{table}
+
+    La interfaz de red es variable (se indica por línea de órdenes) y el identificador de
+    estación lo elige cada servidor. La IP de cada estación se obtiene de la dirección origen
+    del datagrama multicast y se guarda para los comandos de control.
+
+    \subsection{Endpoints de la API REST}
+
+    \begin{table}[h]
+    \centering
+    \small
+    \begin{tabular}{@{}llll@{}}
+        \hline
+        Método & URL & Parámetros & Respuesta \\
+        \hline
+        GET & \texttt{/api/get} & \texttt{server}, \texttt{mag} (opcionales) & JSON de estaciones \\
+        POST & \texttt{/api/cmd} & cuerpo: \texttt{source}, \texttt{cmd}, \texttt{arg}, \texttt{mag} & JSON de estado \\
+        \hline
+    \end{tabular}
+    \caption{Endpoints principales de la API REST.}
+    \end{table}
+
+    En \texttt{GET /api/get}, \texttt{server} y \texttt{mag} filtran estación y magnitud;
+    en \texttt{POST /api/cmd} los parámetros van en el cuerpo de la petición:
+    \texttt{source} es la estación, \texttt{cmd} es \texttt{format}, \texttt{frequency},
+    \texttt{enable} o \texttt{unit}, \texttt{arg} es el valor y \texttt{mag} es la magnitud,
+    obligatoria solo para \texttt{unit}. Ejemplo:
+    {\small
+    \begin{verbatim}
+source=s1&cmd=unit&arg=F&mag=temp
+    \end{verbatim}
+    }
+    Los errores devuelven JSON con \texttt{status} igual a \texttt{error}. También existen las
+    rutas HTML \texttt{/} (redirige a \texttt{/index.html}), \texttt{/index.html} y
+    \texttt{/data.html}; todas usan \texttt{GET}.
+
+    \section{Implementación}
+
+    \subsection{Protocolo y formatos de trama}
+
+    \paragraph{Multicast.} Cada datagrama UDP lleva una cabecera textual, dos retornos de carro
+    y el cuerpo XML o JSON:
+    {\small
+    \begin{verbatim}
+Content-Type: application/xml|application/json
+
+[cuerpo XML o JSON]
+    \end{verbatim}
+    }
+    El XML tiene raíz \texttt{data}, elemento \texttt{server} y elementos
+    \texttt{measurement} con atributos \texttt{magnitude} y \texttt{unit}. El JSON tiene la
+    forma:
+    {\small
+    \begin{verbatim}
+{"server":"s1","measurements":[
+  {"magnitude":"temp","value":21.3,"unit":"C"}]}
+    \end{verbatim}
+    }
+    Los comandos van por UDP unicast al puerto 6768 como XML validado con
+    \texttt{control.xsd}; por ejemplo:
+    {\small
+    \begin{verbatim}
+<control><frequency>2</frequency></control>
+    \end{verbatim}
+    }
+
+    \paragraph{HTTP/HTTPS.} Se atiende una petición HTTP/1.1 por conexión y se responde con
+    \texttt{Connection: close} y \texttt{Content-Type} HTML o JSON; en \texttt{POST} el
+    cuerpo se lee según Content-Length. La misma clase
+    \texttt{WebServeThread} sirve el socket TCP de HTTP y el \texttt{SSLSocket} de HTTPS.
+
+    \paragraph{Correo.} JavaMail construye una respuesta \texttt{multipart/mixed}: una parte
+    \texttt{text/plain} con el informe y una parte \texttt{application/json} por estación,
+    llamada \texttt{\textless source\textgreater .json} y con disposición
+    \texttt{attachment}. Se añade \texttt{In-Reply-To} con el \texttt{Message-ID} de la
+    petición.
+
+    \paragraph{MQTT.} El prefijo es \texttt{ppc/arf20/p3}. Los topics y contenidos son:
+    {\footnotesize
+    \begin{verbatim}
+ppc/arf20/p3/<tipo>/<source>/<magnitude>  retenido QoS 1
+  {"source":"s1","magnitude":"temp","value":21.3,"unit":"C"}
+ppc/arf20/p3/<tipo>/<source>/estado       retenido QoS 1
+  {"source":"s1","type":"meteo","measurements":[...]}
+ppc/arf20/p3/<tipo>/<source>/control      peticiones QoS 1
+  {"req_id":"1","reply_to":"ppc/arf20/p3/resp/cliente1",
+   "op":"cambia_parametro","freq":2}
+    \end{verbatim}
+    }
+    \texttt{tipo} es \texttt{meteo} o \texttt{quality}. El topic
+    \texttt{ppc/arf20/p3/+/+/control} es el de las peticiones y se atiende con QoS 1. Cada
+    petición incluye \texttt{req\_id} y
+    \texttt{reply\_to} o \texttt{client\_id}. La respuesta, QoS 1, se publica en
+    \texttt{reply\_to} (o en el topic de respuestas por defecto si no se indica), conserva
+    \texttt{req\_id} e indica \texttt{status} \texttt{ok} o \texttt{error}. Se admite
+    \texttt{cambia\_parametro} con \texttt{freq}, \texttt{format}, \texttt{enable} o
+    \texttt{unit}, y comandos directos.
+
+    \subsection{Operaciones de E/S y modelos}
+
+    Se usan sockets bloqueantes (\texttt{MulticastSocket} y \texttt{ServerSocket}), JavaMail
+    y Paho. Es adecuada por el bajo volumen de datos y simplifica el código. Cada conexión
+    HTTP se atiende en un hilo propio.
+
+    \paragraph{Hilos.} El servidor de la práctica 2 usa un hilo para recibir comandos y el
+    principal para el envío. En el cliente hay un hilo para recibir multicast; uno por cada
+    listener HTTP y HTTPS; un \texttt{WebServeThread} por conexión; un hilo \texttt{MailAgent}
+    en \texttt{folder.idle()} (con el hilo de eventos de JavaMail); y los hilos internos y el
+    callback de Paho. El estado del \texttt{Broker} se protege con \texttt{synchronized} y se
+    entrega como copias mediante \texttt{getSnapshot()}.
+
+    \paragraph{Modelo de datos.} \texttt{Datapoint} es inmutable (\texttt{mag}, \texttt{val},
+    \texttt{unit}). El \texttt{Broker} guarda un mapa estación a magnitud y otro estación a
+    dirección del servidor. Correo y REST reutilizan la misma serialización JSON. En correo se
+    evita reprocesar mensajes con un conjunto de \texttt{Message-ID} y marcando la petición
+    como leída (\texttt{Seen}) en IMAP.
+
+    \subsection{Organización del código}
+
+    Todo el código Java está en el paquete \texttt{ppc}; se modifica \texttt{Client.java}
+    y se mantiene el servidor de la práctica 2.
+
+    \begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}p{4.3cm}p{7.2cm}@{}}
+        \hline
+        Clase & Responsabilidad \\
+        \hline
+        \texttt{Server} & Estación: genera datos multicast y atiende control. \\
+        \texttt{Client} & Entrada, recepción multicast, validación XML/JSON y CLI. \\
+        \texttt{Broker} & Últimos valores, instantáneas, comandos y arranque de servicios. \\
+        \texttt{Datapoint} & Medida inmutable: magnitud, valor y unidad. \\
+        \texttt{HTTPListener}, \texttt{HTTPSListener} & Aceptan conexiones y crean un hilo por cliente. \\
+        \texttt{WebServeThread} & Parser HTTP y respuestas HTML/JSON. \\
+        \texttt{MailAgent} & IMAP, detección de peticiones, deduplicación y SMTP MIME. \\
+        \texttt{MQTTPublisher} & Paho: datos, estado, control y respuestas MQTT. \\
+        \hline
+    \end{tabular}
+    \caption{Clases principales implementadas.}
+    \end{table}
+
+    Ficheros auxiliares: \texttt{data.xsd}, \texttt{control.xsd}, \texttt{servidor.ks},
+    \texttt{Makefile} y las librerías Gson, JavaMail, Activation y Paho.
+
+    \section{Ejecución}
+
+    Desde \texttt{src} (y URLs de acceso):
+    {\small
+    \begin{verbatim}
+$ make clean && make
+$ java -jar server.jar wlp2s0 s1 weather
+$ java -jar client.jar -i wlp2s0 listen
+
+http://localhost:8080/index.html
+https://localhost:8443/index.html
+    \end{verbatim}
+    }
+    Para correo se envía un mensaje con
+    \texttt{get} en asunto o cuerpo. Para MQTT se usan el broker y el prefijo
+    \texttt{ppc/arf20/p3} indicados en \texttt{/index.html}.
+
+    \section{Autoría}
+
+    La práctica 2 se hizo sin usar LLMs. En esta práctica, la interpretación, el diseño, la
+    arquitectura y la mayor parte del código son realizados por mi. Pero por falta de tiempo
+    me he visto obligado a usar un modelo LLM para algunos problemas (sincronía de hilos,
+    decodificación de URLs REST, comandos MQTT y corrección del mecanismo de correo) y para
+    organizar las ideas de esta memoria. Todos los cambios se revisaron, probaron
+    y verificaron por mi. Hasta la ultima semana no usé ninguna LLM y de no ser por eso se
+    habría quedado así.
+
+    Se usó el agente Hermes con el modelo gordo de Gaia.
+
+\end{document}
+
