@@ -1,0 +1,246 @@
+\documentclass[11pt,a4paper]{article}
+\input{ppc-style}
+\renewcommand{\PPChead}{Tema 1: Introducción a la programación en red}
+\hypersetup{pdftitle={PPC Tema 1: Introduccion a la programacion en red},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+
+\begin{document}
+
+\banner{PPC \quad\textperiodcentered\quad BLOQUE 1: PROGRAMACIÓN CON SOCKETS}{Tema 1: Programación en red}{Introducción: arquitecturas, modelos de comunicación y servicios web}
+
+\usar{El tema no enseña a programar: clasifica las formas de comunicar procesos. Ordénate mentalmente con tres preguntas: \emph{quién habla con quién} (cliente/servidor, P2P, proxy), \emph{cómo se llama} (sockets, RPC/RMI, servicios web) y \emph{qué garantizo} (seguridad).}
+
+\section{Por qué existe esta asignatura}
+\begin{itemize}
+  \item Convergencia de servicios en Internet: datos, voz y vídeo sobre TCP/IP. Aparecen \emph{cloud}, \emph{green communications}, IoT.
+  \item Retos: dar soporte a más servicios, adaptarse a redes de acceso muy distintas (Ethernet/ADSL/fibra, WiFi/UMTS) y a dispositivos heterogéneos, ser eficiente en energía y ancho de banda y ofrecer seguridad.
+  \item Conclusión: hay que conocer la pila TCP/IP \emph{y} cómo programar en ella. Transacciones (comercio, banca, administración electrónica) exigen seguridad alta.
+\end{itemize}
+
+\section{Arquitecturas de aplicaciones en red}
+\subsection{Cliente/servidor}
+\begin{itemize}
+  \item El \textbf{cliente inicia} la comunicación; el \textbf{servidor} espera y responde. Es el modelo dominante (HTTP, SMTP, FTP, DNS).
+  \item Un servidor puede ser cliente de otro servidor (típico en proxies y en arquitecturas en capas).
+  \item Un mismo servicio puede repartirse en varios \emph{hosts}: \textbf{cluster} con réplica de los mismos recursos (tolerancia a fallos, balanceo de carga) o servidores con subconjuntos de recursos (menor latencia por proximidad).
+\end{itemize}
+
+\subsection{Proxy caché}
+\begin{itemize}
+  \item Nodo \textbf{intermedio}: almacena copias de los recursos del servidor y define un mecanismo de actualización de esas copias.
+  \item Mejora la latencia, pero puede devolver recursos \textbf{desactualizados} (el precio de la caché).
+  \item Actúa simultáneamente como \textbf{servidor} (cliente\,$\leftrightarrow$\,proxy) y como \textbf{cliente} (proxy\,$\leftrightarrow$\,servidor).
+  \item \textbf{Transparente}: el cliente no sabe que existe y no hay que configurarlo. \textbf{No transparente}: el cliente es consciente y requiere configuración (p. ej.\ apuntar el navegador al proxy).
+\end{itemize}
+
+\subsection{Peer-to-peer}
+\begin{itemize}
+  \item Todos los procesos hacen el mismo papel, comunicación ``igual a igual''.
+  \item En ciertos contextos al que inicia se le sigue llamando cliente y al que responde servidor, pero no hay jerarquía fija.
+\end{itemize}
+
+\section{Modelos de comunicación}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{No persistente (transient)} & \cab{Persistente} \\
+\midrule
+Acoplamiento & Temporal: emisor y receptor han de estar activos a la vez. & Desacoplada por colas (\emph{buffers}) de mensajes entre ambos. \\
+Nivel & Servicio del \textbf{nivel de transporte}, exportado a la aplicación con \textbf{sockets}. & Servicio a \textbf{nivel de aplicación}, lo da un \emph{middleware} de mensajería. \\
+Modelo & Intercambio directo de mensajes. & El emisor mete en la cola; el gestor de colas lo extrae y lo entrega. \\
+Ejemplo & Sockets TCP/UDP. & Java Message Service (JMS) y similares (se implementan sobre sockets). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}
+Sockets = comunicación \textbf{no persistente} con acoplamiento temporal, aunque TCP mantenga la conexión: el acoplamiento lo marca que el emisor y el receptor tienen que estar los dos activos. Para desacoplar en el tiempo hace falta una cola, y eso ya es middleware de mensajería.
+\end{clave}
+
+\subsection{APIs de sockets}
+\begin{itemize}
+  \item \textbf{Bajo nivel}: BSD (POSIX) sockets en C, interfaz con transporte, red y enlace (Linux, macOS, BSD\dots); WinSock en C/C++ sobre Windows. Más control, más trabajo.
+  \item \textbf{Alto nivel}: Java sockets, interfaz con el nivel de transporte, multiplataforma; se implementan sobre las APIs de bajo nivel. Más cómodo, menos potencia.
+  \item \textbf{Interfaces con protocolos de aplicación}: p. ej.\ CFNetwork/Foundation (Objective-C, iOS).
+\end{itemize}
+
+\section{Procedimientos y objetos remotos}
+\subsection{Llamada local frente a remota}
+\begin{itemize}
+  \item \textbf{Local}: se apila en la pila de ejecución el estado, se empujan los parámetros y la dirección de retorno, el enlazador (\emph{linker}) resuelve la dirección del código y salta; al terminar se hace \emph{pop} del retorno y de los parámetros.
+  \item \textbf{Remota}: el enlazador invoca un \textbf{stub de cliente}. El stub empaqueta los parámetros en un mensaje y lo envía; en el servidor el \textbf{stub de servidor} extrae los parámetros e invoca un procedimiento local; el resultado se empaqueta y se devuelve al stub de cliente, que lo entrega a quien llamó.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,
+  box/.style={draw=azulmed,fill=azulclaro,rounded corners=2pt,align=center,text width=3.5cm,inner sep=4pt,minimum height=0.85cm},
+  et/.style={font=\scriptsize,inner sep=2pt}]
+\node[box] (cli) {Proceso cliente};
+\node[box,below=1.05cm of cli] (stubc) {\textbf{Stub cliente}\\(proxy)};
+\node[box,right=4.2cm of cli] (srv) {Procedimiento u objeto remoto};
+\node[box,below=1.05cm of srv] (stubs) {\textbf{Stub servidor}\\(skeleton)};
+\draw[->,thick,azul] ([xshift=-6pt]cli) -- node[et,right]{1 llama} ([xshift=-6pt]stubc);
+\draw[->,thick,azul] ([yshift=3pt]stubc.east) -- node[et,above]{2 petición: \emph{marshalling}} ([yshift=3pt]stubs.west);
+\draw[->,thick,verde!70!black,dashed] ([yshift=-3pt]stubs.west) -- node[et,below]{4 respuesta: \emph{unmarshalling}} ([yshift=-3pt]stubc.east);
+\draw[->,thick,azul] (stubs) -- node[et,right]{3 invoca} (srv);
+\draw[->,thick,azul] ([xshift=6pt]stubc) -- node[et,left]{5 retorno} ([xshift=6pt]cli);
+\end{tikzpicture}
+\end{center}
+{\footnotesize\color{gris} La red (TCP) y el \emph{marshalling} viajan dentro de los pasos 2 y 4; el programador solo ve la llamada del paso 1 y el valor del paso 5.\par}
+
+\subsection{RPC y RMI}
+\begin{itemize}
+  \item \textbf{RPC} (\emph{Remote Procedure Call}): invocar \emph{procedimientos} en otro host. Modelo imperativo.
+  \item \textbf{RMI} (\emph{Remote Method Invocation}): invocar \emph{métodos} de objetos remotos. Cada objeto remoto tiene un \textbf{proxy} local (análogo al stub de cliente) y en el servidor un \textbf{skeleton} (análogo al stub de servidor). Modelo orientado a objetos.
+  \item En ambos la comunicación se implementa con sockets y la API nos \textbf{abstrae} de los detalles de comunicación.
+\end{itemize}
+
+\subsection{El problema del paso de parámetros}
+\begin{itemize}
+  \item Los hosts difieren en \textbf{orden de bytes} (\emph{little} vs \emph{big endian}), en el \textbf{tamaño} de los tipos básicos (32 vs 64 bits) y en el \textbf{formato} (cadenas, coma flotante).
+  \item Solución: convertir de la representación interna a una \textbf{representación externa común}. Ejemplo: XDR de Sun (usado con ONC RPC).
+  \begin{itemize}
+    \item \textbf{marshalling}: interna $\rightarrow$ externa (empaquetar).
+    \item \textbf{unmarshalling}: externa $\rightarrow$ interna (desempaquetar).
+  \end{itemize}
+  \item \textbf{Paso por referencia}: una referencia apunta a memoria local del cliente, que el servidor no puede usar. Solución: \textbf{paso por copia/devolución} (\emph{copy-in/copy-out}): se copia el valor en la llamada, el servidor trabaja con una referencia local y, tras la llamada, se devuelve el valor resultante al cliente.
+  \item Optimización: si se sabe que el parámetro es solo de entrada se copia una vez; si es solo de salida, se copia solo a la vuelta.
+  \item Los \textbf{stubs} hacen \emph{marshalling}/\emph{unmarshalling}, localizan el procedimiento remoto con un servicio centralizado (p. ej.\ \texttt{portmapper}) y ocultan TCP/UDP. Se generan automáticamente con un compilador (\texttt{rpcgen}) a partir de la descripción del programador.
+\end{itemize}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\cab{Familia} & \cab{API} & \cab{Notas} \\
+\midrule
+Procedimientos & ONC RPC (Sun), DCE RPC (OSF) & Lenguaje C; programación imperativa. \\
+Objetos & Java RMI, ZeroC ICE, CORBA & RMI en Java; ICE y CORBA multi-lenguaje. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Servicios web}
+\begin{itemize}
+  \item \textbf{SOA} (\emph{Services Oriented Architecture}): servicios interoperables, extensibles e integrables con aplicaciones distribuidas. Principios: \textbf{bajo acoplamiento}, \textbf{abstracción}, \textbf{reusabilidad}. Roles: proveedor y consumidor del servicio.
+  \item Tecnologías que implementan SOA: SOAP/RPC, REST, DCOM, CORBA.
+\end{itemize}
+
+\subsection{SOAP}
+\begin{itemize}
+  \item Contrato de servicio fuertemente tipado; protocolo que define operaciones y mensajes; infraestructura basada en \textbf{XML}; fácil de consumir y con muchas herramientas.
+  \item Estándares: \textbf{WSDL} (descripción del servicio), \textbf{UDDI} (descripción, descubrimiento e integración), \textbf{WS-*} (extensión).
+  \item Puede ir sobre \textbf{HTTP o SMTP}.
+\end{itemize}
+
+\subsection{REST}
+\begin{itemize}
+  \item Se construye sobre \textbf{HTTP}: operaciones POST, GET, DELETE y PUT, sin añadir ninguna capa adicional.
+  \item Cada \textbf{URL} representa un recurso; se usan tipos \textbf{MIME}. Ligero, legible, muy escalable, compatible con proxies y elementos intermedios y sin herramientas específicas.
+\end{itemize}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}LL@{}}
+\toprule
+\cab{SOAP es más adecuado cuando\dots} & \cab{REST es más adecuado cuando\dots} \\
+\midrule
+Hace falta una descripción muy detallada de la interfaz. & No se requiere mantenimiento de estado. \\
+Hay requisitos complejos de transacciones, seguridad y direccionamiento. & La infraestructura de \emph{caching} puede mejorar el rendimiento. \\
+Se debe soportar procesamiento asíncrono. & Productor y consumidor conocen los detalles de la comunicación. \\
+ & El ancho de banda es limitado o los dispositivos tienen pocos recursos. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{itemize}
+  \item APIs de servicios web citadas: Apache CXF, Apache Axis2, Sun JAX-WS.
+\end{itemize}
+
+\section{Seguridad: ideas de partida}
+\begin{itemize}
+  \item Servicios electrónicos: ventajas (rapidez, comodidad, eficiencia) y riesgos (intrusión, suplantación de identidad, acceso a datos confidenciales) que obligan a medidas de seguridad.
+  \item \textbf{Objetivos} de la seguridad de la información: \textbf{confidencialidad}, \textbf{integridad}, \textbf{disponibilidad} y \textbf{uso autorizado}.
+  \item La seguridad total \textbf{no existe}: siempre cuesta tiempo y recursos.
+  \item No vale que cada aplicación gestione la seguridad ``a su manera'': hay que usar \textbf{estándares} y poder componer servicios (bus de integración, composición de servicios).
+  \item Puede implantarse en distintas capas (IP, transporte, aplicación) y de forma \textbf{complementaria}.
+\end{itemize}
+
+\begin{trampa}
+\begin{itemize}
+  \item \textbf{Proxy caché $\neq$ persistencia.} El proxy cachea respuestas; la comunicación persistente usa colas y middleware (JMS). Son cosas distintas.
+  \item \textbf{``Transparente'' se refiere al cliente}, no a la seguridad: transparente = el cliente no lo sabe/configura.
+  \item \textbf{RPC y RMI no pasan referencias}: pasan copias (\emph{copy-in/copy-out}). Si la pregunta dice ``se pasa la dirección de memoria'', es falsa.
+  \item \textbf{SOAP no es REST con XML.} SOAP es un protocolo de mensajería con contrato (WSDL); REST es un estilo arquitectónico sobre HTTP con recursos identificados por URL.
+  \item \textbf{SOA $\neq$ SOAP.} SOA es el concepto arquitectónico; SOAP es una tecnología que lo implementa, igual que REST.
+  \item \textbf{marshalling} es empaquetar (interna$\rightarrow$externa); \textbf{unmarshalling} es desempaquetar. No las inviertas.
+\end{itemize}
+\end{trampa}
+
+\section{Preguntas típicas de examen (con respuesta corta)}
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item \textbf{¿Qué es un proxy caché y qué dos papeles desempeña?} Nodo intermedio que guarda copias de recursos del servidor; hace de servidor hacia el cliente y de cliente hacia el servidor original.
+  \item \textbf{¿Qué tipos de proxy hay según el cliente?} Transparente (el cliente no lo sabe, no se configura) y no transparente (requiere configuración).
+  \item \textbf{¿Diferencia entre comunicación persistente y no persistente?} La no persistente exige acoplamiento temporal y la ofrece el nivel de transporte (sockets); la persistente usa colas entre emisor y receptor, desacopla en el tiempo y la proporciona un middleware de mensajería.
+  \item \textbf{¿Qué hace un stub de cliente en RPC?} Empaqueta (marshalling) los parámetros en un mensaje, lo envía al servidor y devuelve el valor de retorno; oculta el transporte y localiza el destino.
+  \item \textbf{¿Qué problema resuelve XDR?} La representación heterogénea de datos (endianness, tamaños, formatos): define una representación externa común y obliga a convertir.
+  \item \textbf{¿Cómo se pasa un parámetro por referencia en RPC/RMI?} Con copia/devolución: se copia el valor al llamar y se devuelve el valor tras la ejecución.
+  \item \textbf{¿Qué distingue RMI de RPC?} RMI invoca métodos de objetos remotos (proxy + skeleton); RPC invoca procedimientos (stub cliente + stub servidor). Mismo concepto, distinto modelo de programación.
+  \item \textbf{¿Qué es WSDL y para qué se usa en SOAP?} Lenguaje de descripción del contrato del servicio: operaciones y mensajes.
+  \item \textbf{¿Cuándo elegirías REST en vez de SOAP?} Sin estado, con caché que ayude, comunicantes que se conocen y ancho de banda o dispositivos limitados.
+  \item \textbf{¿Cuáles son los objetivos de la seguridad de la información?} Confidencialidad, integridad, disponibilidad y uso autorizado.
+\end{enumerate}
+
+\clearpage
+\section{Chuleta de un vistazo}
+\begin{multicols}{2}
+\small
+\textbf{Arquitecturas}
+\begin{itemize}
+  \item Cliente/servidor: cliente inicia.
+  \item Cluster = réplica (fallos/carga); subconjuntos = latencia.
+  \item Proxy: servidor y cliente; cópia desactualizada posible.
+  \item P2P: mismos papeles.
+\end{itemize}
+
+\textbf{Comunicación}
+\begin{itemize}
+  \item No persistente: acoplamiento temporal, transporte, sockets.
+  \item Persistente: colas, desacoplamiento temporal, middleware (JMS).
+  \item Sockets bajo nivel: BSD/POSIX, WinSock. Alto nivel: Java.
+\end{itemize}
+
+\textbf{RPC / RMI}
+\begin{itemize}
+  \item Stub cliente $\leftrightarrow$ stub servidor (RPC); proxy $\leftrightarrow$ skeleton (RMI).
+  \item marshalling = interna a externa; XDR.
+  \item Referencias: copia/devolución.
+  \item rpcgen genera stubs; portmapper localiza.
+  \item RPC: ONC, DCE (C). RMI: Java RMI, ICE, CORBA.
+\end{itemize}
+
+\vfill\columnbreak
+\textbf{Servicios web}
+\begin{itemize}
+  \item SOA: bajo acoplamiento, abstracción, reusabilidad.
+  \item SOAP: XML, WSDL, UDDI, WS-*, HTTP/SMTP.
+  \item REST: HTTP, URL = recurso, MIME, PUT/GET/POST/DELETE, caché y proxies.
+  \item SOAP: contratos, transacciones, asíncrono.
+  \item REST: sin estado, caché, recursos escasos.
+\end{itemize}
+
+\textbf{Seguridad}
+\begin{itemize}
+  \item Objetivos: confidencialidad, integridad, disponibilidad, uso autorizado.
+  \item Estándares, no soluciones ad hoc.
+  \item Capas: IP, transporte, aplicación; complementarias.
+\end{itemize}
+\end{multicols}
+
+\begin{trampa}
+\begin{itemize}
+  \item Persistente $\Rightarrow$ colas; no confundir con TCP.
+  \item RPC/RMI: copia, no referencia.
+  \item RMI = objetos; RPC = procedimientos.
+  \item SOA es arquitectura, SOAP es tecnología.
+\end{itemize}
+\end{trampa}
+
+\end{document}

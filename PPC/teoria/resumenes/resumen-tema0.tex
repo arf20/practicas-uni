@@ -1,0 +1,69 @@
+\documentclass[11pt,a4paper]{article}
+\input{ppc-style}
+\renewcommand{\PPChead}{Tema 0: Presentación de la asignatura}
+\hypersetup{pdftitle={PPC Tema 0: Presentacion de la asignatura},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+
+\begin{document}
+
+\banner{PPC \quad\textperiodcentered\quad PRESENTACIÓN DE LA ASIGNATURA}{Tema 0: La asignatura}{Presentación: qué se estudia, cómo se evalúa y con qué material}
+
+\usar{Es la transparencia de presentación. En el examen solo importa saber de qué va la asignatura: \emph{programar servicios de red} con sockets, formatos de datos y seguridad. Los temas 1--5 la desarrollan.}
+
+\section{Identificación}
+\begin{itemize}
+  \item Grado en Ingeniería Informática, intensificación en Tecnologías de la Información. 6 ECTS, primer cuatrimestre, 2026--2027.
+  \item Relacionadas: Servicios Telemáticos Avanzados, Arquitecturas de Redes Avanzadas, Seguridad, Computación Móvil.
+  \item Profesor: Humberto Martínez Barberá (Área de Ingeniería Telemática, DIIC).
+\end{itemize}
+
+\section{Objetivos y competencias}
+\begin{itemize}
+  \item \textbf{Objetivo:} extender el conocimiento del desarrollo de aplicaciones de red e introducir los modelos de programación de red y sus retos.
+  \item \textbf{Competencias:} clasificar las formas de comunicación de un sistema distribuido; usar sockets como paso de mensajes no persistente y para comunicaciones complejas en TCP/IP; comparar formatos de codificación de datos; conocer tecnologías para servicios de red seguros; usar librerías criptográficas.
+\end{itemize}
+
+\section{Temario}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Bloque} & \cab{Contenido} \\
+\midrule
+1. Programación con sockets & Tema 1: introducción a la programación en red. Tema 2: programación con sockets BSD. \\
+2. Servicios y estructuras de datos & Tema 3: formatos de serialización de datos. Tema 4: programación de servicios seguros. Tema 5: desarrollo de servicios en red. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Prácticas y evaluación}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Práctica} & \cab{Qué se construye} \\
+\midrule
+P1 & Servidor y cliente TCP básicos: HTTP y HTTPS. \\
+P2 & Servicio de distribución UDP con codificación XML y JSON. \\
+P3 & Middleware SMTP--HTTP--REST (en las transparencias aparece rotulada como ``Práctica 4''). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{itemize}
+  \item Se hacen \textbf{tres prácticas}, cada una con entrega de verificación con carácter de examen; no hay entrega final. Aprobarlas por separado es imprescindible.
+  \item \textbf{Teoría (40\%):} exposición de un trabajo en grupo de 2--3 personas (35\%) y examen final tipo test de opción múltiple individual (65\%). Hay que aprobar el examen para aprobar.
+  \item \textbf{Prácticas (60\%):} memoria técnica y defensa en vídeo, individual.
+  \item La nota se guarda hasta la última convocatoria del curso. Basta presentar una evidencia para figurar como presentado.
+\end{itemize}
+
+\begin{clave}
+La asignatura es ``programación de red'' en tres capas de problema: \textbf{transporte} (sockets TCP/UDP), \textbf{representación} (XML/JSON) y \textbf{confianza} (criptografía, TLS). Cada tema responde a una pregunta: cómo hablo, cómo codifico lo que digo y cómo garantizo quién lo dice.
+\end{clave}
+
+\section{Bibliografía}
+\begin{itemize}
+  \item W. R. Stevens, B. Fenner, A. M. Rudoff, \emph{UNIX Network Programming: The Sockets Networking API}, 3.ª ed. (referencia de sockets).
+  \item E. R. Harold, \emph{Java Network Programming}, O'Reilly (referencia de Java).
+  \item L. Gong, G. Ellison, \emph{Inside Java 2 Platform Security}, 2.ª ed. (modelo de seguridad de Java).
+  \item P. Chandra, M. Messier, J. Viega, \emph{Network Security with OpenSSL}, O'Reilly.
+\end{itemize}
+
+\end{document}

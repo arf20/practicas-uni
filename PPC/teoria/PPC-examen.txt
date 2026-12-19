@@ -1,0 +1,34 @@
+Proxy cache
+
+RMI y RPC comparten paso por parametros con copia de memoria
+
+XML mal formado e invalido (?)
+
+XML espacio de nombres, (vocabulos se puede reutilizar, puede colisionar) se identifica por un URI
+
+XML vs JSON ambos son secuenciales, jerarquicos
+
+PKCS#12 Fichero para almacenar claves privadas y certificados, protegidos con una clave simétrica
+
+Firma digital (autenticidad e integridad)
+
+La arquitectura criptografica de JAVA se basa en JCA/JCE
+
+El verificador de clases no se encarga de ver que los arrays no se desbordan
+
+En Seguriad de red: cuidado con usuarios y aplicaciones malas
+
+Policy: mayor granularidad y asocia perisos a dominios
+
+Que E/S lee mas de una vez? No bloqueante
+
+
+Escritas:
+
+Que es un socket a nivel de programacion.
+
+RMI/RPC
+
+Esquema de un TCP MultiHilo
+
+I/o Asincrona

@@ -1,0 +1,320 @@
+\documentclass[11pt,a4paper]{article}
+\input{ppc-style}
+\renewcommand{\PPChead}{Tema 4: Programación de servicios seguros}
+\hypersetup{pdftitle={PPC Tema 4: Programacion de servicios seguros},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+
+\begin{document}
+
+\banner{PPC \quad\textperiodcentered\quad BLOQUE 2: SERVICIOS Y ESTRUCTURAS DE DATOS}{Tema 4: Servicios seguros}{Programación de servicios seguros: criptografía, certificados, PKCS, SSL/TLS y Java}
+
+\usar{Este tema tiene tres capas: \textbf{conceptos} (simétrica, asimétrica, firma, certificados, PKCS), \textbf{Java} (sandboxing, JCA/JCE, JSSE) y \textbf{OpenSSL} (librería y línea de comandos). La parte de Java se resume en lo que se pregunta: el modelo de seguridad y los nombres de las clases. La parte de protocolos se estudia como siempre: qué garantiza cada cosa y en qué capa vive.}
+
+\section{Seguridad en programas de red}
+\begin{itemize}
+  \item Compartir información y recursos es la base de la programación en red: hay que saber \textbf{con quién} se trabaja. Los problemas son la naturaleza de la red y los atacantes.
+  \item \textbf{Aplicaciones hostiles} (lado cliente): estaciones de trabajo con recursos o procesos valiosos; el control de acceso basado en direcciones IP no basta; el atacante puede controlar el código. $\Rightarrow$ el servidor no puede fiarse de lo que llega.
+  \item \textbf{Usuarios hostiles} (lado servidor): servidores con recursos valiosos, desarrolladores que cometen errores y un atacante que puede controlar la entrada/salida del programa.
+\end{itemize}
+
+\begin{clave}
+Hay que decidir \textbf{qué nivel} de seguridad y \textbf{dónde} aplicarla:
+\begin{itemize}
+  \item \textbf{Identificación de usuarios y aplicaciones}: \textbf{autenticación} (usuario/contraseña o certificados digitales) y \textbf{autorización} (permitir o no el acceso a servicios).
+  \item \textbf{Nodos de red}: acceso restringido (permisos de ficheros, limitaciones de conexión, separar servicios innecesarios), \textbf{firewalls} y \textbf{DMZ}.
+  \item \textbf{Mensajes criptográficos}: \textbf{resúmenes digitales} (integridad), \textbf{firma digital} (autenticidad e integridad), \textbf{cifrado} (confidencialidad).
+\end{itemize}
+\end{clave}
+
+\section{Conceptos de criptografía}
+\subsection{Simétrica y asimétrica}
+\begin{itemize}
+  \item \textbf{Simétrica} (clave secreta): la misma clave cifra y descifra; la conocen emisor y receptor de antemano; la seguridad reside en mantener la clave en secreto.
+  \item \textbf{Asimétrica} (clave pública): dos claves distintas; lo que se cifra con una se descifra con la otra; una es privada (solo el receptor) y otra pública (cualquiera).
+\end{itemize}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{Clave pública} & \cab{Clave secreta} \\
+\midrule
+Tamaño de clave & Grande. & Pequeño (96 bits equivalen a unos 1024 bits de clave pública). \\
+Velocidad & Muy lento. & Muy rápido (entre 10 y 100 veces más). \\
+Firma digital & Sí. & No. \\
+Intercambio de claves & Sí (fácil). & No. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Envoltura digital}
+Se usa lo mejor de cada una: se genera una clave simétrica de sesión, se cifra el mensaje con ella (\textbf{rápido}) y esa clave se cifra con la clave pública del destinatario (\textbf{intercambio cómodo}). El destinatario descifra la clave con su privada y con ella el mensaje. Eso es la \emph{envoltura digital} (\emph{digital envelope}).
+
+\subsection{Firma digital}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  box/.style={draw=azulmed,fill=azulclaro,rounded corners=2pt,align=center,text width=2.15cm,inner sep=3pt,minimum height=0.72cm}]
+\node[box] (doc) {Documento};
+\node[box,right=0.55cm of doc] (h) {Algoritmo\\hash};
+\node[box,right=0.55cm of h] (r) {Resumen\\(hash)};
+\node[box,right=0.55cm of r] (c) {Cifrar con\\clave privada};
+\node[box,right=0.55cm of c] (f) {Firma};
+\draw[->,thick,azul] (doc) -- (h);
+\draw[->,thick,azul] (h) -- (r);
+\draw[->,thick,azul] (r) -- node[above,font=\tiny]{firmar} (c);
+\draw[->,thick,azul] (c) -- (f);
+\draw[<-,thick,naranja] (doc.north) to[bend left=25] node[above,font=\tiny]{verificar: descifrar la firma con la clave pública y comparar con el hash del documento} (f.north);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+  \item \textbf{Firmar}: se calcula el \textbf{resumen} del documento con una función hash y se cifra con la \textbf{clave privada} del firmante.
+  \item \textbf{Verificar}: el receptor descifra la firma con la \textbf{clave pública} del firmante, calcula el hash del documento y lo compara.
+  \item Garantiza \textbf{autenticidad} (quien firma es el dueño de la privada) e \textbf{integridad} (el documento no ha cambiado). No da confidencialidad.
+\end{itemize}
+
+\section{Certificados X.509}
+\begin{itemize}
+  \item Documento electrónico que \textbf{asocia una clave pública con la identidad de su propietario}. Primera versión de 1988 (ISO/ITU), basado en X.500, perfilado en el RFC 3280/5280.
+  \item Contiene: identidad del propietario, clave pública, información adicional y \textbf{firma digital de la entidad emisora}.
+  \item \textbf{Nombres distinguidos} (X.500): identificadores con significado legal, únicos, secuencia ordenada de palabras clave con valor; jerárquicos porque el directorio y la responsabilidad son distribuidos. Campos: \textbf{C} (país), \textbf{L} (localidad), \textbf{O} (organización), \textbf{OU} (unidad organizativa), \textbf{CN} (nombre común).
+  \item \textbf{Estructura ASN.1} de un certificado v3: \texttt{Certificate} = \texttt{tbsCertificate} + \mbox{\texttt{signatureAlgorithm}} + \texttt{signatureValue}. El campo \texttt{signature} del tbs repite el algoritmo (va firmado); \texttt{issuer} es el nombre del emisor; \texttt{validity} son \texttt{notBefore}/\texttt{notAfter}; \texttt{subject} identifica al dueño; \mbox{\texttt{subjectPublicKeyInfo}} lleva la clave pública y el algoritmo; \texttt{extensions} (opcional) con \texttt{extnID}, \texttt{critical} y \texttt{extnValue}.
+\end{itemize}
+
+\begin{trampa}
+La firma del certificado la hace la \textbf{entidad emisora con su clave privada} y se verifica con la \textbf{clave pública de esa entidad} (que a su vez está en otro certificado: la cadena). Y el campo \texttt{signature} (dentro de tbs) \textbf{sí} va firmado, mientras que \mbox{\texttt{signatureAlgorithm}} (fuera) no.
+\end{trampa}
+
+\section{Estándares PKCS}
+PKCS = \emph{Public-Key Cryptography Standards}, especificaciones de Netscape, RSA y otros para uniformizar la criptografía de clave pública (primera versión 1.0 en 1991; 15 documentos; el de mayor trascendencia, PKCS \#11 o CRYPTOKI).
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Norma} & \cab{Qué define} \\
+\midrule
+\#1 & RSA: formato de cifrado RSA. \\
+\#3 & Diffie-Hellman: intercambio de claves. \\
+\#5 & Cifrado basado en contraseñas (\emph{Password-Based Cryptography}). \\
+\#7 & Sintaxis de mensajes criptográficos: firma y cifrado de mensajes (CMS). \\
+\#8 & Sintaxis de codificación de claves privadas. \\
+\#10 & Sintaxis de la petición de certificado (CSR) a una autoridad de certificación. \\
+\#11 & Interfaz de token criptográfico (CRYPTOKI): API genérica a dispositivos (DNI electrónico). \\
+\#12 & \textbf{Personal Information Exchange}: fichero que almacena claves privadas y certificados, protegidos con una \textbf{clave simétrica}. \\
+\#13 & Criptografía de curva elíptica (en desarrollo). \\
+\#15 & Formato de la información de un token criptográfico. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}
+\textbf{PKCS\#12} es el ``contenedor'' (extensión \texttt{.p12}/\texttt{.pfx}) que se usa como \emph{keystore} en TLS: dentro están la clave privada y su cadena de certificados, todo cifrado con una clave simétrica derivada de una contraseña. PKCS\#7/CMS es el formato de los mensajes firmados o cifrados; PKCS\#10 es la petición que se manda a la CA para que emita el certificado.
+\end{clave}
+
+\section{Seguridad en Java}
+\subsection{Los tres niveles de la JVM}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Mecanismo} & \cab{Qué garantiza} \\
+\midrule
+\textbf{Cargador de clases} (\emph{Class loader}) & Cómo y cuándo pueden cargar código los programas; garantiza que los componentes del sistema no han sido reemplazados. \\
+\textbf{Verificador de bytecode} (\emph{Class file verifier}) & El código tiene el formato correcto, el bytecode no viola las restricciones de seguridad de tipos de la JVM, las \textbf{pilas internas no se desbordan} (ni por arriba ni por abajo) y las instrucciones tienen operandos de tipos correctos. \\
+\textbf{Gestor de seguridad} (\emph{Security manager}) & Controla el acceso a los recursos en tiempo de ejecución: E/S de red y ficheros, creación de cargadores de clases, manipulación de hilos, ejecución de programas externos, carga de código nativo\dots \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{trampa}
+El verificador \textbf{no} comprueba que los arrays no se desborden: eso es una comprobación \textbf{de ejecución} (el índice se compara con la longitud y salta una excepción). Lo que sí comprueba es la \textbf{pila} de la JVM (que no crezca ni decrezca mal) y la coherencia de tipos del bytecode.
+\end{trampa}
+
+\subsection{Sandboxing y modelo de permisos}
+\begin{itemize}
+  \item \textbf{Sandboxing}: protección contra código potencialmente hostil. En JDK 1.0/1.1 hay dos niveles: \textbf{código no confiable} (en la sandbox: no abre ficheros, solo se conecta al servidor de origen de la clase) y \textbf{código confiable} (sin restricciones: cualquier método, fichero, conexión o llamada al sistema).
+  \item \textbf{Java 2}: desaparece la dicotomía y se generaliza. Cada clase se carga con un \textbf{dominio de seguridad} (\emph{security context}) y una \textbf{Policy} le asigna un conjunto de \textbf{permisos}.
+  \item La \textbf{Policy} da \textbf{mayor granularidad} y asocia \textbf{permisos a dominios y clases} (varias clases pueden compartir dominio; un dominio tiene su lista de permisos). Ejemplo: un permiso \texttt{FilePermission} de escritura sobre \texttt{/tmp}.
+  \item \textbf{Comprobación en tiempo de ejecución}: al pedir un permiso se hace un \textbf{stackwalk} de la pila de llamadas y se calcula la \textbf{intersección}: tienen que tener el permiso \textbf{todas} las clases de la pila (la clase que llama y las que la llamaron).
+  \item \textbf{Clases de confianza}: las cargadas desde el \texttt{CLASSPATH} o las \textbf{firmadas} digitalmente por un origen listado como confiable (\texttt{grant signedBy "companyA"}).
+\end{itemize}
+
+\subsection{Arquitectura criptográfica: JCA y JCE}
+\begin{itemize}
+  \item \textbf{JCA} (\emph{Java Cryptography Architecture}) y \textbf{JCE} (\emph{Java Cryptography Extension}) son la base: \textbf{clases abstractas} (cifrados, hash, MAC, firma, protocolos) y \textbf{proveedores criptográficos} que las implementan, enchufables (\emph{mecanismo de extensión}). El JDK trae \textbf{SunJCA} y \textbf{SunJCE}.
+  \item JCA (\texttt{java.security}): resúmenes de mensajes, firmas digitales, certificados y \emph{keystore}; desde JDK 1.1. JCE (\texttt{javax.crypto}): cifrado, generación y comprobación de claves, MAC, PBE.
+  \item \textbf{Bouncy Castle}: paquete \emph{open source} que implementa algoritmos criptográficos. Se usa como \emph{provider} de Java (\texttt{Security.addProvider(new BouncyCastleProvider())}), su abreviatura es \texttt{"BC"} y hay que indicarla al pedir la implementación: \texttt{Cipher.getInstance("RSA", "BC")}.
+\end{itemize}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Clase motor} & \cab{Función} \\
+\midrule
+\texttt{MessageDigest} & Resumen de mensaje (hash). \\
+\texttt{Signature} & Firmar y verificar firmas. \\
+\mbox{\texttt{KeyPairGenerator}} & Generar pares de claves pública/privada. \\
+\texttt{KeyFactory} & Convertir claves entre formato criptográfico y especificación. \\
+\mbox{\texttt{CertificateFactory}} & Crear certificados y listas de revocación (CRL). \\
+\texttt{KeyStore} & Crear y gestionar el almacén de claves. \\
+\texttt{SecureRandom} & Números aleatorios o pseudoaleatorios. \\
+\texttt{Cipher} (JCE) & Cifrar y descifrar. \\
+\texttt{KeyAgreement} (JCE) & Protocolo de intercambio de claves (Diffie-Hellman). \\
+\texttt{KeyGenerator} / \mbox{\texttt{SecretKeyFactory}} (JCE) & Generar claves simétricas / construir claves secretas. \\
+\texttt{Mac} (JCE) & Autenticación de mensajes (HMAC). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{java}[Java mínimo: JCA/JCE]
+\begin{lstlisting}[style=ppc]
+Security.addProvider(new BouncyCastleProvider());        // cargar proveedor
+KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA", "BC");
+kpg.initialize(1024);
+KeyPair kp = kpg.generateKeyPair();
+Cipher c = Cipher.getInstance("RSA", "BC");
+c.init(Cipher.ENCRYPT_MODE, kp.getPublic());
+byte[] cifrado = c.doFinal(plano);
+\end{lstlisting}
+Estructura de seguridad Java: \texttt{JAAS} (autenticación y autorización de usuarios), \texttt{JSSE} (sockets seguros), \texttt{Java GSS-API}, \texttt{SASL}, \texttt{cert-path}.
+\end{java}
+
+\section{SSL/TLS}
+\subsection{Qué ofrece}
+\begin{itemize}
+  \item SSL es una capa \textbf{entre el transporte y la aplicación}: puede proteger cualquier protocolo construido sobre sockets (HTTP, FTP, SMTP\dots). OpenSSL lo implementa en \texttt{libssl} (SSLv2/3 y TLS).
+  \item Ofrece: \textbf{cifrado} de datos, \textbf{autenticación del servidor}, \textbf{integridad} de mensajes y \textbf{autenticación opcional del usuario}.
+  \item Se basa en criptografía simétrica y asimétrica, MACs y certificados X.509.
+\end{itemize}
+
+\subsection{Subprotocolos}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Subprotocolo} & \cab{Papel} \\
+\midrule
+\textbf{Record} & Capa inferior: encapsula todos los mensajes en un formato común (alertas, cambio de cifrado, \emph{handshake} y datos de usuario) y transporta \emph{registros}. Realiza las operaciones criptográficas (firmas RSA/DSA, cifrado de bloque o de flujo, cifrado de clave pública). \\
+\textbf{Handshake} & Negocia los parámetros de la sesión: intercambia y valida certificados X.509, acuerda el algoritmo de cifrado simétrico y la función hash, abre y cierra la conexión. \\
+\textbf{Alert} & Señala errores o precauciones: mensajes no esperados, MAC incorrecto, error de descompresión o negociación, certificado corrupto o caducado. \\
+\textbf{ChangeCipherSpec} & Cambia de una especificación de seguridad a otra en mitad de la sesión (renegociación). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{OpenSSL}
+\begin{itemize}
+  \item Proyecto \emph{open source}: implementa SSL/TLS, una librería de criptografía y una herramienta de línea de órdenes. Algoritmos: bloque (DES, 3DES, CAST, RC2, RC5, IDEA, Blowfish), flujo (RC4), resumen (MD2, MD4, MD5, SHA-1, RIPEMD), asimétrico (RSA, DSA, DH) y HMAC.
+  \item \textbf{API}: \texttt{libssl} y \texttt{libcrypto}. El patrón de uso es siempre el mismo: contexto (\texttt{SSL\_CTX}), estado de conexión (\texttt{SSL}), asociar el descriptor, conectar/aceptar y leer/escribir.
+  \item \textbf{Línea de órdenes}: \texttt{genrsa}, \texttt{req} (CSR), \texttt{x509}, \texttt{verify}, \texttt{dgst} (resumen), \texttt{enc} (cifrado simétrico), \texttt{rsautl}, \texttt{pkcs7}, \texttt{pkcs12}, \texttt{smime}, \texttt{ca}, \texttt{crl}, \texttt{s\_server}, \texttt{s\_client}, \texttt{speed}, \texttt{version}.
+  \item \textbf{Desventajas}: potente pero no fácil de usar, no orientado a objetos, documentación escasa y problemas de librerías compartidas en algunas plataformas.
+  \item \texttt{https} = HTTP sobre SSL; puerto 443 (HTTP en el 80). Toda la petición y la respuesta viajan cifradas.
+\end{itemize}
+
+\begin{verbatim}
+//Cliente
+SSL_CTX *ctx = SSL_CTX_new(SSLv2_client_method());
+SSL     *ssl = SSL_new(ctx);
+SSL_set_fd(ssl, sd);
+SSL_connect(ssl);
+SSL_read(ssl, buf, sizeof(buf));   SSL_write(ssl, msg, strlen(msg));
+\end{verbatim}
+
+\subsection{JSSE en Java}
+\begin{itemize}
+  \item \texttt{javax.net.ssl}: implementación pura en Java de SSL/TLS (SSLv3 y TLS). \texttt{SSLSocket} hereda de \texttt{Socket} y \mbox{\texttt{SSLServerSocket}} de \texttt{ServerSocket}, y se instancian con sus factorías.
+  \item Servidor con certificado y confianza en una CA: se cargan el \texttt{KeyStore} (JKS o PKCS12) y el certificado de la CA, se inicializan \mbox{\texttt{KeyManagerFactory}} y \mbox{\texttt{TrustManagerFactory}} y se pasan a \texttt{SSLContext}, del que se obtiene la factoría de sockets.
+  \item \textbf{Autenticación de cliente}: por defecto desactivada. En el servidor: \mbox{\texttt{setNeedClientAuth(true)}} (se exige certificado) o \mbox{\texttt{setWantClientAuth(true)}} (solo si la suite lo soporta).
+  \item \texttt{keytool -genkey -keystore claves -keyalg rsa -alias ...} genera el par de claves y el certificado autofirmado (dos contraseñas: keystore y clave).
+\end{itemize}
+
+\section{TSP y OCSP}
+\begin{itemize}
+  \item \textbf{TSP} (\emph{Time-Stamp Protocol}, RFC 3161): vincula un documento o transacción a una fecha y hora fiables. El sello lo genera una \textbf{TSA} con una fuente de tiempo fiable. El token \texttt{TSTInfo} incluye versión, política, \texttt{messageImprint} (igual que en la solicitud), \texttt{serialNumber}, \texttt{genTime}, y opcionalmente precisión, orden, \texttt{nonce}, \texttt{tsa} y extensiones.
+  \item \textbf{OCSP} (\emph{Online Certificate Status Protocol}, RFC 2560): consulta \textbf{en línea} el estado de revocación de un certificado. Mensajes en ASN.1 sobre HTTP; el cliente pregunta a un \emph{responder} por versión y por el certificado (número de serie, hash del DN y de la clave pública del emisor). La respuesta es \texttt{good}, \texttt{revoked} o \texttt{unknown}, firmada por el responder. Problema: latencia con consultas masivas.
+\end{itemize}
+
+\section{Preguntas típicas de examen (con respuesta corta)}
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item \textbf{¿Qué garantiza un resumen digital?} Integridad (detecta cambios); no da autenticidad ni confidencialidad.
+  \item \textbf{¿Qué garantiza la firma digital?} Autenticidad e integridad; se hace con hash + clave privada y se verifica con la pública.
+  \item \textbf{¿Qué es la envoltura digital?} Cifrar el mensaje con clave simétrica y esa clave con la pública del destinatario.
+  \item \textbf{¿Por qué no se cifra todo con clave pública?} Porque es muy lento: la asimétrica solo se usa para firmar y para intercambiar la clave simétrica.
+  \item \textbf{¿Qué es un certificado X.509?} Documento que asocia una clave pública a la identidad del propietario, firmado por la entidad emisora.
+  \item \textbf{¿Qué campos forman el nombre distinguido?} C, L, O, OU, CN.
+  \item \textbf{¿Qué es PKCS\#12?} Fichero que almacena claves privadas y certificados protegidos con una clave simétrica.
+  \item \textbf{¿Qué es PKCS\#7?} Sintaxis de mensajes criptográficos: firma y cifrado de mensajes (CMS).
+  \item \textbf{¿Qué tres mecanismos protegen la JVM?} Cargador de clases, verificador de bytecode y gestor de seguridad.
+  \item \textbf{¿Qué comprueba el verificador y qué no?} Formato, tipos, operands y desbordamiento de la pila; no el desbordamiento de arrays (eso es en ejecución).
+  \item \textbf{¿Qué aporta Java 2 frente a JDK 1.0?} Políticas granulares: permisos asociados a dominios y clases, con intersección de permisos en la pila (\emph{stackwalk}).
+  \item \textbf{¿En qué se basa la arquitectura criptográfica de Java?} JCA y JCE, con clases abstractas y proveedores (Sun, BC).
+  \item \textbf{¿Qué hace \mbox{\texttt{Security.addProvider}}?} Registra un proveedor criptográfico para que las factorías (\texttt{getInstance}) puedan pedirle implementaciones.
+  \item \textbf{¿Qué garantiza SSL y en qué capa está?} Confidencialidad, integridad y autenticación; es una capa entre transporte y aplicación.
+  \item \textbf{¿Qué subprotocolo de SSL transporta los datos?} Record.
+  \item \textbf{¿Qué hace ChangeCipherSpec?} Cambia la especificación de cifrado vigente (renegociación).
+  \item \textbf{¿En qué puerto va HTTPS? ¿Y HTTP?} 443 y 80.
+  \item \textbf{¿Qué diferencia hay entre OCSP y una CRL?} OCSP consulta en línea el estado de un certificado; la CRL es una lista de revocados descargable.
+  \item \textbf{¿Qué hace una TSA?} Emite sellos de tiempo (TSP) con una fuente de tiempo fiable.
+\end{enumerate}
+
+\clearpage
+\section{Chuleta de un vistazo}
+\begin{multicols}{2}
+\small
+\textbf{Criptografía}
+\begin{itemize}
+  \item Simétrica: misma clave; rápida; 96 bits $\approx$ 1024 bits de clave pública.
+  \item Asimétrica: pública/privada; lenta; firma e intercambio.
+  \item Envoltura: simétrica + clave pública.
+  \item Firma: hash + privada; verificar con pública.
+  \item Resumen: integridad. Firma: autenticidad + integridad. Cifrado: confidencialidad.
+\end{itemize}
+
+\textbf{X.509 / PKCS}
+\begin{itemize}
+  \item X.509: identidad + clave pública + firma del emisor.
+  \item DN: C, L, O, OU, CN.
+  \item tbsCertificate + signatureAlgorithm + signatureValue.
+  \item \#7 mensajes (CMS), \#8 clave privada, \#10 CSR, \#11 CRYPTOKI, \#12 contenedor con clave simétrica.
+\end{itemize}
+
+\textbf{Java}
+\begin{itemize}
+  \item Class loader $\rightarrow$ verifier $\rightarrow$ security manager.
+  \item Java 2: policy, dominios, permisos, stackwalk.
+  \item Verifier: tipos y pila; NO arrays.
+  \item JCA: MessageDigest, Signature, KeyPairGenerator, KeyStore, CertificateFactory.
+  \item JCE: Cipher, Mac, KeyAgreement, KeyGenerator.
+  \item BC: \texttt{addProvider}, alias \texttt{"BC"}.
+\end{itemize}
+
+\vfill\columnbreak
+\textbf{SSL/TLS}
+\begin{itemize}
+  \item Entre transporte y aplicación.
+  \item Record (datos), Handshake, Alert, ChangeCipherSpec.
+  \item Ofrece cifrado, autenticación de servidor, integridad, autenticación opcional de cliente.
+  \item HTTPS = HTTP+SSL, puerto 443.
+  \item OpenSSL: libssl + libcrypto; \texttt{SSL\_CTX}, \texttt{SSL\_new}, \texttt{SSL\_connect}, \texttt{SSL\_read}.
+\end{itemize}
+
+\textbf{JSSE}
+\begin{itemize}
+  \item SSLSocket, SSLServerSocket, factorías.
+  \item KeyStore, KeyManagerFactory\newline y TrustManagerFactory. \item \texttt{SSLContext.init} y la factoría de sockets.
+  \item \mbox{\texttt{setNeedClientAuth(true)}}.
+  \item keytool para el certificado autofirmado.
+\end{itemize}
+
+\textbf{TSP / OCSP}
+\begin{itemize}
+  \item TSP: sello de tiempo, TSA, RFC 3161.
+  \item OCSP: estado de revocación en línea, RFC 2560, good/revoked/unknown.
+\end{itemize}
+\end{multicols}
+
+\begin{trampa}
+\begin{itemize}
+  \item Firma $\neq$ cifrado: firmar no oculta.
+  \item Verificador: pila sí, arrays no.
+  \item PKCS\#12 se protege con clave \textbf{simétrica}.
+  \item JCA (java.security) vs JCE (javax.crypto).
+  \item HTTPS cifra también la URL y los datos de la respuesta.
+\end{itemize}
+\end{trampa}
+
+\end{document}

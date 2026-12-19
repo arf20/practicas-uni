@@ -1,0 +1,298 @@
+\documentclass[11pt,a4paper]{article}
+\input{ppc-style}
+\renewcommand{\PPChead}{Tema 5: Desarrollo de servicios en red}
+\hypersetup{pdftitle={PPC Tema 5: Desarrollo de servicios en red},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+
+\begin{document}
+
+\banner{PPC \quad\textperiodcentered\quad BLOQUE 2: SERVICIOS Y ESTRUCTURAS DE DATOS}{Tema 5: Servicios en red}{Correo, servicios de nombres y directorio, REST y MQTT, este último desde cero}
+
+\usar{Cuatro servicios, un mismo patrón: un protocolo, unos mensajes y unas APIs. \textbf{Correo} y \textbf{directorios} son los clásicos; \textbf{REST} es el estilo web; \textbf{MQTT} es el que la gente suele desconocer, así que aquí se explica entero: el modelo publicación/suscripción, los topics, la QoS y para qué sirve cada detalle.}
+
+\section{Correo electrónico}
+\subsection{Arquitectura}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  box/.style={draw=azulmed,fill=azulclaro,rounded corners=2pt,align=center,text width=2.1cm,inner sep=3pt,minimum height=0.7cm}]
+\node[box] (mua1) {MUA\\(cliente de correo)};
+\node[box,right=1.5cm of mua1] (mta1) {MTA};
+\node[box,right=1.5cm of mta1] (mta2) {MTA};
+\node[box,right=1.5cm of mta2] (mua2) {MUA\\(buzón)};
+\draw[->,thick,azul] (mua1) -- node[above,font=\tiny]{SMTP 25} (mta1);
+\draw[->,thick,azul] (mta1) -- node[above,font=\tiny]{SMTP 25} (mta2);
+\draw[->,thick,azul] (mta2) -- node[above,font=\tiny,fill=white,inner sep=1pt]{POP3 / IMAP} (mua2);
+\end{tikzpicture}
+\end{center}
+{\footnotesize\color{gris} \textbf{MUA} = Mail User Agent (el cliente); \textbf{MTA} = Mail Transfer Agent (el servidor que escucha en el puerto 25 y usa SMTP sobre TCP, RFC 821). El buzón vive en una máquina permanentemente conectada a Internet y con entrada en DNS.}
+
+\subsection{Formato del mensaje}
+\begin{itemize}
+  \item \textbf{RFC 822}: los mensajes usan solo \textbf{US-ASCII de 7 bits}. Tres partes de un mensaje: \textbf{sobre} (\emph{envelope}, datos del transporte, los MTA pueden modificarlo), \textbf{encabezado} (datos para que el MUA manipule el mensaje) y \textbf{cuerpo}, separado del encabezado por una \textbf{línea en blanco}.
+  \item \textbf{MIME} (RFC 2045 y 2046): \textbf{amplía} RFC 822 sin romper la compatibilidad (solo hay que cambiar los MUA). Cabeceras clave:
+  \begin{itemize}
+    \item \mbox{\texttt{Content-Transfer-Encoding}}: \texttt{8bit}, \texttt{base64}, \mbox{\texttt{quoted-printable}}\dots
+    \item \texttt{Content-Type}: \texttt{text/plain}, \texttt{image/jpg}, \texttt{message/rfc822}\dots
+    \item \mbox{\texttt{Content-Disposition}}: \texttt{attachment} con \texttt{filename}.
+  \end{itemize}
+  \item \textbf{Multipart}: varias partes en un mensaje, separadas por un \textbf{boundary} que se declara en la cabecera \texttt{Content-Type}, con la forma \mbox{\texttt{multipart/mixed}}.
+  \item Cada parte lleva sus propias cabeceras MIME (tipo, codificación, disposición) y el mensaje se cierra con la línea \texttt{--boundary--}.
+\end{itemize}
+
+\subsection{Protocolos de acceso y envío}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{Protocolo} & \cab{Objetivo y detalles} \\
+\midrule
+Envío & \textbf{SMTP} (puerto 25) & El servidor se anuncia primero (\texttt{220 ...}), el cliente se identifica (\texttt{HELO}, o \texttt{EHLO} en ESMTP), envía \texttt{MAIL FROM:<...>}, \texttt{RCPT TO:<...>} y el contenido tras \texttt{DATA}. Cada paso se confirma con códigos 2xx/3xx/5xx. \\
+Lectura & \textbf{POP3} (puerto 110) & Descarga el correo del buzón. Pensado para conexiones telefónicas: el buzón está en el servidor. \\
+Lectura & \textbf{IMAP} (RFC 2060) & El buzón vive en el servidor con \textbf{carpetas}: mover mensajes entre carpetas, buscar y obtener \textbf{partes} de cada mensaje. Adecuado para usuarios nómadas. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{java}[Java mínimo: JavaMail]
+\begin{lstlisting}[style=ppc]
+Session   session   = Session.getDefaultInstance(props, null); // props: mail.smtp.host
+MimeMessage message = new MimeMessage(session);   // Message
+message.setFrom(new InternetAddress(from));       // Address
+message.addRecipient(Message.RecipientType.TO, new InternetAddress(to));
+message.setSubject("Hola");  message.setText("...");
+Transport.send(message);                          // envio (SMTP)
+
+Store  store  = session.getStore("pop3"); store.connect(host, user, pass);
+Folder folder = store.getFolder("INBOX"); folder.open(Folder.READ_ONLY);
+Message[] msgs = folder.getMessages();            // recuperacion
+\end{lstlisting}
+Clases: \texttt{Session} (sesión), \texttt{Message}, \texttt{Address}, \texttt{Transport} (enviar), \texttt{Store} (recuperar), \texttt{Folder} (carpeta). Multipart: \texttt{MimeBodyPart} + \texttt{MimeMultipart} + \texttt{FileDataSource}.
+\end{java}
+
+\section{Servicios de nombres y de directorio}
+\subsection{Nombres}
+\begin{itemize}
+  \item \textbf{Identificador}: un nombre que se refiere a lo sumo a una entidad, que cada entidad tiene uno único y que siempre se refiere a la misma entidad. Las direcciones y los identificadores se representan en forma apta para máquinas (secuencia de bits); un nombre para humanos es una secuencia de caracteres.
+  \item \textbf{Espacio de nombres}: conjunto de nombres que siguen la misma convención; se representa como un \textbf{grafo dirigido} con nodos hoja y nodos directorio.
+  \item \textbf{Resolución iterativa}: el buscador local consulta \emph{iterativamente} a los servicios de nombres, siguiendo las etiquetas desde la raíz.
+  \item \textbf{Resolución recursiva}: los servicios de nombres \emph{delegan} la resolución de parte del nombre en otros servicios.
+\end{itemize}
+
+\subsection{Directorio}
+\begin{itemize}
+  \item Un \textbf{servicio de directorio} amplía el servicio de nombres: asigna \textbf{atributos} a los objetos y permite \textbf{búsqueda y filtros}. Un cliente busca una entidad por la \textbf{descripción de sus propiedades} en lugar de por su nombre.
+  \item Contiene un conjunto de registros llamados \textbf{entradas}; cada entrada es una colección de pares \textbf{(atributo, valor)}; cada atributo tiene un tipo y puede ser mono- o multivaluado. Operaciones: crear, añadir, borrar y modificar atributos; la más potente es la \textbf{búsqueda} con expresiones lógicas.
+  \item \textbf{X.500}: directorio de OSI, organiza las entradas en un espacio de nombres jerárquico y define DAP (\emph{Directory Access Protocol}) sobre la pila OSI, muy pesado.
+  \item \textbf{LDAP} (\emph{Lightweight Directory Access Protocol}): alternativa ligera sobre \textbf{TCP/IP} (RFC 2251), nacida en la Universidad de Michigan; estándar abierto (Active Directory, clientes de correo). Simplifica operaciones de X.500, es un protocolo de comunicaciones y \textbf{no define una API}. Interacción: \emph{bind} (abre sesión), operaciones de lectura/actualización/búsqueda y \emph{unbind}.
+  \item \textbf{Modelos de LDAP}: de \textbf{información} (tipos de datos: bin, ces, cis\dots), de \textbf{nombres} (DIT, DN, RDN), \textbf{funcional} (consultas, actualización, autenticación) y de \textbf{seguridad} (Kerberos, SSL).
+  \item \textbf{URL LDAP}: \mbox{\texttt{ldap[s]://host:puerto/dn}} seguido de \mbox{\texttt{?atributos?scope?filter?extensiones}}, con scope \texttt{base}, \texttt{one} o \texttt{sub} y puerto por defecto \textbf{389}. Los caracteres no admitidos van en \texttt{\%XX}.
+\end{itemize}
+
+\begin{java}[Java mínimo: JNDI]
+Proveedores: LDAP (\mbox{\texttt{com.sun.jndi.ldap.LdapCtxFactory}}), RMI, DNS, NIS, sistema de archivos. Con \texttt{Hashtable env} se fijan \texttt{Context.INITIAL\_CONTEXT\_FACTORY}, \texttt{PROVIDER\_URL}, \texttt{SECURITY\_PRINCIPAL} y \texttt{SECURITY\_CREDENTIALS}; \texttt{new InitialContext(env)} o \mbox{\texttt{InitialDirContext(env)}}; \texttt{lookup(name)}, \mbox{\texttt{getAttributes(dn)}}, \texttt{search(base, filtro, contraints)}, \texttt{bind}/\texttt{unbind}. Paquetes: \texttt{javax.naming}, \mbox{\texttt{javax.naming.directory}}, \mbox{\texttt{javax.naming.event}}, \mbox{\texttt{javax.naming.ldap}}, \mbox{\texttt{javax.naming.spi}}.
+\end{java}
+
+\section{REST}
+\begin{itemize}
+  \item \textbf{REpresentational State Transfer}: lo introduce \textbf{Roy Fielding en 2000} en su tesis doctoral. Se basa en \textbf{HTTP 1.1} y en los identificadores uniformes de recursos (\textbf{URI}).
+  \item Modelo: hay una red de recursos web (cada uno representa un estado); el usuario avanza por enlaces y operaciones (GET, PUT\dots) y obtiene un nuevo recurso, es decir, un nuevo estado.
+  \item \textbf{Características}: modelo \textbf{cliente/servidor} (responsabilidades separadas), \textbf{sin estado} (cada petición es independiente de la siguiente; el mismo servicio se trata igual siempre), \textbf{cacheable} (persistencia), \textbf{interfaz uniforme} (los mismos métodos) y \textbf{arquitectura de capas} (el cliente no distingue si habla con el servidor, una caché o un balanceador).
+  \item \textbf{Ventajas}: separación cliente/servidor, flexibilidad, fiabilidad y escalabilidad, API independiente de plataformas, bajo consumo de recursos (no gestiona estado), el cliente no necesita información de encaminamiento más allá del URI inicial, mensajes ligeros.
+  \item \textbf{Inconvenientes}: se declaran y usan gran cantidad de objetos, manejar el espacio de nombres (URIs) puede ser engorroso, la descripción sintáctica/semántica es muy informal y no tiene en cuenta el estado de la conexión.
+  \item \textbf{Java-RS (JAX-RS)}: API de Java para servicios REST; se usa con \textbf{Jersey}. Anotaciones para el método: \texttt{@Path}, \mbox{\texttt{@GET/@PUT/@POST/@DELETE/@HEAD}}, \texttt{@Produces} y \texttt{@Consumes}.
+\end{itemize}
+
+\section{MQTT}
+\subsection{Qué es}
+\begin{itemize}
+  \item \textbf{MQTT} (\emph{Message Queuing Telemetry Transport}): protocolo de mensajería \textbf{ligero} basado en \textbf{publicación/suscripción}. Lo crean en 1999 A. Stanford-Clark (IBM) y A. Nipper (Arcom) para monitorizar oleoductos por satélite. Estándar OASIS: \textbf{v3.1.1} (2014, también ISO/IEC 20922) y \textbf{v5.0} (2019).
+  \item Funciona \textbf{sobre TCP/IP}: puerto \textbf{1883} sin cifrar y \textbf{8883} con TLS; también sobre WebSockets. Cabecera fija de solo \textbf{2 bytes} y conexión \textbf{persistente}: pensado para IoT, redes poco fiables o de bajo ancho de banda y dispositivos con pocos recursos.
+\end{itemize}
+
+\subsection{Modelo publicación/suscripción}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  box/.style={draw=azulmed,fill=azulclaro,rounded corners=2pt,align=center,text width=2.4cm,inner sep=3pt,minimum height=0.7cm},
+  brk/.style={draw=azul,fill=azul!15,rounded corners=2pt,align=center,text width=2.9cm,inner sep=4pt,minimum height=0.9cm}]
+\node[box] (p1) at (0,1.25) {Sensor de temperatura};
+\node[box] (p2) at (0,-0.55) {Sensor de humedad};
+\node[brk] (b) at (5.6,0.35) {\textbf{Broker}\\Mosquitto, HiveMQ\dots};
+\node[box] (s1) at (11.2,1.85) {App móvil};
+\node[box] (s2) at (11.2,0.35) {Servidor + BBDD};
+\node[box] (s3) at (11.2,-1.15) {Panel de control};
+\draw[->,thick,azul] ([yshift=2pt]p1.east) -- node[above,font=\tiny,align=center,fill=white,inner sep=1pt]{PUBLISH\\\mbox{\texttt{casa/salon/temp}}} ([yshift=6pt]b.west);
+\draw[->,thick,azul] ([yshift=-2pt]p2.east) -- node[below,font=\tiny,align=center,fill=white,inner sep=1pt]{PUBLISH\\\mbox{\texttt{casa/cocina/hum}}} ([yshift=-10pt]b.west);
+\draw[->,thick,verde!70!black] ([yshift=8pt]b.east) -- node[above,font=\tiny,fill=white,inner sep=1pt]{SUBSCRIBE \texttt{casa/\#}} ([yshift=8pt]s1.west);
+\draw[->,thick,verde!70!black] (b.east) -- node[above,font=\tiny]{entrega} (s2.west);
+\draw[->,thick,verde!70!black] ([yshift=-8pt]b.east) -- ([yshift=-8pt]s3.west);
+\end{tikzpicture}
+\end{center}
+{\footnotesize\color{gris} Los clientes \textbf{nunca} se comunican directamente: todo pasa por el \textbf{broker}, que filtra y reenvía cada mensaje según su \emph{topic}. Este es el desacoplamiento en tres ejes: en \textbf{espacio} (publicador y suscriptor no se conocen: ni IP ni puerto), en \textbf{tiempo} (no hace falta estar conectados a la vez: sesiones persistentes) y en \textbf{sincronización} (las operaciones no bloquean al otro extremo).}
+
+\subsection{Topics}
+\begin{itemize}
+  \item Cada mensaje se publica en un \textbf{topic}: cadena UTF-8 \textbf{jerárquica} con niveles separados por \texttt{/} (p. ej.\ \mbox{\texttt{casa/salon/temperatura}}). No se crean previamente y distinguen mayúsculas.
+  \item \textbf{Comodines} (solo en las suscripciones): \texttt{+} sustituye \textbf{un nivel} (\mbox{\texttt{casa/+/temperatura}} $\rightarrow$ salón, cocina\dots) y \texttt{\#} sustituye \textbf{varios niveles}, siempre al final (\texttt{casa/\#}).
+  \item Los topics que empiezan por \texttt{\$} están reservados al broker (\texttt{\$SYS/broker/clients/connected}).
+  \item El \textbf{payload} es binario: el formato (texto, JSON\dots) lo decide la aplicación.
+\end{itemize}
+
+\subsection{Calidad de servicio (QoS)}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{Mensajes} & \cab{Qué garantiza} \\
+\midrule
+\textbf{QoS 0} & \texttt{PUBLISH} & \emph{Como mucho una vez}: sin confirmación, se puede perder. Telemetría frecuente. \\
+\textbf{QoS 1} & \texttt{PUBLISH} $\rightarrow$ \texttt{PUBACK} & \emph{Al menos una vez}: confirmado, puede llegar \textbf{duplicado}. El uso más habitual. \\
+\textbf{QoS 2} & \texttt{PUBLISH} $\rightarrow$ \texttt{PUBREC} $\rightarrow$ \texttt{PUBREL} $\rightarrow$ \texttt{PUBCOMP} & \emph{Exactamente una vez}: sin pérdidas ni duplicados; más lento. Órdenes, facturación. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}
+La QoS se aplica \textbf{en cada tramo} (publicador $\rightarrow$ broker $\rightarrow$ suscriptor): el suscriptor recibe con la \textbf{menor} de la QoS publicada y la QoS de su suscripción. La QoS no es de extremo a extremo por sí sola.
+\end{clave}
+
+\subsection{Otras características}
+\begin{itemize}
+  \item \textbf{Mensajes retenidos} (\emph{retained}): el broker guarda el \textbf{último} mensaje de cada topic y lo entrega al instante a los nuevos suscriptores (útil para el ``estado actual'').
+  \item \textbf{Last Will and Testament (LWT)}: mensaje que el broker publica \textbf{en nombre del cliente} si este se desconecta de forma abrupta (se configura antes de conectar).
+  \item \textbf{Sesión persistente} (\texttt{clean session = false}): el broker recuerda las suscripciones y guarda los mensajes QoS 1/2 pendientes.
+  \item \textbf{Keep alive}: \texttt{PINGREQ}/\texttt{PINGRESP} para detectar conexiones caídas.
+  \item \textbf{Seguridad}: usuario y contraseña en \texttt{CONNECT}, cifrado TLS y certificados de cliente.
+\end{itemize}
+
+\subsection{Paquetes de control}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Grupo} & \cab{Paquetes} \\
+\midrule
+Conexión & \texttt{CONNECT}, \texttt{CONNACK}, \texttt{DISCONNECT} \\
+Publicación & \texttt{PUBLISH}, \texttt{PUBACK}, \texttt{PUBREC}, \texttt{PUBREL}, \texttt{PUBCOMP} \\
+Suscripción & \texttt{SUBSCRIBE}, \texttt{SUBACK}, \texttt{UNSUBSCRIBE}, \texttt{UNSUBACK} \\
+Mantenimiento & \texttt{PINGREQ}, \texttt{PINGRESP} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Cada paquete lleva \textbf{cabecera fija} (tipo + flags + longitud), \textbf{cabecera variable} y \textbf{payload}. MQTT 5.0 añade el paquete \texttt{AUTH}, propiedades de usuario, códigos de motivo y expiración de mensajes.
+
+\subsection{MQTT frente a REST}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{REST (HTTP)} & \cab{MQTT} \\
+\midrule
+Modelo & Petición / respuesta. & Publicación / suscripción. \\
+Conexión & Sin estado, una por petición. & Persistente (TCP). \\
+Iniciativa & Siempre el cliente (\emph{pull}). & El broker entrega al llegar (\emph{push}). \\
+Destinatarios & Uno a uno. & Uno a muchos y muchos a uno. \\
+Sobrecarga & Cabeceras HTTP en texto. & Cabecera binaria de 2 bytes. \\
+Uso típico & APIs web, operaciones CRUD. & Telemetría, IoT, notificaciones. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Son \textbf{complementarios}: es habitual exponer por REST los datos que los dispositivos envían por MQTT.
+
+\subsection{Brokers, herramientas y Java}
+\begin{itemize}
+  \item Brokers: Eclipse Mosquitto, HiveMQ, EMQX, RabbitMQ/ActiveMQ (con plugin). Públicos de prueba: \mbox{\texttt{test.mosquitto.org}}, \mbox{\texttt{broker.hivemq.com}} (cualquiera puede leer lo publicado: usar topics poco previsibles).
+  \item Clientes de línea de órdenes: \texttt{mosquitto\_sub -h host -t "ppc/\#" -v} y \texttt{mosquitto\_pub -h host -t "ppc/saludo" -m "Hola"}. Gráficos: MQTT Explorer, MQTTX.
+  \item \textbf{Eclipse Paho} es la biblioteca cliente de referencia en Java. Clases: \texttt{MqttClient} (síncrono y bloqueante), \mbox{\texttt{MqttAsyncClient}} (asíncrono, devuelve \emph{tokens}), \mbox{\texttt{MqttConnectOptions}}, \texttt{MqttMessage} y \texttt{MqttCallback}.
+  \item Paho vive en el paquete \mbox{\texttt{org.eclipse.paho.client.mqttv3}}; para MQTT 5.0 hay uno aparte con \texttt{mqttv5}.
+\end{itemize}
+
+\begin{java}[Java mínimo: Paho]
+\begin{lstlisting}[style=ppc]
+MqttClient c = new MqttClient("tcp://test.mosquitto.org:1883",
+                   MqttClient.generateClientId(), new MemoryPersistence());
+MqttConnectOptions op = new MqttConnectOptions();
+op.setCleanSession(true);  op.setKeepAliveInterval(30);
+op.setWill("ppc/casa/estado", "offline".getBytes(), 1, true);  // LWT
+c.connect(op);
+c.publish("ppc/casa/salon/temperatura", "21.5".getBytes(), 1, false);
+c.subscribe("ppc/casa/+/temperatura", 1,
+    (topic, m) -> System.out.println(topic + " " + m));   // listener
+\end{lstlisting}
+El cliente id debe ser único en el broker; \texttt{connect}, \texttt{publish}, \texttt{subscribe} lanzan \texttt{MqttException}. Con \texttt{setCallback} se atiende \texttt{messageArrived} (se ejecuta en el hilo de Paho: no bloquearlo), \texttt{connectionLost} y \mbox{\texttt{deliveryComplete}}. URI: \texttt{tcp://} (1883), \texttt{ssl://} (8883), \texttt{ws://}, \texttt{wss://}.
+\end{java}
+
+\section{Preguntas típicas de examen (con respuesta corta)}
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item \textbf{¿Qué hacen MUA, MTA y por qué puerto?} El MUA es el cliente de correo; el MTA transfiere el correo entre servidores con SMTP por el puerto 25.
+  \item \textbf{¿Qué resuelve MIME?} Que un mensaje de 7 bits ASCII pueda llevar acentos, otros alfabetos y binario: añade cabeceras \texttt{Content-Type} y \mbox{\texttt{Content-Transfer-Encoding}}.
+  \item \textbf{¿Cómo se separan las partes de un mensaje multipart?} Con un \emph{boundary} declarado en el \texttt{Content-Type} y delimitado con \texttt{--boundary}.
+  \item \textbf{¿POP3 o IMAP?} POP3 descarga el buzón; IMAP deja el buzón en el servidor con carpetas, búsquedas y acceso a partes de cada mensaje.
+  \item \textbf{¿Diferencia entre resolución iterativa y recursiva?} En la iterativa el buscador local pregunta a cada servidor siguiendo las etiquetas; en la recursiva cada servidor delega en el siguiente.
+  \item \textbf{¿Qué añade un servicio de directorio a uno de nombres?} Atributos y búsqueda por propiedades de la entidad, no solo por nombre.
+  \item \textbf{¿Cuál es el modelo de nombres de LDAP?} DIT (árbol de información del directorio), con entradas identificadas por DN y cada componente por un RDN.
+  \item \textbf{¿Qué característica de REST permite escalar?} Sin estado: cada petición se puede atender en cualquier servidor; además es cacheable y admite capas.
+  \item \textbf{¿Qué es un topic en MQTT?} Cadena UTF-8 jerárquica separada por \texttt{/} que direcciona los mensajes; los clientes se suscriben con comodines \texttt{+} (un nivel) y \texttt{\#} (varios, al final).
+  \item \textbf{¿Se comunican directamente publicador y suscriptor?} No: siempre a través del broker, que filtra por topic. Eso da desacoplamiento en espacio, tiempo y sincronización.
+  \item \textbf{¿Qué garantiza QoS 1 y qué riesgo tiene?} Al menos una vez; puede duplicar el mensaje.
+  \item \textbf{¿Qué mensajes intercambia QoS 2?} PUBLISH, PUBREC, PUBREL y PUBCOMP; exactamente una vez.
+  \item \textbf{¿Con qué QoS llega un mensaje si se publica con QoS 2 y el suscriptor se suscribe con QoS 1?} Con QoS 1: se aplica la menor de las dos.
+  \item \textbf{¿Qué es un mensaje retenido?} El broker guarda el último del topic y lo entrega inmediatamente al nuevo suscriptor.
+  \item \textbf{¿Qué es el LWT?} Mensaje que el broker publica en nombre del cliente si este se desconecta abruptamente.
+  \item \textbf{¿Cómo se detectan conexiones caídas?} Con el keep alive: PINGREQ/PINGRESP.
+  \item \textbf{¿Qué puertos usa MQTT?} 1883 sin cifrar y 8883 con TLS (también WebSockets).
+  \item \textbf{¿Qué diferencia hay entre MQTT y REST en cuanto a iniciativa?} En REST el cliente siempre pregunta (pull); en MQTT el broker entrega cuando llega el mensaje (push).
+\end{enumerate}
+
+\clearpage
+\section{Chuleta de un vistazo}
+\begin{multicols}{2}
+\small
+\textbf{Correo}
+\begin{itemize}
+  \item MUA / MTA; SMTP 25; POP3 110; IMAP.
+  \item RFC 822: US-ASCII 7 bits; sobre, encabezado, cuerpo.
+  \item MIME: Content-Type, Content-Transfer-Encoding.
+  \item multipart/mixed; boundary.
+  \item JavaMail: Session, Message, Address, Transport, Store, Folder.
+\end{itemize}
+
+\textbf{Nombres y directorio}
+\begin{itemize}
+  \item Identificador único, permanente.
+  \item Espacio de nombres = grafo dirigido.
+  \item Iterativa vs recursiva.
+  \item Directorio: atributos + búsqueda.
+  \item X.500/DAP (OSI) vs LDAP (TCP, 389).
+  \item Modelos: información, nombres (DIT/DN/RDN), funcional, seguridad.
+  \item JNDI: InitialContext, lookup, bind; proveedores.
+\end{itemize}
+
+\textbf{REST}
+\begin{itemize}
+  \item Fielding, 2000; HTTP + URI.
+  \item Cliente/servidor, sin estado, cacheable, uniforme, capas.
+  \item JAX-RS/Jersey: @Path, @GET, @Produces, @QueryParam.
+\end{itemize}
+
+\vfill\columnbreak
+\textbf{MQTT}
+\begin{itemize}
+  \item Pub/sub con broker; 1999, IBM/Arcom.
+  \item OASIS 3.1.1 (2014) y 5.0 (2019); ISO/IEC 20922.
+  \item TCP 1883 / TLS 8883; cabecera 2 bytes.
+  \item Topics jerárquicos; \texttt{+} un nivel, \texttt{\#} varios al final.
+  \item QoS 0, 1 (PUBACK), 2 (PUBREC/PUBREL/PUBCOMP).
+  \item QoS efectiva = min(publicada, suscripción).
+  \item Retained, LWT, sesión persistente, keep alive.
+  \item Paquetes: CONNECT/CONNACK, PUBLISH, SUBSCRIBE, PINGREQ.
+  \item Paho: MqttClient, MqttConnectOptions, MqttCallback.
+\end{itemize}
+\end{multicols}
+
+\begin{trampa}
+\begin{itemize}
+  \item SMTP envía, POP3/IMAP leen.
+  \item LDAP no define API (eso es JNDI).
+  \item REST sin estado $\neq$ sin conexión (HTTP usa conexiones, pero no guarda estado de la sesión).
+  \item MQTT: los clientes nunca hablan entre sí; todo pasa por el broker.
+  \item \texttt{\#} solo al final del topic; \texttt{+} ocupa un nivel completo.
+  \item QoS 1 puede duplicar; QoS 2 no.
+\end{itemize}
+\end{trampa}
+
+\end{document}

@@ -1,0 +1,340 @@
+\documentclass[11pt,a4paper]{article}
+\input{ppc-style}
+\renewcommand{\PPChead}{Tema 2: Programación con sockets BSD}
+\hypersetup{pdftitle={PPC Tema 2: Programacion con sockets BSD},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+
+\begin{document}
+
+\banner{PPC \quad\textperiodcentered\quad BLOQUE 1: PROGRAMACIÓN CON SOCKETS}{Tema 2: Sockets BSD}{Programación con sockets BSD: UDP, TCP, concurrencia y modelos de E/S}
+
+\usar{Aquí no se programa: se estudia la \emph{API} como contrato con el kernel. Fíjate en tres ideas y el resto cae solo: (1) un socket es un punto de E/S identificado por IP, puerto y protocolo; (2) UDP es datagramas y TCP es flujo, y su secuencia de llamadas es el reflejo exacto del protocolo; (3) la concurrencia y la multiplexación son dos respuestas al mismo problema: no bloquearse con un solo descriptor. El código Java solo aparece donde es examinable.}
+
+\section{Qué es un socket}
+\begin{itemize}
+  \item \textbf{A nivel de programación:} un socket es un \textbf{punto de entrada/salida} para procesos que se comunican (normalmente a través de una red). El proceso lo usa a través de un \textbf{descriptor} (un entero) que devuelve \texttt{socket()}; detrás hay una estructura de datos del kernel con la dirección local, la remota, el estado del protocolo y los buffers.
+  \item La API de sockets es, principalmente, una \textbf{interfaz con el nivel de transporte}; también puede serlo con los niveles de red y enlace (sockets \emph{raw}, opciones IPv6\dots).
+  \item Nos \textbf{abstrae} de los detalles de bajo nivel (TCP/UDP/SCTP, IPv4/IPv6, Ethernet/WiFi/UMTS) y a la vez nos \textbf{permite controlarlos} (opciones de socket).
+  \item Un socket se identifica por \textbf{dirección de red} (designa la máquina, IP), \textbf{puerto} (designa el proceso dentro de la máquina) y \textbf{protocolo} (tipo de socket: UDP, TCP\dots).
+  \item Un \textbf{par de sockets} del mismo tipo define una conexión: \texttt{<IP local, puerto local, IP remota, puerto remoto>}. Esa cuádrupla es la que distingue conexiones.
+\end{itemize}
+
+\begin{clave}
+¿Dónde se implementa cada cosa? Los protocolos de \textbf{aplicación} viven en el espacio de usuario; los de \textbf{transporte y red} en el kernel; los de \textbf{enlace y físicos} en el kernel (driver) y el hardware. La API de sockets son \textbf{syscalls} del kernel que \texttt{libc} exporta al espacio de usuario.
+\end{clave}
+
+\begin{trampa}
+\begin{itemize}
+  \item ¿Puede existir un socket UDP con el mismo número de puerto que un socket TCP de otra conexión? \textbf{Sí.} El protocolo forma parte de la identidad del socket: los espacios de puertos de TCP y UDP son independientes.
+  \item Dos conexiones TCP entre los mismos hosts pueden compartir IP y puerto de servidor (:80) porque cambia el puerto local del cliente (59661, 59662\dots). Lo que distingue la conexión es la cuádrupla completa.
+  \item Un socket \emph{no} es la conexión: en TCP, el \textbf{socket de escucha} es uno y los \textbf{sockets conectados} son otros (uno por cliente).
+\end{itemize}
+\end{trampa}
+
+\subsection{Historia y nombres}
+\begin{itemize}
+  \item 4.2BSD (años 80) presenta la implementación de sockets; 4.3BSD Reno cambia el API; 4.4BSD es la base de FreeBSD, OpenBSD, NetBSD\dots
+  \item POSIX es un conjunto de estándares de UNIX cuyo \emph{networking} se basa en la API de sockets BSD: \textbf{sockets BSD = sockets POSIX}.
+\end{itemize}
+
+\section{Orden de bytes}
+\begin{itemize}
+  \item \textbf{Big endian}: el byte más significativo se almacena en la dirección menor (PowerPC, Sun). \textbf{Little endian}: el menos significativo en la dirección menor (Intel, DEC).
+  \item El \textbf{orden de red es big endian}: es la convención común para que ambas partes se entiendan, y obliga a convertir \emph{host order} $\rightarrow$ \emph{network order} (\texttt{htons}, \texttt{htonl}).
+\end{itemize}
+
+\section{UDP: datagramas}
+\begin{itemize}
+  \item \textbf{No confiable} (puede perder), puede \textbf{entregar fuera de orden} y \textbf{no orientado a conexión}: se intercambian \emph{datagramas}, no flujos. Un socket UDP puede enviar un datagrama a un servidor y el siguiente a otro distinto.
+  \item \textbf{No hay control de flujo}: los datagramas se pueden perder sin que la aplicación lo sepa. Está bien para tiempo real (multimedia); si no, usa TCP o implementa fiabilidad en la aplicación.
+\end{itemize}
+
+\subsection{Llamadas}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\cab{Paso} & \cab{Cliente} & \cab{Servidor} \\
+\midrule
+Preparación & \texttt{socket()} & \texttt{socket()}, \texttt{bind()} \\
+Envío & \texttt{sendto()} & \\
+Recepción & & \texttt{recvfrom()} (bloquea hasta que llega un datagrama); al volver procesa y \texttt{sendto()} \\
+Cierre & \texttt{recvfrom()} y \texttt{close()} & \\
+\bottomrule
+\end{tabularx}
+\end{center}
+El \texttt{bind()} del cliente es opcional: el kernel le asigna un puerto efímero.
+
+\subsection{¿Cuándo usar UDP?}
+\begin{itemize}
+  \item Comunicaciones \textbf{broadcast y multicast} (TCP no las soporta).
+  \item Transferencias que \textbf{no requieren fiabilidad}.
+  \item Transferencias fiables \textbf{de pocos datos}: se añade fiabilidad y control de flujo en el protocolo de aplicación.
+\end{itemize}
+
+\subsection{Servidores iterativos y dimensionado}
+\begin{itemize}
+  \item Los servidores UDP suelen ser \textbf{iterativos}: un solo bucle \texttt{recvfrom()}$\rightarrow$procesar$\rightarrow$\texttt{sendto()}.
+  \item Mientras procesa una petición pueden llegar otras: se encolan en el \textbf{buffer de recepción} del kernel (tamaño $B$ bytes). Si se llena, se \textbf{pierden datagramas}.
+  \item Con tiempo de proceso $t$ segundos y tasa $\lambda$ bytes/s: para no perder, $\lambda \cdot t \le B$. El retardo de una petición con $n$ datagramas encolados es $r = t\,(n+1)$.
+  \item $B$ depende del sistema operativo pero se puede modificar (\texttt{SO\_RCVBUF}). Si $\lambda t$ es grande, mejor un \textbf{servidor concurrente}.
+\end{itemize}
+
+\section{TCP: flujo}
+\begin{itemize}
+  \item \textbf{Confiable}, no entrega fuera de orden, \textbf{elimina duplicados}, \textbf{orientado a conexión}: se intercambian flujos de datos.
+\end{itemize}
+
+\subsection{Llamadas y su reflejo en el protocolo}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\cab{Fase} & \cab{Cliente} & \cab{Servidor} \\
+\midrule
+Preparación & \texttt{socket()}, \texttt{[bind()]} & \texttt{socket()}, \texttt{bind()}, \texttt{listen()} \\
+Establecimiento & \texttt{connect()} envía \textbf{SYN} $J$, MSS$=X$; espera & \texttt{accept()} bloquea hasta completar el saludo; responde \textbf{SYN} $K$, \textbf{ACK} $J{+}1$, MSS$=Y$ \\
+ & recibe y envía \textbf{ACK} $K{+}1$ $\rightarrow$ \texttt{connect()} retorna & \texttt{accept()} retorna con un socket conectado \\
+Datos & \texttt{send()} / \texttt{recv()} (bloquea hasta recibir) & \texttt{recv()} / \texttt{send()} \\
+Cierre & \texttt{close()} envía \textbf{FIN} $M$ & \texttt{recv()} devuelve 0, \texttt{close()} envía \textbf{FIN} $N$ \\
+ & \textbf{ACK} $M{+}1$; \textbf{ACK} $N{+}1$ & \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Los \texttt{ACK} confirman con el \textbf{siguiente número de secuencia esperado}: en la transferencia de datos, el ACK $S$ que acompaña a la respuesta confirma el fin de la petición y el ACK $S'$ del cliente confirma la respuesta. \texttt{accept()} no devuelve la conexión hasta que el \textbf{3-way handshake} termina, y este se completa mientras el cliente está dentro de \texttt{connect()}.
+
+\subsection{Cola de conexiones entrantes}
+\begin{itemize}
+  \item \textbf{Cola de conexiones incompletas}: se ha recibido un SYN pero no el ACK final.
+  \item \textbf{Cola de conexiones completadas}: ya terminó el saludo; esperan a que \texttt{accept()} las recoja.
+  \item El parámetro \texttt{backlog} de \texttt{listen()} se refiere habitualmente a la \textbf{suma} de ambas colas y se multiplica por un factor dependiente de la implementación.
+\end{itemize}
+
+\subsection{Socket de escucha y socket conectado}
+\begin{itemize}
+  \item \textbf{Socket de escucha}: atiende las conexiones entrantes; está abierto mientras el servidor está activo. Su par de sockets es \texttt{\{*:*, *:80\}}: cualquier dirección local y el puerto de servicio 80.
+  \item \textbf{Socket conectado}: uno por cliente que completa la conexión; se cierra tras servir al cliente. Su par es \texttt{\{155.54.205.221:59663, 130.206.192.16:80\}}.
+\end{itemize}
+
+\section{Servidores concurrentes}
+\begin{itemize}
+  \item Los servidores TCP suelen ser \textbf{concurrentes}: iterar no es práctico si $t$ es grande, porque el buffer de recepción y la cola de conexiones completadas se llenan y aumentan los retardos.
+  \item Opciones de concurrencia: \textbf{procesos} o \textbf{hilos}. Un proceso padre hace \texttt{fork()} y obtiene un hijo que atiende la petición; el padre sigue a la escucha.
+\end{itemize}
+
+\subsection{Procesos}
+\begin{itemize}
+  \item \texttt{fork()} devuelve \textbf{0 en el hijo}, el \textbf{PID del hijo en el padre} y $-1$ si hay error. Se copia la memoria y se \textbf{comparten los descriptores abiertos}: cerrar un descriptor decrementa su contador de referencias y no se cierra de verdad hasta que llega a 0 (por eso el hijo cierra \texttt{listenfd} y el padre \texttt{connfd}).
+  \item \textbf{Procesos zombie}: hijos terminados que siguen ocupando recursos del kernel (\texttt{PID}, estado de terminación\dots) porque el padre no los espera. Se evitan capturando \textbf{SIGCHLD} (que el hijo envía al morir) y llamando a \texttt{wait()} o \texttt{waitpid()}.
+  \item \textbf{Syscalls interrumpidas}: si una señal interrumpe una syscall bloqueada, tras ejecutar el manejador el kernel puede reiniciarla o devolver \textbf{EINTR}; el código portable debe tratar EINTR.
+  \item Inconvenientes: \texttt{fork()} es caro (copia memoria) y hace falta IPC para comunicar padre e hijo (señales, memoria compartida, sockets).
+\end{itemize}
+
+\subsection{Hilos (\emph{threads})}
+\begin{itemize}
+  \item ``Procesos ligeros'': resuelven el coste de \texttt{fork()} y la falta de memoria compartida, pero \textbf{introducen el problema de la sincronización}.
+  \item Comparten: \textbf{código}, \textbf{datos globales}, \textbf{descriptores}, manejadores de señales, directorio de trabajo, UID y GID.
+  \item Tienen propio: identificador de hilo, \textbf{registros}, \textbf{pila}, \texttt{errno}, máscara de señales y prioridad.
+  \item Usos: un hilo por petición en servidores; conexiones simultáneas en clientes (HTTP 1.1 con \emph{pipelining}). Si tocan variables globales, hace falta exclusión mutua (mutex) y variables de condición (Pthreads).
+  \item Mejora de rendimiento: \textbf{pool de hilos} creado de antemano (o pool de hijos en procesos).
+\end{itemize}
+
+\subsection{Esquema de un servidor TCP multi-hilo}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  box/.style={draw=azulmed,fill=azulclaro,rounded corners=2pt,align=center,text width=3.3cm,inner sep=4pt,minimum height=0.9cm},
+  rd/.style={draw=naranja,fill=naranjaclar,rounded corners=2pt,align=center,text width=3.3cm,inner sep=4pt,minimum height=0.9cm}]
+\node[box] (main) at (0,0) {\textbf{Hilo principal}\\[1pt]\texttt{while (true)}\\\texttt{cli = s.accept();}};
+\node[box] (s1) at (5.0,1.05) {socket conectado 1};
+\node[box] (s2) at (5.0,-1.05) {socket conectado 2};
+\node[rd] (h1) at (10.0,1.05) {\textbf{Hilo 1} (\texttt{GestorPeticion})\\leer $\rightarrow$ escribir\\\texttt{close()}};
+\node[rd] (h2) at (10.0,-1.05) {\textbf{Hilo 2} (\texttt{GestorPeticion})\\leer $\rightarrow$ escribir\\\texttt{close()}};
+\draw[->,thick,azul] ([yshift=3pt]main.east) -- node[above,font=\tiny]{accept()} ([yshift=3pt]s1.west);
+\draw[->,thick,azul] ([yshift=-3pt]main.east) -- node[below,font=\tiny]{accept()} ([yshift=-3pt]s2.west);
+\draw[->,thick,verde!70!black] (s1) -- node[above,font=\tiny]{start()} (h1);
+\draw[->,thick,verde!70!black] (s2) -- node[above,font=\tiny]{start()} (h2);
+\end{tikzpicture}
+\end{center}
+{\footnotesize\color{gris} El hilo principal solo acepta y delega: por cada conexión crea un objeto que hereda de \texttt{Thread} (con el \texttt{Socket} como dato) y hace \texttt{start()}. El nuevo hilo ejecuta \texttt{run()} con su propio socket conectado. Nada de esto es exclusivo de Java: en POSIX sería \texttt{pthread\_create} con el \texttt{connfd}.}
+
+\begin{java}[Java mínimo: servidor TCP multihilo]
+\begin{lstlisting}[style=ppc]
+// Hilo principal
+ServerSocket s = new ServerSocket(9999);
+while (true) {
+    Socket cliente = s.accept();
+    new GestorPeticion(cliente).start();   // un hilo por conexion
+}
+
+// Hilo que atiende UNA conexion
+class GestorPeticion extends Thread {
+    Socket s;
+    GestorPeticion(Socket s) { this.s = s; }
+    public void run() {
+        DataInputStream in  = new DataInputStream(s.getInputStream());
+        PrintStream     out = new PrintStream(s.getOutputStream());
+        out.println(in.readLine());        // eco
+        s.close();
+    }
+}
+\end{lstlisting}
+\end{java}
+
+\begin{nota}[Comparativa rápida]
+¿Procesos o hilos? Depende de la aplicación y de cómo implemente el kernel procesos e hilos; en general los \textbf{hilos son más eficientes}. Palabras clave para el test: los hijos comparten \emph{descriptores} (y su cierre es por contador de referencias); los hilos comparten \emph{datos globales} pero cada uno tiene su \emph{pila} y su \emph{errno}.
+\end{nota}
+
+\section{Resolución de nombres (DNS)}
+\begin{itemize}
+  \item En la práctica se usan nombres de dominio: la aplicación llama a la \textbf{librería resolver} (implementa la parte cliente del protocolo DNS), que consulta al DNS local y a la jerarquía.
+  \item Registros de recursos: \textbf{A} (nombre $\rightarrow$ IPv4), \textbf{AAAA} (nombre $\rightarrow$ IPv6), \textbf{CNAME} (nombre canónico y alias), \textbf{PTR} (IP $\rightarrow$ nombre). Configuración: \mbox{\texttt{/etc/resolv.conf}}.
+  \item API independiente del protocolo: \texttt{getaddrinfo()} hace la resolución directa (nombre $\rightarrow$ dirección) y \texttt{getnameinfo()} la inversa (dirección $\rightarrow$ nombre). Ambas resuelven también servicio y puerto con \texttt{/etc/services} (``http'' $\rightarrow$ 80).
+  \item \textbf{Clientes insistentes}: prueban las direcciones que devuelve \texttt{getaddrinfo()} hasta que una funciona. Motivo: \textbf{multi-homing} (una máquina con varios proveedores; un camino puede romperse) y \textbf{clusters} (una máquina cae y el resto sigue).
+\end{itemize}
+
+\begin{java}[Java mínimo]
+\mbox{\texttt{InetAddress.getByName("www.um.es")}} (primera dirección), \mbox{\texttt{getAllByName(...)}} (todas), \mbox{\texttt{getByName("155.54.1.1").getCanonicalHostName()}} (inversa).
+\end{java}
+
+\section{Modelos de E/S}
+Las funciones habituales (\texttt{read}, \texttt{recv}, \texttt{recvfrom}) son \textbf{síncronas y bloqueantes}: el proceso se bloquea hasta que la operación se completa. Hay cinco modelos:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\cab{Modelo} & \cab{Cómo funciona} & \cab{Interfaz} \\
+\midrule
+Bloqueante & \texttt{read()} se queda bloqueada hasta que hay datos; el kernel copia y retorna. & \texttt{read}, \texttt{recv} \\
+No bloqueante & \texttt{read()} \textbf{retorna inmediatamente} con \textbf{EWOULDBLOCK} si no hay datos: hay que \textbf{reintentar en bucle} (espera activa). Flag \texttt{O\_NONBLOCK}. & \texttt{fcntl} \\
+Multiplexada & Se espera a que \textbf{alguno} de un conjunto de descriptores esté listo (\texttt{select()}, \texttt{poll()}) y luego se lee. & \texttt{select}, \texttt{poll} \\
+Dirigida por señales & Se habilita \texttt{O\_ASYNC} y se registra un manejador de \textbf{SIGIO}; el kernel avisa cuando hay datos y el manejador llama a \texttt{read()}. & \texttt{fcntl}, \mbox{\texttt{ioctl(FIOASYNC)}}, \texttt{signal(SIGIO)} \\
+Asíncrona & \texttt{aio\_read()} retorna de inmediato; el kernel \textbf{copia los datos a nuestro buffer} y avisa (señal o hilo). & \texttt{aio\_read} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Clasificación: bloqueante, no bloqueante, multiplexada y dirigida por señales son \textbf{síncronas} (el proceso participa en la transferencia con una \texttt{read}); solo la \textbf{asíncrona} es asíncrona.
+
+\begin{trampa}
+\begin{itemize}
+  \item \textbf{¿Qué E/S lee más de una vez?} La \textbf{no bloqueante}: cada intento es una \texttt{read()} que puede fallar con EWOULDBLOCK hasta que hay datos. La multiplexada «pregunta antes» con \texttt{select()}; la dirigida por señales espera el SIGIO; la asíncrona no repite nada porque el kernel entrega los datos ya copiados.
+  \item La \textbf{dirigida por señales} no es útil para TCP: se genera SIGIO por conexión completada, desconexión, datos recibidos, ACK\dots y no distingue entre sockets (un solo SIGIO). \textbf{La asíncrona resuelve el problema}, pero se incluyó tarde en POSIX (menor soporte).
+  \item La \textbf{multiplexación} es la solución sencilla y habitual: dado un conjunto de descriptores, comprobar primero en cuál hay datos. Escenarios: ficheros + sockets (entrada interactiva y red), clientes con varios sockets, socket de escucha + sockets conectados, TCP y UDP en el mismo servidor, varios servicios/protocolos.
+\end{itemize}
+\end{trampa}
+
+\section{Configuración de sockets}
+\begin{itemize}
+  \item Modo de E/S: \texttt{fcntl()} e \texttt{ioctl()}. Opciones del socket: \texttt{getsockopt()} y \texttt{setsockopt()}. Con \texttt{ioctl()} también se consultan estructuras de red (interfaces, caché ARP, tabla de rutas).
+  \item Tipos de opciones: \textbf{genéricas} (\texttt{SOL\_SOCKET}), específicas de \textbf{red} (IPv4, IPv6, ICMPv6) y específicas de \textbf{transporte} (TCP, SCTP).
+\end{itemize}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Opción (SOL\_SOCKET)} & \cab{Efecto} \\
+\midrule
+\texttt{SO\_BROADCAST} & Habilita el envío de mensajes \emph{broadcast}. \\
+\texttt{SO\_DONTROUTE} & Salta la lógica de encaminamiento: elige la interfaz por la dirección destino (destinos directamente conectados). \\
+\texttt{SO\_RCVBUF}, \texttt{SO\_SNDBUF} & Tamaño de los buffers de recepción y envío en el kernel. \\
+\texttt{SO\_RCVLOWAT}, \texttt{SO\_SNDLOWAT} & \emph{Low-water mark}: mínimo de datos para que \texttt{select()} dé el descriptor por legible/escribible. \\
+\texttt{SO\_RCVTIMEO}, \texttt{SO\_SNDTIMEO} & \emph{Timeout} en operaciones bloqueantes (\texttt{recv}/\texttt{send} y variantes). \\
+\texttt{SO\_TYPE} & Devuelve el tipo: \texttt{SOCK\_STREAM}, \texttt{SOCK\_DGRAM}. \\
+\texttt{SO\_REUSEADDR} & Permite hacer \texttt{bind()} al puerto bien conocido aunque haya comunicaciones en curso; todos los servidores TCP deberían activarla (tras reiniciar quedaría una conexión activa de la ejecución anterior) y también las aplicaciones UDP multicast simultáneas en el mismo host. Permite ligar varios sockets al mismo puerto si las IP locales son distintas. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Opciones IPv4 (\texttt{IPPROTO\_IP}): \texttt{IP\_HDRINCL} (en sockets \emph{raw} debemos poner la cabecera IPv4), \texttt{IP\_OPTIONS}, \texttt{IP\_RECVDSTADDR} y \texttt{IP\_RECVIF} (obtener dirección destino e interfaz de un datagrama con \texttt{recvmsg()}), \texttt{IP\_TTL}. Opciones IPv6 (\texttt{IPPROTO\_IPV6}): \texttt{IPV6\_DONTFRAG}, \texttt{IPV6\_RECV*} (opciones, \emph{pktinfo}, \emph{hoplimit}, \emph{tclass}), \texttt{IPV6\_UNICAST\_HOPS}.
+
+\section{Cabeceras de extensión IPv6 (breve)}
+\begin{itemize}
+  \item La cabecera IPv6 es fija de 40 bytes, pero puede llevar \textbf{cabeceras de extensión}: hop-by-hop (se procesa en cada salto), destination options, routing, fragmentation, AH y ESP (IPsec, generadas según SPD/SAD).
+  \item Hop-by-hop y destination options tienen el mismo formato: \texttt{next header}, \texttt{header length} (en unidades de 8 bytes, sin los 8 primeros) y \textbf{opciones en formato TLV} (\texttt{type}, \texttt{length}, \texttt{value}); el tamaño total es múltiplo de 8 bytes.
+  \item Los dos bits altos de \texttt{type} dicen qué hacer si no se entiende la opción: \texttt{00} ignorar y seguir; \texttt{01} descartar; \texttt{10} descartar e ICMP \emph{parameter problem}; \texttt{11} igual que 10 salvo si el destino es multicast. El tercer bit indica si el valor puede cambiar en tránsito. Existen \textbf{pad1} (1 byte) y \textbf{padN} para alinear.
+  \item Se envían y reciben como \textbf{ancillary data} (\texttt{cmsg}) en \texttt{sendmsg()} y \texttt{recvmsg()}, habilitando antes \texttt{IPV6\_RECVHOPOPTS} y \texttt{IPV6\_RECVDSTOPTS} con \texttt{setsockopt()}.
+\end{itemize}
+
+\section{Preguntas típicas de examen (con respuesta corta)}
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item \textbf{¿Qué es un socket a nivel de programación?} Un punto de entrada/salida para procesos que se comunican por red: el proceso lo maneja como un descriptor y el kernel guarda su estado; se identifica por IP, puerto y protocolo.
+  \item \textbf{¿Qué identifica a una conexión TCP?} El par de sockets: IP y puerto locales e IP y puerto remotos.
+  \item \textbf{¿Por qué el orden de red es big endian?} Es la convención común para que hosts con distinta representación interna se entiendan; requiere convertir con \texttt{htons}/\texttt{htonl}.
+  \item \textbf{¿Qué devuelve \texttt{fork()} al padre y al hijo?} Al padre el PID del hijo; al hijo 0; $-1$ si hay error.
+  \item \textbf{¿Qué comparten y qué no los hilos de un proceso?} Comparten código, datos globales, descriptores, manejadores de señales, directorio de trabajo, UID/GID. Tienen propia pila, registros, identificador, \texttt{errno}, máscara de señales y prioridad.
+  \item \textbf{¿Por qué aparece un proceso zombie y cómo se evita?} El padre no lo espera; se evita capturando SIGCHLD y llamando a \texttt{wait()}/\texttt{waitpid()}.
+  \item \textbf{¿Qué significa EINTR?} Que una señal interrumpió una syscall bloqueada; el código debe reintentar.
+  \item \textbf{¿Qué hace \texttt{accept()} y cuándo retorna?} Espera en el socket de escucha y devuelve un socket conectado cuando se completa el 3-way handshake.
+  \item \textbf{¿Qué son las colas de conexiones incompletas y completadas?} Incompletas: SYN recibido sin ACK final; completadas: handshake terminado esperando a \texttt{accept()}.
+  \item \textbf{¿Para qué sirve SO\_REUSEADDR?} Para poder hacer \texttt{bind()} al puerto aunque haya conexiones de la ejecución anterior (todos los servidores TCP deberían usarla).
+  \item \textbf{¿Qué modelo de E/S lee más de una vez y por qué?} El no bloqueante: cada intento retorna EWOULDBLOCK hasta que hay datos.
+  \item \textbf{¿En qué se diferencia la E/S asíncrona de la dirigida por señales?} En la asíncrona el kernel copia los datos a nuestro buffer y luego avisa; en la dirigida por señales el aviso solo anticipa que hay datos y hay que leer.
+  \item \textbf{¿Por qué no se usa SIGIO con TCP?} Porque hay muchos eventos que lo generan y no distingue entre sockets.
+  \item \textbf{¿Qué hace un cliente ``insistente''?} Prueba las direcciones de \texttt{getaddrinfo()} hasta que una funciona (multi-homing, clusters).
+  \item \textbf{¿Qué da \texttt{getaddrinfo()} y qué \texttt{getnameinfo()}?} Resolución directa (nombre$\rightarrow$IP) e inversa (IP$\rightarrow$nombre); ambas resuelven servicio y puerto.
+\end{enumerate}
+
+\clearpage
+\section{Chuleta de un vistazo}
+\begin{multicols}{2}
+\small
+\textbf{Socket}
+\begin{itemize}
+  \item Punto de E/S; descriptor + estado en kernel.
+  \item Id: IP + puerto + protocolo.
+  \item Conexión: cuádrupla (4-tupla).
+  \item TCP y UDP tienen espacios de puertos distintos.
+  \item API = syscalls; \texttt{libc} las exporta.
+\end{itemize}
+
+\textbf{UDP}
+\begin{itemize}
+  \item No confiable, sin orden, sin conexión, sin control de flujo.
+  \item \texttt{socket}, \texttt{[bind]}, \texttt{sendto}, \texttt{recvfrom}, \texttt{close}.
+  \item Iterativo; $\lambda t \le B$; $r = t(n+1)$.
+  \item Broadcast/multicast; datos pequeños con fiabilidad propia.
+\end{itemize}
+
+\textbf{TCP}
+\begin{itemize}
+  \item Confiable, ordenado, sin duplicados, con conexión.
+  \item \texttt{socket, bind, listen, accept}; \texttt{connect}.
+  \item SYN $J$/ACK $K{+}1$/\textbf{ACK} $K{+}1$; FIN/ACK.
+  \item Escucha \texttt{*:*} vs conectado (4-tupla).
+  \item Backlog = incompletas + completadas.
+  \item Concurrente: proceso (\texttt{fork}) o hilo (pila propia).
+  \item Cierre de descriptor = contador de referencias.
+\end{itemize}
+
+\vfill\columnbreak
+\textbf{E/S}
+\begin{itemize}
+  \item Bloqueante: duerme.
+  \item No bloqueante: \texttt{O\_NONBLOCK}, EWOULDBLOCK, reintenta.
+  \item Multiplexada: \texttt{select}/\texttt{poll}.
+  \item Señales: \texttt{O\_ASYNC}, \texttt{SIGIO}.
+  \item Asíncrona: \texttt{aio\_read}, avisa al terminar de copiar.
+  \item Síncronas = 4 primeras; asíncrona = la última.
+\end{itemize}
+
+\textbf{Opciones}
+\begin{itemize}
+  \item \texttt{fcntl}/\texttt{ioctl}; \texttt{getsockopt}/\texttt{setsockopt}.
+  \item \texttt{SO\_REUSEADDR}, \texttt{SO\_RCVBUF}, \texttt{SO\_RCVTIMEO}.
+  \item \texttt{SO\_RCVLOWAT}: mínimo para \texttt{select}.
+\end{itemize}
+
+\textbf{DNS}
+\begin{itemize}
+  \item resolver; A, AAAA, CNAME, PTR.
+  \item \texttt{getaddrinfo}, \texttt{getnameinfo}.
+  \item \texttt{/etc/services} (servicio$\leftrightarrow$puerto).
+\end{itemize}
+\end{multicols}
+
+\begin{trampa}
+\begin{itemize}
+  \item UDP puede llevar el mismo puerto que TCP: sí, protocolos distintos.
+  \item \texttt{fork()} y descriptores: se comparten, no se duplican; cierre por contador de referencias.
+  \item Hilos: comparten globales; cada uno tiene su pila y su \texttt{errno}.
+  \item Solo la E/S asíncrona es asíncrona.
+\end{itemize}
+\end{trampa}
+
+\end{document}

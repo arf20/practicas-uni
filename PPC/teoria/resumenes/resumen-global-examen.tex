@@ -1,0 +1,288 @@
+\documentclass[11pt,a4paper]{article}
+\input{ppc-style}
+\renewcommand{\PPChead}{Repaso global de examen (según PPC-examen.txt)}
+\hypersetup{pdftitle={PPC Repaso global de examen},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+
+\begin{document}
+
+\banner{PPC \quad\textperiodcentered\quad REPASO GLOBAL}{Repaso global de examen}{Los doce conceptos de \texttt{PPC-examen.txt} y las cuatro preguntas escritas}
+
+\usar{\texttt{PPC-examen.txt} no es un temario: es la lista de cosas que el profesor señaló en clase como ``esto cae''. Casi todos los puntos son \textbf{afirmaciones} que hay que saber justificar (y distinguir de su versión falsa); los cuatro últimos son las \textbf{preguntas de desarrollo}. Aquí van en el mismo orden: primero cada frase con su porqué, después las cuatro respuestas escritas y al final una tabla de verdadero/falso y la chuleta.}
+
+\section{Los doce puntos, uno a uno}
+
+\subsection*{1. Proxy caché}
+\begin{itemize}
+  \item Es un \textbf{nodo intermedio} entre cliente y servidor que \textbf{almacena copias} de los recursos del servidor y define un \textbf{mecanismo de actualización} de esas copias. Mejora la latencia, pero puede devolver recursos \textbf{desactualizados}.
+  \item Actúa \textbf{simultáneamente como servidor} (de cara al cliente) y como \textbf{cliente} (de cara al servidor original). Es el mismo patrón que un proxy de aplicación.
+  \item \textbf{Transparente}: el cliente no sabe que existe y no hay que configurarlo. \textbf{No transparente}: el cliente es consciente y requiere configuración.
+  \item Trampa: el proxy caché \textbf{no} es comunicación persistente ni middleware de mensajería; es un intermediario de aplicación (ejemplo típico: proxy web HTTP).
+\end{itemize}
+
+\subsection*{2. RMI y RPC comparten el paso de parámetros con copia de memoria}
+\begin{itemize}
+  \item Verdadera, y por una razón de fondo: el procedimiento o método se ejecuta en \textbf{otra memoria}, así que una \textbf{referencia} (una dirección local) no significa nada en el otro host. Lo que viaja es una \textbf{copia} del valor.
+  \item El mecanismo es \textbf{copia/devolución} (\emph{copy-in/copy-out}): se copia el valor al llamar, el stub de servidor trabaja con una referencia local y, al terminar, el valor se copia de vuelta y se devuelve al llamante.
+  \item Antes de copiar hay que resolver la \textbf{representación}: distintos \emph{endianness}, tamaños de tipos y formatos. Se convierte a una \textbf{representación externa común} (XDR): \emph{marshalling} al salir, \emph{unmarshalling} al entrar.
+  \item Optimización: si el parámetro es solo de entrada se copia una vez; si es solo de salida, solo a la vuelta.
+  \item Trampa: decir que RPC/RMI ``pasan punteros'' o ``pasan la dirección de memoria'' es justo lo que la pregunta quiere descartar.
+\end{itemize}
+
+\subsection*{3. XML mal formado e inválido}
+\begin{itemize}
+  \item \textbf{Bien formado}: cumple la sintaxis de XML (etiquetas correctamente abiertas y cerradas, un solo elemento raíz, mayúsculas y minúsculas coherentes, atributos entrecomillados, \texttt{\&} escapado\dots). Lo comprueba un parser simple.
+  \item \textbf{Válido}: además \textbf{declara un DTD (o esquema XSD) en su prólogo y lo cumple}. Lo comprueba un parser validador.
+  \item \textbf{Mal formado} $\Rightarrow$ no se puede ni hablar de validez: el documento ni siquiera es XML.
+  \item \textbf{No válido} = bien formado que declara un DTD y no lo cumple. Un documento bien formado \textbf{sin} DTD no es ni válido ni no válido.
+  \item Ejemplos de \emph{no válido}: elemento no declarado, orden o cardinalidad que el DTD no admite, atributo obligatorio ausente.
+\end{itemize}
+
+\subsection*{4. Espacios de nombres en XML}
+\begin{itemize}
+  \item Los vocabularios de marcas \textbf{se reutilizan} y un documento puede mezclar varios: hay riesgo de \textbf{colisión} de nombres de elementos y atributos.
+  \item Un espacio de nombres es una \textbf{colección de nombres identificada por una URI}. Dos URIs identifican el mismo espacio si son \textbf{iguales carácter a carácter} (la URI no se consulta, es un identificador).
+  \item Los nombres se \textbf{cualifican}: \texttt{prefijo:parte\_local}. El prefijo se liga a la URI con \texttt{xmlns:prefijo}; el ámbito de la declaración es el elemento y su contenido, y un elemento puede declarar varios prefijos.
+  \item \textbf{Por defecto}: \texttt{xmlns="URI"} sin prefijo; los nombres sin prefijo pertenecen a ese espacio.
+\end{itemize}
+
+\subsection*{5. XML y JSON: ambos son secuenciales y jerárquicos}
+\begin{itemize}
+  \item Verdadera: los dos son formatos de \textbf{texto} que se leen \textbf{secuencialmente} de principio a fin y que imponen una \textbf{jerarquía} (árbol) de elementos (XML) o de objetos/arrays (JSON). Ninguno es una lista plana.
+  \item Similitudes que se citan: legibles por humanos, sintaxis simple, jerárquicos, independientes del lenguaje y usables con Ajax.
+  \item Diferencias que se citan: JSON es más compacto, tiene \textbf{arrays} y puede parsearse con \texttt{eval()}; XML tiene nombres más extensos, \textbf{se puede validar con reglas} (DTD/XSD), tiene espacios de nombres y es extensible. JSON no tiene espacios de nombres ni es extensible.
+\end{itemize}
+
+\subsection*{6. PKCS\#12}
+\begin{itemize}
+  \item Es un \textbf{fichero que almacena claves privadas y certificados}, todo \textbf{protegido con una clave simétrica} (derivada de una contraseña). Extensiones habituales \texttt{.p12} y \texttt{.pfx}.
+  \item Uso típico: contenedor de identidad en TLS (keystore PKCS12 de JSSE) y en \texttt{openssl pkcs12}.
+  \item No confundir con PKCS\#7 (mensajes firmados/cifrados, CMS), PKCS\#8 (sintaxis de la clave privada), PKCS\#10 (petición de certificado) ni PKCS\#11 (interfaz a token criptográfico, CRYPTOKI).
+\end{itemize}
+
+\subsection*{7. Firma digital: autenticidad e integridad}
+\begin{itemize}
+  \item Se firma el \textbf{resumen} (hash) del documento cifrándolo con la \textbf{clave privada} del firmante. Se verifica descifrando la firma con la \textbf{clave pública} del firmante y comparando con el hash recalculado.
+  \item da \textbf{autenticidad} (solo quien posee la clave privada pudo firmar) e \textbf{integridad} (si el documento cambia, el hash no coincide). No da confidencialidad: el documento sigue siendo legible.
+  \item Quien da integridad sin autenticidad es el \textbf{resumen digital} (hash) solo; quien da confidencialidad es el \textbf{cifrado}.
+\end{itemize}
+
+\subsection*{8. La arquitectura criptográfica de Java se basa en JCA/JCE}
+\begin{itemize}
+  \item \textbf{JCA} (\texttt{java.security}): resúmenes, firmas, generación de claves, certificados y \emph{keystore}. \textbf{JCE} (\texttt{javax.crypto}): cifrado, MAC, acuerdo de claves y claves simétricas.
+  \item Organización: \textbf{clases abstractas} (motores) más \textbf{proveedores} que las implementan (SunJCA, SunJCE y externos como \textbf{Bouncy Castle}, alias \texttt{"BC"}).
+  \item Clases JCA que hay que reconocer: \texttt{MessageDigest}, \texttt{Signature}, \mbox{\texttt{KeyPairGenerator}}, \texttt{KeyStore}, \mbox{\texttt{CertificateFactory}} y \texttt{SecureRandom}.
+  \item Clases JCE: \texttt{Cipher}, \texttt{Mac}, \texttt{KeyAgreement}, \texttt{KeyGenerator} y \mbox{\texttt{SecretKeyFactory}}.
+  \item Sobre esa base se apoyan JSSE (sockets SSL/TLS), JAAS (autenticación y autorización) y Java GSS.
+\end{itemize}
+
+\subsection*{9. El verificador de clases no comprueba que los arrays se desborden}
+\begin{itemize}
+  \item Verdadera. El \emph{class file verifier} comprueba que el \textbf{formato} del fichero de clase es correcto, que el \textbf{bytecode no viola las reglas de tipos}, que los operandos de cada instrucción son del tipo correcto y que las \textbf{pilas internas} de la JVM no se desbordan ni por arriba ni por abajo.
+  \item El \textbf{desbordamiento de un array} no es un problema de la pila de la JVM: se comprueba \textbf{en tiempo de ejecución}, comparando el índice con la longitud (\mbox{\texttt{ArrayIndexOutOfBoundsException}}).
+  \item Los otros dos niveles de seguridad de la JVM: \textbf{cargador de clases} (de dónde y cuándo se carga el código, integridad de los componentes del sistema) y \textbf{gestor de seguridad} (acceso a recursos en ejecución: ficheros, red, hilos, procesos externos).
+\end{itemize}
+
+\subsection*{10. En seguridad de red: cuidado con usuarios y aplicaciones malas}
+\begin{itemize}
+  \item El modelo de amenaza tiene \textbf{dos extremos}. En el cliente, \textbf{aplicaciones hostiles}: la estación de trabajo tiene recursos y procesos valiosos, el control de acceso por IP no basta y el atacante puede controlar el código que se ejecuta.
+  \item En el servidor, \textbf{usuarios hostiles}: hay recursos valiosos, los desarrolladores cometen errores y el atacante puede controlar la entrada/salida del programa (la entrada nunca se valida lo suficiente).
+  \item Consecuencia de examen: no se puede confiar en el otro extremo; hay que decidir el \textbf{nivel} (autenticación/autorización, seguridad de nodo con firewalls y DMZ, seguridad de mensaje con resúmenes, firma y cifrado) y \textbf{dónde} se aplica.
+\end{itemize}
+
+\subsection*{11. Policy: mayor granularidad y permisos asociados a dominios}
+\begin{itemize}
+  \item Con Java 2 desaparece la separación binaria ``trusted/untrusted'' de JDK 1.0/1.1: cada clase se carga en un \textbf{dominio de seguridad} y una \textbf{Policy} le asigna un \textbf{conjunto de permisos}.
+  \item Esa es la \textbf{mayor granularidad}: se pueden dar permisos distintos a clases distintas, agrupadas por dominio (varias clases pueden compartir dominio y un dominio tiene su lista de permisos).
+  \item En tiempo de ejecución, al solicitar un permiso se hace un \textbf{stackwalk} y se toma la \textbf{intersección}: el permiso se concede solo si lo tienen \textbf{todas} las clases de la pila de llamadas.
+  \item Clase de confianza = cargada desde el \texttt{CLASSPATH} o \textbf{firmada} por un origen listado como confiable.
+\end{itemize}
+
+\subsection*{12. ¿Qué E/S lee más de una vez? La no bloqueante}
+\begin{itemize}
+  \item Con \texttt{O\_NONBLOCK}, cada \texttt{read()} \textbf{retorna de inmediato}: si no hay datos devuelve \texttt{EWOULDBLOCK} y hay que \textbf{volver a intentarlo} (espera activa). Por eso es la que ``lee más de una vez''.
+  \item La \textbf{multiplexada} espera con \texttt{select()}/\texttt{poll()} a que algún descriptor esté listo y luego lee una vez. La \textbf{dirigida por señales} espera el \texttt{SIGIO} y el manejador lee. La \textbf{asíncrona} (\texttt{aio\_read}) ni siquiera lee: el kernel copia al buffer y avisa.
+  \item Clasificación: bloqueante, no bloqueante, multiplexada y dirigida por señales son \textbf{síncronas}; solo la asíncrona es asíncrona.
+\end{itemize}
+
+\section{Las cuatro preguntas escritas}
+
+\subsection{Qué es un socket a nivel de programación}
+\begin{clave}
+Un \textbf{socket} es un punto de entrada/salida (E/S) para procesos que se comunican, normalmente a través de una red. A nivel de programación es un \textbf{descriptor} (un entero) que el proceso usa para leer y escribir, y que el kernel asocia a una estructura con el estado de la comunicación.
+\end{clave}
+\begin{itemize}
+  \item \textbf{API}: son \textbf{syscalls} del kernel que \texttt{libc} exporta al espacio de usuario. Es, principalmente, una interfaz con el \textbf{nivel de transporte} (y también puede serlo con red y enlace). Sirve para hablar protocolos de aplicación (HTTP, SMTP\dots) y abstrae TCP/UDP, IPv4/IPv6 y Ethernet/WiFi.
+  \item \textbf{Identidad}: dirección de red (la máquina), puerto (el proceso) y protocolo (tipo de socket). El \textbf{par de sockets} de un mismo tipo define una conexión: \texttt{<IP local, puerto local, IP remota, puerto remoto>}.
+  \item \textbf{Operaciones}: \texttt{socket()} crea y \texttt{bind()} asocia dirección y puerto. En TCP, \texttt{listen()}, \texttt{connect()} y \texttt{accept()}; en UDP, \texttt{sendto()} y \texttt{recvfrom()}. La transferencia es \texttt{send()}/\texttt{recv()} en TCP y \texttt{close()} libera (con contador de referencias si hay duplicados).
+  \item \textbf{Dónde está}: los protocolos de aplicación en espacio de usuario; transporte y red en el kernel; enlace y físico en kernel (driver) y hardware.
+\end{itemize}
+
+\subsection{RPC y RMI}
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,
+  box/.style={draw=azulmed,fill=azulclaro,rounded corners=2pt,align=center,text width=3.5cm,inner sep=4pt,minimum height=0.85cm},
+  et/.style={font=\scriptsize,inner sep=2pt}]
+\node[box] (cli) {Proceso cliente};
+\node[box,below=1.05cm of cli] (stubc) {\textbf{Stub cliente}\\(proxy)};
+\node[box,right=4.2cm of cli] (srv) {Procedimiento u objeto remoto};
+\node[box,below=1.05cm of srv] (stubs) {\textbf{Stub servidor}\\(skeleton)};
+\draw[->,thick,azul] ([xshift=-6pt]cli) -- node[et,right]{1 llama} ([xshift=-6pt]stubc);
+\draw[->,thick,azul] ([yshift=3pt]stubc.east) -- node[et,above]{2 petición: \emph{marshalling}} ([yshift=3pt]stubs.west);
+\draw[->,thick,verde!70!black,dashed] ([yshift=-3pt]stubs.west) -- node[et,below]{4 respuesta: \emph{unmarshalling}} ([yshift=-3pt]stubc.east);
+\draw[->,thick,azul] (stubs) -- node[et,right]{3 invoca} (srv);
+\draw[->,thick,azul] ([xshift=6pt]stubc) -- node[et,left]{5 retorno} ([xshift=6pt]cli);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+  \item \textbf{RPC} (\emph{Remote Procedure Call}): invocar \emph{procedimientos} en otro host (modelo imperativo: ONC RPC, DCE RPC). \textbf{RMI} (\emph{Remote Method Invocation}): invocar \emph{métodos} de objetos remotos (Java RMI, ICE, CORBA).
+  \item Pasos: el llamante hace una llamada local al \textbf{stub de cliente} (en RMI, \emph{proxy}); el stub hace \emph{marshalling} de los parámetros y envía el mensaje por sockets; el \textbf{stub de servidor} (\emph{skeleton}) hace \emph{unmarshalling} e invoca el procedimiento u objeto local; el resultado hace el camino inverso.
+  \item \textbf{Stubs}: los generan automáticamente herramientas como \texttt{rpcgen} a partir de la descripción del programador; localizan el destino con un servicio centralizado (\texttt{portmapper}) y ocultan TCP/UDP.
+  \item \textbf{Paso de parámetros}: representación externa común (XDR) para resolver \emph{endianness}, tamaños y formatos; las referencias se pasan por \textbf{copia/devolución}.
+  \item Lo que se busca en la respuesta: que la API \textbf{abstrae} la comunicación (el programador ve una llamada normal) y que la implementación real son \textbf{sockets}.
+\end{itemize}
+
+\subsection{Esquema de un TCP multi-hilo}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  box/.style={draw=azulmed,fill=azulclaro,rounded corners=2pt,align=center,text width=3.3cm,inner sep=4pt,minimum height=0.9cm},
+  rd/.style={draw=naranja,fill=naranjaclar,rounded corners=2pt,align=center,text width=3.3cm,inner sep=4pt,minimum height=0.9cm}]
+\node[box] (main) at (0,0) {\textbf{Hilo principal}\\[1pt]\texttt{while (true)}\\\texttt{cli = s.accept();}};
+\node[box] (s1) at (5.0,1.05) {socket conectado 1};
+\node[box] (s2) at (5.0,-1.05) {socket conectado 2};
+\node[rd] (h1) at (10.0,1.05) {\textbf{Hilo 1} (\texttt{GestorPeticion})\\leer $\rightarrow$ escribir\\\texttt{close()}};
+\node[rd] (h2) at (10.0,-1.05) {\textbf{Hilo 2} (\texttt{GestorPeticion})\\leer $\rightarrow$ escribir\\\texttt{close()}};
+\draw[->,thick,azul] ([yshift=3pt]main.east) -- node[above,font=\tiny]{accept()} ([yshift=3pt]s1.west);
+\draw[->,thick,azul] ([yshift=-3pt]main.east) -- node[below,font=\tiny]{accept()} ([yshift=-3pt]s2.west);
+\draw[->,thick,verde!70!black] (s1) -- node[above,font=\tiny]{start()} (h1);
+\draw[->,thick,verde!70!black] (s2) -- node[above,font=\tiny]{start()} (h2);
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item El \textbf{hilo principal} crea el \textbf{socket de escucha} (\mbox{\texttt{ServerSocket(9999)}}) y entra en un bucle: \texttt{accept()} se bloquea hasta que un cliente completa el 3-way handshake y entonces devuelve un \textbf{socket conectado} (nuevo descriptor).
+  \item Por cada conexión se crea un objeto que hereda de \texttt{Thread} recibiendo ese socket y se llama a \texttt{start()}; el hilo principal \textbf{vuelve inmediatamente a \texttt{accept()}}.
+  \item El \textbf{hilo hijo} ejecuta \texttt{run()}: abre los flujos del socket (\texttt{getInputStream}/\mbox{\texttt{getOutputStream}}), lee la petición, escribe la respuesta y hace \texttt{close()} de su socket conectado. El socket de escucha no se toca.
+  \item Por qué: con un servidor iterativo, mientras se atiende a un cliente ($t$ grande) se llenan el buffer de recepción y la cola de conexiones completadas y aumentan los retardos; con hilos, cada petición se atiende en paralelo.
+  \item En POSIX el mismo esquema es \texttt{accept()} + \texttt{pthread\_create()} (o \texttt{fork()} con procesos, cuidando los zombies con SIGCHLD/\texttt{waitpid}). Cuidado con variables globales: hace falta sincronización (mutex). Un \textbf{pool de hilos} evita crear/destruir hilos por petición.
+\end{enumerate}
+
+\subsection{E/S asíncrona}
+\begin{clave}
+En la E/S asíncrona el proceso \textbf{lanza la operación y sigue}: \texttt{aio\_read()} retorna de inmediato; el kernel se encarga de esperar los datos, \textbf{copiarlos a nuestro buffer} y avisar (señal o hilo) cuando ya están disponibles.
+\end{clave}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  box/.style={draw=azulmed,fill=azulclaro,rounded corners=2pt,align=center,text width=3.4cm,inner sep=3pt,minimum height=0.8cm}]
+\node[box] (a) {Proceso llama \texttt{aio\_read()} y sigue trabajando};
+\node[box,right=1.35cm of a] (b) {Kernel espera los datos y los copia al buffer del proceso};
+\node[box,right=1.35cm of b] (c) {Señal o hilo notifica al proceso cuando la copia terminó};
+\draw[->,thick,azul] (a) -- node[above,font=\tiny,fill=white,inner sep=1pt]{sin bloquear} (b);
+\draw[->,thick,azul] (b) -- node[above,font=\tiny]{aviso} (c);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+  \item Consecuencia: cuando llega el aviso, los datos \textbf{ya están en nuestro buffer}; no hay que llamar a \texttt{read()}.
+  \item Contrasta con la \textbf{dirigida por señales}: allí el \texttt{SIGIO} solo dice ``puedes leer'' y es el manejador quien hace \texttt{read()}.
+  \item Ventaja: permite atender muchas operaciones a la vez sin hilos ni espera activa. Inconvenientes: se añadió tarde a POSIX (menor soporte) y no distingue entre sockets (se combina con sockets no bloqueantes).
+\end{itemize}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLLL@{}}
+\toprule
+\cab{Modelo} & \cab{¿Bloquea?} & \cab{¿Cuántas llamadas?} & \cab{¿Quién copia?} \\
+\midrule
+Bloqueante & Sí hasta que hay datos & Una \texttt{read()} & Kernel, dentro de la \texttt{read} \\
+No bloqueante & No (EWOULDBLOCK) & Varias \texttt{read()} en bucle & Kernel, dentro de la \texttt{read} \\
+Multiplexada & \texttt{select()} sí & \texttt{select()} + una \texttt{read()} & Kernel, dentro de la \texttt{read} \\
+Dirigida por señales & No, se espera SIGIO & \texttt{read()} en el manejador & Kernel, dentro de la \texttt{read} \\
+Asíncrona & No & \texttt{aio\_read()} y ya & Kernel, y avisa al terminar \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\clearpage
+\section{Verdadero o falso: las trampas rápidas}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lc@{}}
+\toprule
+\cab{Afirmación} & \cab{V/F} \\
+\midrule
+Un proxy caché puede devolver recursos desactualizados. & V \\
+RPC y RMI pasan los parámetros por referencia, con la dirección de memoria. & F \\
+Un documento no válido puede estar bien formado. & V \\
+Un documento bien formado sin DTD es válido. & F \\
+El espacio de nombres de XML se identifica por su prefijo. & F \\
+JSON tiene espacios de nombres y se puede validar con un esquema. & F \\
+PKCS\#12 se protege con criptografía asimétrica. & F \\
+La firma digital da confidencialidad y autenticidad. & F \\
+El verificador de bytecode comprueba el desbordamiento de arrays. & F \\
+La Policy asocia permisos a dominios y clases. & V \\
+La E/S no bloqueante es la que lee más de una vez. & V \\
+La E/S asíncrona avisa cuando hay datos y hay que leer. & F \\
+La E/S dirigida por señales avisa cuando hay datos y hay que leer. & V \\
+La multiplexada y la no bloqueante son asíncronas. & F \\
+En la E/S asíncrona el kernel copia al buffer del proceso antes de avisar. & V \\
+En seguridad de red solo hay que preocuparse de las aplicaciones del cliente. & F \\
+SSL es una capa entre transporte y aplicación y sus datos viajan en registros (Record). & V \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Chuleta de un vistazo}
+\begin{multicols}{2}
+\small
+\textbf{Tema 1}
+\begin{itemize}
+  \item Proxy: caché, cliente y servidor; transparente / no transparente.
+  \item RPC: stub cliente / stub servidor. RMI: proxy / skeleton.
+  \item Parámetros: XDR, marshalling / unmarshalling, copia-devolución.
+  \item Persistente = colas (JMS); no persistente = sockets.
+\end{itemize}
+
+\textbf{Tema 2}
+\begin{itemize}
+  \item Socket = punto de E/S; IP + puerto + protocolo; par = 4-tupla.
+  \item UDP iterativo; TCP concurrente (fork o hilo).
+  \item Hilos comparten datos y descriptores; pila y errno propios.
+  \item E/S: bloqueante, no bloqueante, select, SIGIO, aio\_read.
+  \item Solo la asíncrona es asíncrona; la que reintenta es la no bloqueante.
+\end{itemize}
+
+\textbf{Tema 3}
+\begin{itemize}
+  \item Bien formado (sintaxis) vs válido (DTD/XSD que declara).
+  \item Namespace: URI; \texttt{xmlns:pre}; por defecto \texttt{xmlns}.
+  \item DTD: EMPTY, ANY, \#PCDATA, mixto; \texttt{?} \texttt{*} \texttt{+} \texttt{|} \texttt{,}.
+  \item SAX secuencial vs DOM árbol.
+  \item JSON: object, array, value, string, number; UTF-8; sin namespaces; no extensible.
+\end{itemize}
+
+\vfill\columnbreak
+\textbf{Tema 4}
+\begin{itemize}
+  \item Simétrica vs asimétrica; envoltura digital; firma = hash + privada.
+  \item X.509: identidad + clave pública + firma de la CA; DN: C, L, O, OU, CN.
+  \item PKCS: 7 mensajes, 8 clave, 10 CSR, 11 token, 12 contenedor (clave simétrica).
+  \item JVM: class loader, verifier (tipos y pila, no arrays), security manager.
+  \item Java 2: Policy, dominios, permisos, stackwalk.
+  \item JCA/JCE + providers (BC); JSSE; OpenSSL (libssl/libcrypto).
+  \item SSL: Record, Handshake, Alert, ChangeCipherSpec; HTTPS 443.
+\end{itemize}
+
+\textbf{Tema 5}
+\begin{itemize}
+  \item Correo: MUA/MTA, SMTP 25, POP3 110, IMAP; MIME (Content-Type, boundary).
+  \item Directorio: LDAP 389, DIT/DN/RDN; JNDI.
+  \item REST: Fielding, sin estado, cacheable, capas; JAX-RS.
+  \item MQTT: broker, topics \texttt{+} y \texttt{\#}, QoS 0/1/2, retained, LWT, keep alive, 1883/8883.
+\end{itemize}
+\end{multicols}
+
+\begin{trampa}
+\begin{itemize}
+  \item Las tres que más caen mal: ``RPC pasa referencias'' (falso, copia), ``bien formado = válido'' (falso) y ``el verificador mira los arrays'' (falso, miran la pila).
+  \item ``Secuencial y jerárquico'' se aplica a XML y a JSON por igual.
+  \item PKCS\#12: la protección es \textbf{simétrica}.
+  \item La firma no cifra: da autenticidad e integridad.
+\end{itemize}
+\end{trampa}
+
+\end{document}

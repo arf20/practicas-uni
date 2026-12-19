@@ -1,0 +1,102 @@
+% ---------- Estilo comun de los resumenes de PPC ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=1.75cm,includehead,bottom=1.8cm,headheight=15pt,headsep=9pt]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs,tabularx,array,multicol}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,shapes.geometric}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+\usepackage{needspace}
+\usepackage{listings}
+
+% ---------- Sin partidos de guion en identificadores ----------
+\hyphenation{changecipherspec signaturevalue signaturealgorithm tbs-certificate
+  trustmanagerfactory keymanagerfactory certificatefactory keypairgenerator
+  keyagreement secretkeyfactory mqttconnectoptions mqttcallback mqttasyncclient
+  mqttmessage messagedigest sslserversocket sslserversocketfactory setneedclientauth}
+
+% ---------- Colores ----------
+\definecolor{azul}{HTML}{1F3864}
+\definecolor{azulmed}{HTML}{2E5A9A}
+\definecolor{azulclaro}{HTML}{EAF0F8}
+\definecolor{verde}{HTML}{2E6B34}
+\definecolor{verdeclaro}{HTML}{EAF4EA}
+\definecolor{naranja}{HTML}{A6520A}
+\definecolor{naranjaclar}{HTML}{FFF3E2}
+\definecolor{gris}{HTML}{4B5563}
+
+% ---------- Cabecera / pie ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gris} Programación para las Comunicaciones \textperiodcentered{} \PPChead}
+\fancyhead[R]{\footnotesize\color{gris} \PPCright}
+\fancyfoot[C]{\footnotesize\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{gris!40}\leaders\hrule height \headrulewidth\hfill}}
+\newcommand{\PPChead}{}
+\newcommand{\PPCright}{Resumen para examen}
+
+% ---------- Titulos ----------
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection.\ }{0.4em}{}
+\titlespacing*{\section}{0pt}{0.9em plus 0.2em minus 0.2em}{0.35em}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{azulmed}}{\thesubsection\ }{0.4em}{}
+\titlespacing*{\subsection}{0pt}{0.65em plus 0.15em minus 0.1em}{0.2em}
+\titleformat{\subsubsection}{\normalfont\bfseries\color{azulmed}}{}{0em}{}
+
+% ---------- Cajas ----------
+\newtcolorbox{clave}[1][Idea clave]{enhanced,breakable,colback=azulclaro,colframe=azul,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{trampa}[1][Trampas de examen]{enhanced,breakable,colback=naranjaclar,colframe=naranja,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{nota}[1][Para no confundir]{enhanced,breakable,colback=verdeclaro,colframe=verde,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{java}[1][Java: lo imprescindible]{enhanced,breakable,colback=white,colframe=verde!70!black,boxrule=0.5pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1},before upper={\RaggedRight\setlength{\parindent}{0pt}}}
+
+% ---------- Tablas ----------
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\Centering\arraybackslash}X}
+\newcommand{\cab}[1]{\textbf{\color{azul}#1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+
+% ---------- Listas ----------
+\setlist[itemize]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.25em}
+\setlist[enumerate]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.35em}
+
+% ---------- Bloques de codigo ----------
+\lstdefinestyle{ppc}{
+  basicstyle=\ttfamily\scriptsize,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=single,
+  framerule=0.3pt,
+  rulecolor=\color{gris!45},
+  backgroundcolor=\color{gris!6},
+  numbers=none,
+  xleftmargin=2pt,
+  xrightmargin=2pt,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+
+% ---------- Portada compacta ----------
+\newcommand{\banner}[4]{%
+\begin{tcolorbox}[enhanced,colback=azul,colframe=azul,arc=3pt,left=12pt,right=12pt,top=9pt,bottom=9pt,boxrule=0pt]
+{\color{white!80!azul}\small #1\par}
+\vspace{3pt}
+{\color{white}\Huge\bfseries #2\par}
+\vspace{2pt}
+{\color{white!85!azul}\large #3\par}
+\vspace{6pt}
+{\color{white!85!azul}\small Ángel Ruiz Fernandez (arf20) \quad\textperiodcentered\quad Curso 2025--2026\par}
+\end{tcolorbox}}
+
+\newcommand{\usar}[1]{{\small\color{gris} \textbf{Cómo usar este resumen.} #1\par}}

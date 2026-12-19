@@ -150,7 +150,7 @@ al inicio del proceso de auth, para que solo el cliente que inició el proceso p
     |                         |                         |                      |       
     |                         | Protected access        |                      |       
     |                         +<---------------------------------------------->+       
-    | Anwer                   |                         |                      |       
+    | Answer                  |                         |                      |       
     |<------------------------+                         |                      |       
     |                         |                         |                      |       
 ```

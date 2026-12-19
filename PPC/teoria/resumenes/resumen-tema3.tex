@@ -1,0 +1,311 @@
+\documentclass[11pt,a4paper]{article}
+\input{ppc-style}
+\renewcommand{\PPChead}{Tema 3: Formatos de serialización de datos}
+\hypersetup{pdftitle={PPC Tema 3: Formatos de serializacion de datos},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+
+\begin{document}
+
+\banner{PPC \quad\textperiodcentered\quad BLOQUE 2: SERVICIOS Y ESTRUCTURAS DE DATOS}{Tema 3: XML y JSON}{Formatos de serialización de datos: sintaxis, validación y procesamiento}
+
+\usar{Dos formatos de texto, jerárquicos y legibles. Para cada uno hay que saber tres cosas: \textbf{sintaxis} (qué es un documento bien formado), \textbf{validación} (qué es un documento válido en XML: DTD/XSD) y \textbf{procesamiento} (SAX/DOM). En JSON todo eso es más simple: no hay validación por esquema ni espacios de nombres, y eso también se pregunta.}
+
+\section{XML: qué es y por qué}
+\begin{itemize}
+  \item Un documento electrónico tiene tres partes: \textbf{contenido} (los datos), \textbf{estructura} (la organización del contenido) y \textbf{presentación} (el aspecto). En \textbf{HTML} las marcas decían cómo presentar; en \textbf{XML} las marcas indican \textbf{estructura} y la presentación se deja en una hoja de estilo.
+  \item \textbf{Origen}: finales de los 60, IBM encarga a Charles Goldfarb un sistema para almacenar, buscar, gestionar y publicar documentos legales $\rightarrow$ \textbf{SGML} (ISO 8879). \textbf{XML es un subconjunto de SGML} pensado para la web.
+  \item Tres hechos que motivaron el diseño: (1) para intercambiar información hace falta un lenguaje común de marcas; (2) la estructura de un documento es una \textbf{jerarquía de elementos} (marcas estructurales generalizadas); (3) el documento debe seguir reglas especificadas formalmente para garantizar su estructura.
+  \item Separar contenido, estructura y presentación: el navegador se encarga de presentar, manipula y calcula a partir de los datos, permiten búsquedas ``inteligentes'' y fomenta \textbf{vocabularios estándar} por dominio (bancos, transporte\dots).
+\end{itemize}
+
+\begin{clave}
+XML no es un lenguaje para \emph{mostrar} datos, es un \textbf{estándar de intercambio de información estructurada} entre plataformas. Su fuerza es la sintaxis y el ecosistema que lo rodea (RSS, Atom, SOAP, Office Open XML, LibreOffice\dots). Su debilidad: es verboso y pesado cuando hay pocos recursos.
+\end{clave}
+
+\subsection{Estructura de un documento}
+\begin{itemize}
+  \item Un documento tiene dos partes: \textbf{prólogo} (declaración XML y declaración de tipo de documento, ambas opcionales) e \textbf{instancia} (el contenido).
+  \item El \textbf{prólogo} declara versión y tipo:
+\end{itemize}
+\begin{verbatim}
+<?xml version="1.0"?>
+<!DOCTYPE memo SYSTEM "memo.dtd">
+\end{verbatim}
+La apariencia del documento XML se describe con un \textbf{parser} que genera el \textbf{árbol sintáctico}:
+
+\begin{center}
+\begin{tikzpicture}[grow'=right,level distance=20mm,sibling distance=6mm,
+  every node/.style={font=\small,draw=azulmed,fill=azulclaro,rounded corners=1pt,inner sep=2.5pt},
+  edge from parent/.style={draw=gris!70,thick,->}]
+\node {memo}
+  child { node {from} child { node {name} } child { node {email} } }
+  child { node {to} child { node {name} } child { node {email} } }
+  child { node {subject} }
+  child { node {body} child { node {paragraph} child { node {emphasis} } } };
+\end{tikzpicture}
+\end{center}
+
+\subsection{Detalles sintácticos}
+\begin{itemize}
+  \item Compuesto por caracteres \textbf{Unicode}; la sintaxis describe cómo combinar cadenas para tener documentos \textbf{bien formados}.
+  \item \textbf{Mayúsculas y minúsculas} son distintas (\texttt{ELEMENT} $\neq$ \texttt{element}).
+  \item Las marcas empiezan por \texttt{<} o por \texttt{\&}. Blancos: espacio (32), tabulador (9), retorno (13), nueva línea (10). Los literales van entre comillas simples o dobles.
+  \item Los nombres empiezan por letra, \texttt{.} o \texttt{\_} y siguen con letras, dígitos, \texttt{-}, \texttt{\_}, \texttt{.} y \texttt{:}.
+  \item \textbf{Elementos con contenido} (\mbox{\texttt{<titulo>Hola</titulo>}}) y \textbf{elementos vacíos} (\texttt{<Fecha mes="2" />}).
+  \item Los \textbf{atributos} cuelgan características de un elemento: tienen nombre y valor. Un mismo contenido admite tres modelados equivalentes (subelementos, atributos, o texto+atributos):
+\end{itemize}
+\begin{verbatim}
+<titulo>Este es el titulo</titulo>
+<Fecha anio="1999" mes="2" dia="1" />
+
+<FROM>
+  <NAME>Eduardo Martinez</NAME>
+  <EMAIL>edumart@um.es</EMAIL>
+</FROM>
+<FROM NAME="Eduardo Martinez" EMAIL="edumart@um.es" />
+<FROM EMAIL="edumart@um.es">Eduardo Martinez</FROM>
+\end{verbatim}
+
+\section{Espacios de nombres}
+\begin{itemize}
+  \item Los vocabularios de marcas se deben \textbf{reutilizar} y un mismo documento puede usar \textbf{varios vocabularios}: hay riesgo de \textbf{colisión} entre nombres de elementos y atributos.
+  \item Solución: \textbf{nombres universales}. Un espacio de nombres XML es una colección de nombres \textbf{identificada con una referencia URI}; dos URIs son el mismo espacio de nombres si son \textbf{iguales carácter a carácter}.
+  \item Los nombres van \textbf{cualificados}: \texttt{prefijo:parte\_local}; el prefijo se liga a la URI con el atributo \verb|xmlns:NCName="URI"|. Un elemento puede declarar varios espacios y el ámbito de la declaración incluye su contenido.
+  \item \textbf{Espacio de nombres por defecto}: declarado sin prefijo (\texttt{xmlns="URI"}); los nombres sin prefijo pasan a pertenecer a él.
+\end{itemize}
+\begin{verbatim}
+<book xmlns="http://www.um.es/books" xmlns:isbn="http://www.isbn.org/isbn">
+  <title>Manual de XML</title>
+  <isbn:number>1234566789</isbn:number>
+  <notes><p xmlns="http://www.w3c.org/HTML">Un <i>gran</i> libro</p></notes>
+</book>
+\end{verbatim}
+Aquí \texttt{title} es del espacio de \emph{books} (por defecto), \texttt{isbn:number} del de ISBN y dentro de \texttt{p} se cambia el espacio por defecto al de HTML.
+
+\begin{trampa}
+Un espacio de nombres se identifica por su \textbf{URI}, pero la URI \textbf{no se consulta}: no hace falta que exista una página en esa dirección. Se compara literalmente. Y el prefijo es solo un alias local: dos prefijos distintos que apunten a la misma URI son el mismo espacio de nombres.
+\end{trampa}
+
+\section{DTD: definición de tipo de documento}
+\begin{itemize}
+  \item \textbf{Bien formado}: cumple las reglas sintácticas de XML. \textbf{Válido}: declara un DTD en su prólogo y efectivamente lo cumple. \textbf{No válido}: lo declara y no lo cumple.
+  \item Un documento \textbf{no válido puede ser bien formado}; un documento bien formado \textbf{puede no ser ni válido ni no válido} (si no declara DTD).
+\end{itemize}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{Bien formado} & \cab{Válido} \\
+\midrule
+Significa & Sintaxis XML correcta (etiquetas cerradas, un solo elemento raíz, mayúsculas coherentes, atributos entrecomillados). & Además cumple las restricciones de estructura y contenido del DTD o esquema que declara. \\
+Lo comprueba & Parser simple (no validador). & Parser validador. \\
+Ejemplos de fallo & Etiqueta sin cerrar, dos raíces. & Elemento no declarado, orden o cardinalidad incorrectos, atributo obligatorio ausente. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Declaración de elementos}
+\begin{itemize}
+  \item \verb|<!ELEMENT nombre (especificación de contenido)>|.
+  \item \textbf{EMPTY}: sin contenido. \textbf{ANY}: cualquier subelemento o texto (no estructurado).
+  \item \textbf{\#PCDATA}: secuencia de caracteres sin elementos. Contenido \textbf{mixto}: combinación de texto y subelementos con expresiones regulares:
+  \texttt{<!ELEMENT parrafo (\#PCDATA|enfatizado)*>}.
+\end{itemize}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Expresión} & \cab{Significado} \\
+\midrule
+\texttt{(ER?)} & Opcional: vacío o ER. \\
+\texttt{(ER*)} & Cero o más. \\
+\texttt{(ER+)} & Una o más. \\
+\texttt{(ER1 | ER2)} & Alternativa: cualquiera de las dos. \\
+\texttt{(ER1, ER2, \dots)} & Secuencia en ese orden. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Declaración de atributos}
+\begin{itemize}
+  \item \verb|<!ATTLIST elemento nombre tipo declaración-de-valor>|. Los atributos se declaran por elemento y \textbf{no pueden contener subelementos}.
+  \item Tipos: \textbf{CDATA} (character data: cualquier cadena sin elementos), \textbf{enumerado} (\texttt{(hombre|mujer)}), \textbf{ID} y \textbf{IDREF/IDREFS} (referencias cruzadas entre elementos), \textbf{ENTITY} (el valor es el nombre de una entidad).
+  \item Valores por defecto: \texttt{\#REQUIRED} (obligatorio), \texttt{\#IMPLIED} (opcional), un literal (valor por defecto), \texttt{\#FIXED} (valor fijo).
+\end{itemize}
+\begin{verbatim}
+<!ELEMENT persona (nombre, email*, relacion?)>
+<!ATTLIST persona id ID #REQUIRED>
+<!ATTLIST persona sexo (hombre|mujer) #IMPLIED>
+<!ELEMENT relacion EMPTY>
+<!ATTLIST relacion amigo-de IDREFS #IMPLIED enemigo-de IDREFS #IMPLIED>
+\end{verbatim}
+
+\subsection{DTD interno, externo y referencias}
+\begin{itemize}
+  \item \textbf{Interno}: el DTD se escribe dentro del \texttt{<!DOCTYPE raíz [ ... ]>} del propio documento.
+  \item \textbf{Externo}: \texttt{SYSTEM} seguido de la URL que localiza el fichero del DTD, o \textbf{PUBLIC} con un identificador público único y la URL.
+\end{itemize}
+
+\section{XML Schema (XSD)}
+\begin{itemize}
+  \item Alternativa a los DTD. \textbf{Ventajas}: está escrito en XML (se puede validar con las mismas herramientas), soporta \textbf{tipos de datos} (\texttt{int}, \texttt{float}, \texttt{boolean}, \texttt{date}\dots), \textbf{vocabulario abierto} (definir tipos nuevos y relaciones de herencia), soporta \textbf{espacios de nombres} y \textbf{grupos de atributos}.
+  \item El esquema declara su \mbox{\texttt{targetNamespace}} y el documento lo referencia con \texttt{xsi:schemaLocation="URI fichero.xsd"} usando el espacio \texttt{xmlns:xsi}.
+  \item \textbf{Elementos simples}: solo texto, sin atributos ni subelementos; se declaran con \texttt{xs:element} indicando \texttt{name} y \texttt{type}. Tipos usuales: \texttt{xs:string}, \texttt{xs:decimal}, \texttt{xs:integer}, \texttt{xs:boolean}, \texttt{xs:date}, \texttt{xs:time}. Los atributos van con \texttt{xs:attribute} (\texttt{name}, \texttt{type}, \texttt{use}) y admiten \texttt{default} y \texttt{fixed}.
+  \item \textbf{Elementos complejos}: contienen otros elementos y/o atributos (vacíos, solo elementos, solo texto, mixtos). Se definen con \mbox{\texttt{<xs:complexType>}}.
+  \item \textbf{Indicadores}: de orden \texttt{all} (cualquier orden, una vez cada hijo), \texttt{choice} (uno u otro), \texttt{sequence} (en orden); de ocurrencia \texttt{minOccurs}/\texttt{maxOccurs} (hasta \texttt{unbounded}); de grupo \texttt{group}/\texttt{attributeGroup}.
+\end{itemize}
+\begin{verbatim}
+<xs:element name="employee">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="firstname" type="xs:string"/>
+      <xs:element name="lastname"  type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+\end{verbatim}
+
+\section{Procesamiento de XML}
+\begin{itemize}
+  \item Hay que \textbf{analizar} (parsear) el documento con una librería. Parsers \textbf{simples} (comprueban que está bien formado) y \textbf{de validación} (además válido según DTD o esquema).
+  \item Dos estilos de API:
+  \begin{itemize}
+    \item \textbf{SAX} (secuencial, \emph{event-driven}): se procesa el documento como una estructura plana; el programador escribe los procedimientos que se ejecutan al abrir etiqueta, cerrar etiqueta, encontrar texto\dots Poca memoria, adecuado para documentos grandes.
+    \item \textbf{DOM} (árbol): el parser construye el árbol de análisis y el programador lo recorre consultando las propiedades de los nodos. Más práctico de programar, pero \textbf{más lento} y \textbf{consume mucha memoria} con documentos grandes.
+  \end{itemize}
+  \item JRE trae ambos integrados.
+\end{itemize}
+
+\section{JSON}
+\begin{itemize}
+  \item \textbf{JavaScript Object Notation}: subconjunto de ECMAScript, formato \textbf{ligero} de intercambio de datos independiente del lenguaje, en texto plano, fácil de leer, escribir y generar. Ocupa \textbf{menos espacio que XML}.
+  \item \textbf{No} define funciones, estructuras invisibles ni \textbf{espacios de nombres}; \textbf{no es extensible}. Tipo MIME: \mbox{\texttt{application/json}}.
+  \item Tipos: \textbf{object} (\verb|{}|, conjunto desordenado de pares nombre/valor separados por comas y unidos por dos puntos), \textbf{array} (\verb|[]|, colección ordenada de valores), \textbf{value} (string, number, objeto, array, \texttt{true}, \texttt{false}, \texttt{null}), \textbf{string} (caracteres Unicode entre comillas dobles, escape con \textbackslash), \textbf{number} (sin comillas; sin octal ni hexadecimal; \texttt{NaN} e \texttt{Infinity} no existen, se usa \texttt{null}; integer, real y científico).
+  \item \textbf{Codificación}: estrictamente Unicode; por defecto \textbf{UTF-8} (también UTF-16 y UTF-32).
+\end{itemize}
+\begin{verbatim}
+[ { "country": "New Zealand", "population": 3993817,
+    "animals": ["sheep", "kiwi"] },
+  { "country": "Singapore",   "population": 4353893,
+    "animals": ["merlion", "tiger"] } ]
+\end{verbatim}
+
+\subsection{JSON frente a XML}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{Similitudes} & \cab{Diferencias} \\
+\midrule
+Ambos & Legibles por humanos, sintaxis simple, \textbf{jerárquicos}, independientes del lenguaje, usables con Ajax. & Sintaxis dispar. \\
+JSON & --- & Más \textbf{compacto}; puede parsearse con \texttt{eval()} de JavaScript; incluye \textbf{arrays}; los nombres de propiedad no pueden ser palabras reservadas de JavaScript. \\
+XML & --- & Nombres más extensos; se puede \textbf{validar} bajo un conjunto de reglas (DTD/XSD); tiene espacios de nombres y es extensible. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}
+Los dos son formatos de \textbf{texto}, \textbf{jerárquicos} y se leen \textbf{secuencialmente} de principio a fin. La diferencia de fondo: XML puede llevar esquema (XSD/DTD), espacios de nombres y es extensible; JSON es más corto y directo, pero no valida ni se extiende.
+\end{clave}
+
+\subsection{Herramientas y variantes}
+\begin{itemize}
+  \item \textbf{YAML}: ``Yet Another Markup Language''; subconjunto de JSON con más capacidades (listas, casting\dots), no maneja escapes Unicode; los parsers de YAML leen JSON.
+  \item En JavaScript se usan \texttt{JSON.parse} y \texttt{JSON.stringify}. ECMAScript 4 definió además \texttt{toJSONString} y \texttt{parseJSON}.
+  \item Frameworks cliente que usan JSON nativamente: YUI, jQuery (\texttt{getJSON}), Dojo y ExtJS (\texttt{Ext.decode}). Los servicios web de Google y Yahoo pueden devolver JSON.
+\end{itemize}
+\begin{java}[Java mínimo: Gson]
+\begin{lstlisting}[style=ppc]
+Gson gson = new Gson();
+String json = gson.toJson(obj);                    // serializar
+BagOfPrimitives o2 = gson.fromJson(json, BagOfPrimitives.class);  // deserializar
+\end{lstlisting}
+Los campos \texttt{transient} no se serializan. Con \texttt{GsonBuilder} se registran adaptadores: \mbox{\texttt{registerTypeAdapter}}, \mbox{\texttt{registerDeserializer}}, \mbox{\texttt{registerInstanceCreator}}. Alternativa: Jettison.
+\end{java}
+
+\section{Preguntas típicas de examen (con respuesta corta)}
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item \textbf{¿Diferencia entre documento bien formado y válido?} Bien formado cumple la sintaxis XML; válido además cumple el DTD/esquema que declara.
+  \item \textbf{¿Puede un documento no válido ser bien formado?} Sí, es el caso típico: declara un DTD y no lo cumple.
+  \item \textbf{¿Qué es un espacio de nombres y cómo se identifica?} Una colección de nombres identificada por una URI; los nombres se cualifican con \texttt{prefijo:local} ligado a la URI con \texttt{xmlns}.
+  \item \textbf{¿Cómo se declara un espacio de nombres por defecto?} \texttt{xmlns="URI"} sin prefijo; los nombres sin prefijo pasan a pertenecer a él.
+  \item \textbf{¿Para qué sirven los espacios de nombres?} Para reutilizar vocabularios de marcas sin colisiones de nombres.
+  \item \textbf{¿Qué tipos de contenido puede declarar un DTD?} \texttt{EMPTY}, \texttt{ANY}, \texttt{\#PCDATA}, contenido mixto y expresiones regulares con \texttt{? * + | ,}.
+  \item \textbf{¿Qué diferencia hay entre ID e IDREF?} ID identifica un elemento de forma única; IDREF/IDREFS referencia valores de tipo ID, creando referencias cruzadas.
+  \item \textbf{¿Qué aporta XSD sobre DTD?} Tipos de datos, vocabulario abierto con herencia, espacios de nombres, grupos de atributos y estar escrito en XML.
+  \item \textbf{¿SAX o DOM?} SAX es secuencial y ligero en memoria; DOM construye el árbol, es más cómodo pero más lento y voraz en memoria.
+  \item \textbf{¿Qué no tiene JSON que sí tiene XML?} Espacios de nombres, validación por esquema y extensibilidad.
+  \item \textbf{¿Qué codificación usa JSON?} Unicode, por defecto UTF-8 (admite UTF-16 y UTF-32).
+  \item \textbf{¿JSON puede contener arrays? ¿Y XML?} JSON sí (tipo array); XML no tiene un tipo array, se modela repitiendo elementos.
+  \item \textbf{¿Qué es YAML respecto a JSON?} Un subconjunto de JSON con más capacidades; los parsers de YAML aceptan JSON.
+  \item \textbf{¿Qué campos no serializa Gson?} Los \texttt{transient}.
+\end{enumerate}
+
+\clearpage
+\section{Chuleta de un vistazo}
+\begin{multicols}{2}
+\small
+\textbf{XML}
+\begin{itemize}
+  \item Subconjunto de SGML (Goldfarb, IBM).
+  \item Contenido / estructura / presentación.
+  \item Prólogo + instancia.
+  \item Elementos con contenido y vacíos.
+  \item Atributos: nombre = valor.
+  \item Sensible a mayúsculas.
+  \item Nombres: letra, \texttt{\_}, \texttt{.}; luego letras, dígitos, \texttt{-}, \texttt{\_}, \texttt{.}, \texttt{:}.
+\end{itemize}
+
+\textbf{Namespaces}
+\begin{itemize}
+  \item Vocabularios reutilizables sin colisión.
+  \item Identificado por URI (comparación literal).
+  \item \mbox{\texttt{xmlns:pre="URI"}}, \texttt{pre:local}.
+  \item Por defecto: \texttt{xmlns="URI"}.
+\end{itemize}
+
+\textbf{DTD}
+\begin{itemize}
+  \item Bien formado vs válido.
+  \item \texttt{EMPTY}, \texttt{ANY}, \texttt{\#PCDATA}, mixto.
+  \item \texttt{? * + | ,}.
+  \item \texttt{ATTLIST}: CDATA, enumerado, ID, IDREF(S), ENTITY; \#REQUIRED, \#IMPLIED, default, \#FIXED.
+  \item Interno \texttt{[ ]}; externo SYSTEM/PUBLIC.
+\end{itemize}
+
+\vfill\columnbreak
+\textbf{XSD}
+\begin{itemize}
+  \item Tipos, namespaces, herencia, grupos.
+  \item Simple (solo texto) vs complejo.
+  \item \texttt{all}, \texttt{choice}, \texttt{sequence}.
+  \item \texttt{minOccurs}, \texttt{maxOccurs}.
+  \item \mbox{\texttt{xsi:schemaLocation}}.
+\end{itemize}
+
+\textbf{Parsers}
+\begin{itemize}
+  \item SAX: secuencial, eventos, poca memoria.
+  \item DOM: árbol en memoria, más lento.
+  \item Validadores vs no validadores.
+\end{itemize}
+
+\textbf{JSON}
+\begin{itemize}
+  \item object, array, value, string, number.
+  \item Sin namespaces, sin esquema, no extensible.
+  \item UTF-8 por defecto.
+  \item Sin octal/hex; sin NaN/Infinity (null).
+  \item MIME \mbox{\texttt{application/json}}.
+  \item \texttt{JSON.parse}, \texttt{JSON.stringify}.
+  \item Gson: \texttt{toJson}, \texttt{fromJson}; \texttt{transient} fuera.
+\end{itemize}
+\end{multicols}
+
+\begin{trampa}
+\begin{itemize}
+  \item No válido puede ser bien formado; mal formado nunca es válido.
+  \item La URI del namespace no se descarga.
+  \item XSD también es XML; DTD no.
+  \item JSON no tiene fechas ni binario nativo.
+\end{itemize}
+\end{trampa}
+
+\end{document}
