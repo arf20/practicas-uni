@@ -1,0 +1,410 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=1.5cm,bottom=1.8cm,headheight=22pt]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs,tabularx,array,multicol}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Parciales ARA resueltos: movilidad IPv6/IPv4 y balanceo de carga},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+\usepackage{needspace}
+
+% ---------- Colores ----------
+\definecolor{azul}{HTML}{1F3864}
+\definecolor{azulmed}{HTML}{2E5A9A}
+\definecolor{azulclaro}{HTML}{EAF0F8}
+\definecolor{verde}{HTML}{2E6B34}
+\definecolor{verdeclaro}{HTML}{EAF4EA}
+\definecolor{naranja}{HTML}{A6520A}
+\definecolor{naranjaclar}{HTML}{FFF3E2}
+\definecolor{gris}{HTML}{4B5563}
+
+% ---------- Cabecera / pie ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gris} ARA \textperiodcentered{} Parciales resueltos}
+\fancyhead[R]{\footnotesize\color{gris} Movilidad y balanceo de carga}
+\fancyfoot[C]{\footnotesize\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{gris!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- Titulos ----------
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection.\ }{0.4em}{}
+\titlespacing*{\section}{0pt}{0.9em plus 0.2em minus 0.2em}{0.35em}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{azulmed}}{\thesubsection\ }{0.4em}{}
+\titlespacing*{\subsection}{0pt}{0.65em plus 0.15em minus 0.1em}{0.2em}
+
+% ---------- Cajas ----------
+\newtcolorbox{clave}[1][Idea clave]{enhanced,breakable,colback=azulclaro,colframe=azul,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{trampa}[1][Trampas de examen]{enhanced,breakable,colback=naranjaclar,colframe=naranja,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{solucion}[1][Respuesta]{enhanced,breakable,colback=verdeclaro,colframe=verde,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+
+% ---------- Tablas ----------
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\Centering\arraybackslash}X}
+\newcommand{\cab}[1]{\textbf{\color{azul}#1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+
+% ---------- Listas ----------
+\setlist[itemize]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.25em}
+\setlist[enumerate]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.35em}
+
+\newcommand{\HoA}{\ensuremath{\mathrm{HoA}}}
+\newcommand{\CoA}{\ensuremath{\mathrm{CoA}}}
+
+\begin{document}
+
+% ================= PORTADA-COMPACTA =================
+\begin{tcolorbox}[enhanced,colback=azul,colframe=azul,arc=3pt,left=12pt,right=12pt,top=9pt,bottom=9pt,boxrule=0pt]
+{\color{white!80!azul}\small ARQUITECTURA DE REDES AVANZADAS \quad\textperiodcentered\quad PARCIALES RESUELTOS\par}
+\vspace{3pt}
+{\color{white}\Huge\bfseries Movilidad y balanceo de carga\par}
+\vspace{2pt}
+{\color{white!85!azul}\large Soluciones explicadas de \texttt{parcial.pdf} y \texttt{parcial-bloqueII.pdf}\par}
+\vspace{6pt}
+{\color{white!85!azul}\small Ángel Ruiz Fernandez (arf20) \quad\textperiodcentered\quad Curso 2023--2024\par}
+\end{tcolorbox}
+
+\vspace{2pt}
+{\small\color{gris} \textbf{Cómo usar este documento.} Cada ejercicio tiene primero la respuesta (en la caja verde) y después la explicación de por qué es así. Los enunciados sustituyen algunos dígitos del DNI por $X$, $Y$ y $Z$; en la primera sección se calculan con el DNI 23836363Z de Ángel. Si se usara otro DNI, basta cambiar esos tres dígitos.\par}
+
+% ================= DATOS =================
+\section{Datos del enunciado: X, Y, Z}
+
+El enunciado de \texttt{parcial.pdf} define:
+\begin{itemize}
+  \item $X$ = antepenúltimo dígito del DNI,
+  \item $Y$ = penúltimo dígito del DNI,
+  \item $Z$ = último dígito del DNI.
+\end{itemize}
+
+Para el DNI \textbf{23836363Z}: los dígitos finales son \dots 3, 6, 3, por lo que
+
+\begin{center}
+\begin{tabular}{@{}ccc@{}}
+\toprule
+\cab{X (antepenúltimo)} & \cab{Y (penúltimo)} & \cab{Z (último)} \\
+\midrule
+3 & 6 & 3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Así, las direcciones que aparecen en el parcial quedan: $200X::Y = \mathbf{2003::6}$, $200X::Z = \mathbf{2003::3}$, $300X::Y = \mathbf{3003::6}$; y en IPv4, $17X.Y.Z.2 = \mathbf{173.6.3.2}$, $17X.Y.Z.1 = \mathbf{173.6.3.1}$, $18X.Y.Z.1 = \mathbf{183.6.3.1}$.
+
+% ================= PARCIAL 1 =================
+\section{Parcial de movilidad (MIPv6 y MIPv4)}
+
+\subsection*{Ejercicio 1. Resolución de la MAC de A por parte de B}
+
+\textbf{Enunciado.} A tiene IPv6 $200X::Y = 2003::6$ y B tiene IPv6 $200X::Z = 2003::3$. ¿Qué intercambio de mensajes permite a B conocer la MAC de A?
+
+\begin{solucion}
+B y A están en la misma subred (\emph{on-link}), así que B usa \textbf{Neighbor Discovery} (ICMPv6): envía un \textbf{Neighbor Solicitation (NS, tipo 135)} y A responde con un \textbf{Neighbor Advertisement (NA, tipo 136)}.
+\end{solucion}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}c l l L@{}}
+\toprule
+\cab{Paso} & \cab{Mensaje} & \cab{IPv6 origen $\to$ destino} & \cab{Contenido y direccionamiento} \\
+\midrule
+1 & B $\to$ A: \textbf{NS} (tipo 135) & 2003::3 $\to$ \textbf{ff02::1:ff00:6} & \emph{Target Address} = 2003::6; opción \emph{Source Link-Layer Address} = MAC de B. La MAC destino Ethernet es 33:33:ff:00:00:06. \\
+2 & A $\to$ B: \textbf{NA} (tipo 136) & 2003::6 $\to$ 2003::3 & \emph{Target Address} = 2003::6; flags \textbf{S=1} (solicited), \textbf{O=1} (override), \textbf{R=0}; opción \emph{Target Link-Layer Address} = MAC de A. MAC destino = MAC de B. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Explicación.}
+\begin{itemize}
+  \item B quiere la MAC de A. Pregunta a la dirección \textbf{solicited-node multicast} de A, no a la dirección unicast: el prefijo es \texttt{ff02::1:ff00:0/104} y se le añaden los 24 bits finales de A. Como A es \texttt{2003::6}, el sufijo es \texttt{00:00:06}, luego el destino es \texttt{ff02::1:ff00:6}. Su MAC multicast es \texttt{33:33:ff:00:00:06}.
+  \item El NS lleva la opción \emph{Source Link-Layer Address} para que A sepa la MAC de B y pueda responderle directamente.
+  \item A, que se ha unido al grupo \texttt{ff02::1:ff00:6}, reconoce su dirección en \emph{Target Address} y contesta con un NA unicast a B, indicando su propia MAC en la opción \emph{Target Link-Layer Address}. Con eso B actualiza su \textbf{neighbor cache} (2003::6 $\to$ MAC de A).
+  \item En la práctica el origen del NS sería la dirección link-local de B; aquí usamos las direcciones globales del enunciado. Si se tratara de \emph{Duplicate Address Detection}, el origen sería la dirección no especificada \texttt{::}; ese no es este caso.
+\end{itemize}
+
+\subsection*{Ejercicio 2. Cómo captura el Home Agent un paquete del CN hacia el MN}
+
+\textbf{Enunciado.} El CN tiene IPv6 $300X::Y = 3003::6$ y envía un mensaje al MN con IPv6 $200X::Z = 2003::3$. Explica cómo el Home Agent captura ese mensaje.
+
+\begin{solucion}
+El MN está fuera de su red local y ya ha registrado su \CoA{} en el HA mediante un \emph{Binding Update}. El HA \textbf{suplanta al MN} en la red local (proxy Neighbor Discovery) y, cuando llega un paquete con destino 2003::3, lo \textbf{intercepta} y lo encapsula en un túnel IPv6-en-IPv6 hacia la CoA del MN.
+\end{solucion}
+
+\textbf{Pasos detallados.}
+\begin{enumerate}
+  \item El MN está en una red visitada y tiene un \emph{Binding} $\HoA{} \to \CoA{}$ activo en el HA. El HA conoce por tanto que la dirección 2003::3 del MN se ha movido a su CoA.
+  \item El HA hace \textbf{proxy Neighbor Discovery}: responde a las \emph{Neighbor Solicitations} que preguntan por 2003::3 y anuncia (por multicast) un \emph{Neighbor Advertisement} que asocia \textbf{su propia MAC} a la dirección 2003::3. Así, cualquier equipo de la red local que quiera hablar con el MN manda el tráfico al HA.
+  \item El CN (3003::6) envía el paquete con \textbf{IP origen = 3003::6} e \textbf{IP destino = 2003::3}. El routing lo lleva hasta la red local del MN; a nivel Ethernet la trama llega al HA, porque su MAC es la que está asociada a 2003::3.
+  \item El HA intercepta el paquete y lo encapsula:
+  \begin{center}
+  \begin{tabularx}{\linewidth}{@{}lLL@{}}
+  \toprule
+  \cab{Cabecera} & \cab{Origen} & \cab{Destino} \\
+  \midrule
+  Exterior (túnel) & IP del \textbf{HA} & \textbf{CoA del MN} \\
+  Interior (paquete original) & \textbf{3003::6} (CN) & \textbf{2003::3} (HoA del MN) \\
+  \bottomrule
+  \end{tabularx}
+  \end{center}
+  \item El MN recibe el paquete, quita la cabecera exterior y procesa el paquete original del CN. La respuesta del MN hacia el CN seguirá el camino inverso por el \textbf{túnel reverso} (véase el ejercicio 3) mientras no esté activa la optimización de rutas.
+\end{enumerate}
+
+\subsection*{Ejercicio 3. Cabeceras de un túnel reverso en MIPv6}
+
+\textbf{Enunciado.} CoA del MN = $300X::Y = 3003::6$; HoA del MN = $200X::Z = 2003::3$; IPv6 del HA = $200X::Y = 2003::6$. Muestra las IPs de las cabeceras de un túnel reverso.
+
+\begin{solucion}
+Un túnel reverso lleva un paquete del MN hacia el CN metido dentro de otro paquete IPv6 dirigido al HA. Las cabeceras son:
+\end{solucion}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\cab{Cabecera} & \cab{IP origen} & \cab{IP destino} \\
+\midrule
+\textbf{Exterior} (túnel) & \textbf{3003::6} (CoA del MN) & \textbf{2003::6} (HA) \\
+\textbf{Interior} (original) & \textbf{2003::3} (HoA del MN) & \textbf{IP del CN} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Explicación.}
+\begin{itemize}
+  \item El MN está fuera de casa y quiere enviar al CN con origen = su \HoA{} (2003::3), para que el CN lo identifique como el mismo nodo. Pero si el paquete saliera directamente con origen 2003::3 por la red visitada, el \emph{ingress filtering} lo descartaría (esa dirección no pertenece a la subred visitada).
+  \item Por eso el MN mete el paquete original (origen 2003::3, destino CN) dentro de un túnel IPv6-en-IPv6 cuyo exterior tiene \textbf{origen = CoA} (3003::6, válida en la red visitada) y \textbf{destino = HA} (2003::6). Eso es el \textbf{túnel reverso} (\emph{reverse tunneling}).
+  \item El HA recibe el paquete exterior, lo desencapsula y reenvía el paquete interior al CN. El CN ve origen 2003::3 (la HoA del MN), como si el MN estuviera en su red local.
+  \item Si estuviera activa la \emph{Route Optimization}, el MN enviaría directamente al CN con origen = CoA y una \emph{Home Address option} = HoA; el túnel reverso es lo que se usa sin optimización.
+\end{itemize}
+
+\subsection*{Ejercicio 4. Registro de la CoA del MN en el HA en MIPv4}
+
+\textbf{Enunciado.} MN con HoA $17X.Y.Z.2 = 173.6.3.2$; HA con $17X.Y.Z.1 = 173.6.3.1$; FA con $18X.Y.Z.1 = 183.6.3.1$. Explica brevemente cómo se registra la CoA del MN en el HA.
+
+\begin{solucion}
+El MN está en una red visitada atendida por el FA (183.6.3.1). Obtiene su CoA (la dirección del FA, \emph{foreign agent care-of address}) y manda un \textbf{Registration Request} al FA; el FA lo reenvía al HA. El HA crea el \emph{binding} 173.6.3.2 $\to$ 183.6.3.1 y contesta con un \textbf{Registration Reply} que vuelve por el FA.
+\end{solucion}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}c l l L@{}}
+\toprule
+\cab{Paso} & \cab{Mensaje} & \cab{UDP / IP} & \cab{Contenido} \\
+\midrule
+1 & MN $\to$ FA & UDP 434; 173.6.3.2 $\to$ 183.6.3.1 & \textbf{Registration Request}: HoA = 173.6.3.2, HA = 173.6.3.1, CoA = 183.6.3.1, Lifetime, identificación; autenticación MN--HA. \\
+2 & FA $\to$ HA & UDP 434; 183.6.3.1 $\to$ 173.6.3.1 & El FA reenvía la petición al HA, añadiendo su dirección y la extensión de autenticación MN--FA. \\
+3 & HA $\to$ FA & UDP 434; 173.6.3.1 $\to$ 183.6.3.1 & \textbf{Registration Reply}: el HA acepta (status 0) y guarda el binding 173.6.3.2 $\to$ 183.6.3.1 con el Lifetime concedido. \\
+4 & FA $\to$ MN & UDP 434; 183.6.3.1 $\to$ 173.6.3.2 & El FA entrega el \textbf{Registration Reply} al MN. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Explicación.}
+\begin{itemize}
+  \item Antes del registro, el MN descubre el FA con un \emph{Agent Advertisement} (ICMP Router Advertisement con extensión de agente móvil) y configura su CoA. En MIPv4 con \emph{foreign agent}, la CoA es la dirección del FA (183.6.3.1).
+  \item El \textbf{Registration Request} va dirigido al FA en el puerto UDP 434; el FA lo retransmite al HA. El HA comprueba la autenticación y el Lifetime, crea la entrada en su \emph{Binding Cache} (HoA $\to$ CoA) y responde con el \textbf{Registration Reply}.
+  \item A partir de ese momento, el HA intercepta los paquetes destinados a la HoA 173.6.3.2, los encapsula y los envía al FA (183.6.3.1); el FA los desencapsula y los entrega al MN.
+\end{itemize}
+
+\subsection*{Ejercicio 5. Return routability en MIPv6}
+
+\textbf{Enunciado.} Cuenta de forma resumida, en pasos, el proceso de \emph{return routability} de MIPv6. ¿Qué se obtiene después de todo el proceso y para qué sirve?
+
+\begin{solucion}
+El \emph{return routability} permite al CN comprobar que el MN es alcanzable \textbf{tanto en su HoA como en su CoA}. Consta de cuatro mensajes (HoTI, CoTI, HoT, CoT) y permite al MN obtener los \emph{keygen tokens} para calcular la clave $K_{bm}$ con la que autentica su \emph{Binding Update} al CN.
+\end{solucion}
+
+\textbf{Pasos.}
+\begin{enumerate}
+  \item \textbf{HoTI} (\emph{Home Test Init}, tipo 1): el MN lo envía al CN \textbf{a través del HA} (túnel reverso), con origen = HoA y una \emph{Home Init Cookie} de 64 bits.
+  \item \textbf{CoTI} (\emph{Care-of Test Init}, tipo 2): el MN lo envía al CN \textbf{directamente}, con origen = CoA y una \emph{Care-of Init Cookie} de 64 bits.
+  \item El CN genera un \emph{home nonce} y calcula:
+  \[
+  \text{home token} = \operatorname{First}\bigl(64,\ \mathrm{HMAC\_SHA1}(K_{cn},\ \HoA{} \mid \text{nonce} \mid 0)\bigr)
+  \]
+  y responde con un \textbf{HoT} (\emph{Home Test}, tipo 3) \textbf{a través del HA}: cookie de casa + home keygen token + home nonce index.
+  \item El CN genera un \emph{care-of nonce} y calcula:
+  \[
+  \text{care-of token} = \operatorname{First}\bigl(64,\ \mathrm{HMAC\_SHA1}(K_{cn},\ \CoA{} \mid \text{nonce} \mid 1)\bigr)
+  \]
+  y responde con un \textbf{CoT} (\emph{Care-of Test}, tipo 4) \textbf{directamente}: cookie de la CoA + care-of keygen token + care-of nonce index.
+  \item Con los dos tokens, el MN calcula la clave de gestión del binding:
+  \[
+  K_{bm} = \mathrm{SHA\text{-}1}(\text{home keygen token} \mid \text{care-of keygen token})
+  \]
+  (20 octetos).
+  \item El MN envía el \textbf{Binding Update} al CN con la opción \emph{Nonce Indices} (home y care-of nonce index) y la opción \emph{Binding Authorization Data}, cuyo autenticador es:
+  \[
+  \text{Authenticator} = \operatorname{First}\bigl(96,\ \mathrm{HMAC\_SHA1}(K_{bm},\ \CoA{} \mid \mathrm{CN} \mid \text{MH Data})\bigr)
+  \]
+  \item El CN recalcula los tokens a partir de los \emph{nonce indices}, recalcula $K_{bm}$, verifica el autenticador y, si coincide, acepta el binding en su \emph{Binding Cache} y puede responder con un BAck autenticado.
+\end{enumerate}
+
+\textbf{¿Qué se obtiene y para qué sirve?}
+\begin{itemize}
+  \item El MN obtiene los dos \textbf{keygen tokens} y la clave \textbf{$K_{bm}$}; el CN obtiene la garantía de que el MN está disponible en la HoA y en la CoA.
+  \item Sirve para \textbf{autorizar el Binding Update al CN} sin necesidad de IPsec (MN y CN pueden no compartir claves), y para que el CN pueda aceptar el binding y enviar tráfico directamente a la CoA usando el \emph{Routing Header tipo 2} (route optimization).
+  \item No es cifrado ni una seguridad fuerte: es un mecanismo de seguridad ``razonable'' basado en la alcanzabilidad de las dos direcciones.
+\end{itemize}
+
+% ================= PARCIAL 2 =================
+\section{Parcial del Bloque II (balanceo de carga)}
+
+\subsection*{Ejercicio 1. Balanceador stateless con 3 servidores}
+
+\textbf{Enunciado.} Balanceador stateless con 3 servidores. Llegan peticiones de $10.0.0.1$, $15.0.0.3$ y $19.0.0.3$. Se usa la suma de los valores de la IP y el módulo como algoritmo visto en clase. ¿Qué servidor le toca a cada cliente? Si se cae S1, ¿qué cliente se ve afectado?
+
+\begin{solucion}
+Sumamos los cuatro octetos de la IP y calculamos el resto módulo 3. Con la correspondencia $0 \to S1$, $1 \to S2$, $2 \to S3$:
+\[
+\begin{aligned}
+10.0.0.1 &: 10+0+0+1 = 11; & 11 \bmod 3 &= 2 &\rightarrow& \ S3\\
+15.0.0.3 &: 15+0+0+3 = 18; & 18 \bmod 3 &= 0 &\rightarrow& \ S1\\
+19.0.0.3 &: 19+0+0+3 = 22; & 22 \bmod 3 &= 1 &\rightarrow& \ S2
+\end{aligned}
+\]
+\end{solucion}
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\cab{Cliente} & \cab{Suma de octetos} & \cab{Módulo 3} & \cab{Servidor} \\
+\midrule
+10.0.0.1 & 11 & 2 & S3 \\
+15.0.0.3 & 18 & 0 & S1 \\
+19.0.0.3 & 22 & 1 & S2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Si cae S1:} el cliente directamente afectado es \textbf{15.0.0.3}, que era el que iba a S1. Además, como el balanceador es \emph{stateless} y el número de servidores cambia, si se recalcula el módulo con 2 servidores cambiarían también las asignaciones de otros clientes (por eso se usa la \textbf{relocalización de hash buckets}: mover solo el bucket del servidor caído). Lo importante es que S1 deja de recibir tráfico y 15.0.0.3 pierde las conexiones que tuviera con él.
+
+\subsection*{Ejercicio 2. Modo switch de un SLB}
+
+\textbf{Enunciado.} Explica cómo funciona el modo switch de un SLB usando IPcli, VIP, Mr, Mbal, IP01--IP03 y M01--M03. Apóyate en una tabla de pasos.
+
+\begin{solucion}
+En el modo \textbf{bridge/switch}, el SLB trabaja en capa 2: está en la misma subred que los servidores y el router, y hace \textbf{DNAT} entre la VIP y la IP del servidor elegido. Suponemos que el balanceador elige el servidor S1 (IP01, M01); el cliente está en otra subred y su gateway es el router (Mr).
+\end{solucion}
+
+\newcommand{\Mcli}{\ensuremath{\mathrm{M_{cli}}}}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}c l l l L@{}}
+\toprule
+\cab{Paso} & \cab{Tramo} & \cab{MAC origen $\to$ destino} & \cab{IP origen $\to$ destino} & \cab{Qué ocurre} \\
+\midrule
+1 & Cliente $\to$ Router & \Mcli{} $\to$ Mr & IPcli $\to$ VIP & El cliente envía a su gateway porque VIP no está en su subred. \\
+2 & Router $\to$ SLB & Mr $\to$ Mbal & IPcli $\to$ VIP & El router ha resuelto por ARP la VIP a la MAC del balanceador y le entrega la trama. \\
+3 & SLB $\to$ S1 & Mr $\to$ M01 & IPcli $\to$ IP01 & El SLB elige S1: \textbf{DNAT} VIP $\to$ IP01 y cambia la MAC destino a M01; como es un switch L2, conserva la MAC origen del router. \\
+4 & S1 $\to$ SLB & M01 $\to$ Mr & IP01 $\to$ IPcli & El servidor responde a su gateway (Mr). La trama atraviesa el SLB. \\
+5 & SLB $\to$ Router & M01 $\to$ Mr & VIP $\to$ IPcli & \textbf{DNAT inverso}: IP01 $\to$ VIP; el SLB reenvía la trama al router. \\
+6 & Router $\to$ Cliente & Mr $\to$ \Mcli & VIP $\to$ IPcli & El router entrega la respuesta al cliente, que ve como origen la VIP. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Explicación.}
+\begin{itemize}
+  \item El cliente nunca ve las IPs reales (IP01, IP02, IP03): ve un único servidor virtual, la VIP. El router ARP resuelve la VIP a la MAC del balanceador (Mbal), por lo que todo el tráfico entrante hacia el servicio pasa por el SLB.
+  \item El SLB actúa como un \textbf{switch L2}: no enruta entre subredes, sino que reenvía tramas en la misma subred. Por eso el modo switch exige una única subred y que el SLB esté en el camino del tráfico; los servidores suelen gastar direcciones públicas (o se usa una interfaz lógica sobre la física del router).
+  \item En la ida, el SLB hace DNAT de destino (VIP $\to$ IP01) y cambia la MAC destino a la del servidor. En la vuelta, el servidor manda al router (su gateway) con origen IP01; el SLB ve la respuesta, hace el DNAT inverso (IP01 $\to$ VIP) y la reenvía al router.
+  \item Si el balanceador eligiera S2 o S3, se usarían IP02/M02 o IP03/M03 en los pasos 3 y 4. En este modo, las respuestas de los servidores también pasan por el SLB, que es una de sus limitaciones frente a DSR.
+\end{itemize}
+
+\subsection*{Ejercicio 3. Persistencia con IP fuente, puerto destino y port grouping \{80,443\}}
+
+\textbf{Enunciado.} Balanceador stateful con persistencia basada en IP fuente y puerto destino, con \emph{port grouping} \{80,443\}. Detrás hay 3 servidores (S0, S1 y S3). Conexiones:
+\begin{center}
+\begin{tabular}{@{}c l l l l@{}}
+\toprule
+\cab{Caso} & \cab{IP origen} & \cab{Puerto origen} & \cab{IP destino} & \cab{Puerto destino} \\
+\midrule
+a & 170.1.1.1 & 9100 & 200.0.0.1 & 20 \\
+b & 170.1.1.1 & 6700 & 200.0.0.1 & 22 \\
+c & 170.1.1.2 & 6700 & 200.0.0.1 & 80 \\
+d & 170.1.1.2 & 7500 & 200.0.0.1 & 22 \\
+e & 170.1.1.1 & 6700 & 200.0.0.1 & 443 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{solucion}
+La clave de persistencia es \textbf{(IP origen, puerto destino)}, ignorando el puerto origen. El \emph{port grouping} \{80,443\} hace que los puertos 80 y 443 se consideren el mismo grupo. Aplicándolo:
+\end{solucion}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}c l l l L@{}}
+\toprule
+\cab{Caso} & \cab{Clave (IP origen, puerto destino)} & \cab{Puerto origen} & \cab{¿Grupo 80/443?} & \cab{Observación} \\
+\midrule
+a & (170.1.1.1, 20) & 9100 & No & Clave nueva; el puerto origen 9100 no influye. \\
+b & (170.1.1.1, 22) & 6700 & No & Clave distinta de a aunque el origen sea el mismo. \\
+c & (170.1.1.2, 80/443) & 6700 & Sí & Pertenece al grupo 80/443, pero el origen es .2. \\
+d & (170.1.1.2, 22) & 7500 & No & Clave distinta de c. \\
+e & (170.1.1.1, 80/443) & 6700 & Sí & Mismo grupo que c, pero origen .1: \textbf{no} es la misma clave. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Conclusión y explicación.}
+\begin{itemize}
+  \item Las cinco conexiones tienen \textbf{claves de persistencia distintas}. Por tanto, ninguna está obligada por persistencia a ir al mismo servidor que otra: cada una crea una entrada nueva en la tabla de conexiones stateful y el balanceador la asigna al servidor que decida su algoritmo (round-robin, least connections, etc.).
+  \item El enunciado no fija el algoritmo de asignación; por eso no hay una asignación única de ``a qué servidor'' para las claves nuevas. Si como ejemplo usamos round-robin en orden de llegada, sería a $\to$ S0, b $\to$ S1, c $\to$ S3, d $\to$ S0, e $\to$ S1; pero es solo una ilustración, no una consecuencia de la persistencia.
+  \item El \emph{port grouping} está para que, si llegaran dos conexiones del \textbf{mismo} cliente a 80 y a 443, compartieran entrada de persistencia y fueran al mismo servidor. Aquí c es de 170.1.1.2 y e de 170.1.1.1, así que no se agrupan. Tampoco b y e comparten clave (22 frente a grupo 80/443) pese a tener el mismo IP origen y el mismo puerto origen.
+\end{itemize}
+
+\subsection*{Ejercicio 4. GSLB: DNS proxy frente a DNS autoritativo}
+
+\textbf{Enunciado.} Explica y luego indica las diferencias entre el modelo de balanceo de carga global basado en DNS proxy y el basado en DNS autoritativo.
+
+\begin{solucion}
+Ambos son mecanismos de \textbf{GSLB basado en DNS}, pero cambian quién responde la consulta y quién decide el site:
+\begin{itemize}
+  \item \textbf{DNS autoritativo:} el GSLB es el servidor DNS del dominio; responde él mismo a las consultas con la IP del site que elige según sus políticas y health checks.
+  \item \textbf{DNS proxy (forward DNS proxy):} el GSLB se registra como autoritativo del dominio, pero en realidad \textbf{reenvía} las consultas a los servidores DNS reales; actúa como balanceador de carga entre servidores DNS y devuelve la respuesta que obtiene.
+\end{itemize}
+\end{solucion}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\cab{Aspecto} & \cab{GSLB con DNS proxy} & \cab{GSLB con DNS autoritativo} \\
+\midrule
+Quién responde al cliente & Los servidores DNS reales, a través del GSLB (el GSLB reenvía la consulta). & El propio GSLB, que es el servidor DNS del dominio. \\
+Conocimiento de la zona & No almacena/owns la zona: delega en los DNS reales. & Tiene la zona del dominio y decide qué IP devolver. \\
+Balanceo que hace & Balanceo de carga entre \textbf{servidores DNS} (si hay varios). & Balanceo entre \textbf{sites/centros de datos}: aplica health checks y la política de selección del site. \\
+Health checks y políticas & No son el núcleo del modelo (los hace el DNS real, si acaso). & El GSLB monitoriza los sites activos y elige según distancia, tiempo de respuesta, carga, etc. \\
+Ventaja principal & Permite mantener los servidores DNS existentes y repartir consultas entre ellos. & Control directo de la selección del site y de la disponibilidad; una sola entidad decide. \\
+Limitación & La decisión del site queda en manos de los DNS reales; el proxy solo reparte consultas. & Requiere configurar el dominio, los health checks y las políticas en el GSLB. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Explicación ampliada.}
+\begin{itemize}
+  \item En el modelo \textbf{autoritativo}, el GSLB ``es'' el DNS del dominio: recibe la consulta del DNS local del usuario y contesta con la IP del centro de datos más adecuado. Para eso incorpora \emph{health checks} (para saber qué sites están vivos) y un algoritmo de balanceo basado en las políticas para el site (distancia geográfica, tiempo de respuesta, carga, etc.).
+  \item En el modelo \textbf{forward DNS proxy}, el GSLB se anuncia como autoritativo para que los DNS locales le pregunten a él, pero no tiene la zona: reenvía la consulta a los DNS reales y devuelve su respuesta. Así puede balancear la carga entre varios servidores DNS y ocultarlos, pero la selección del site la siguen haciendo los DNS reales.
+  \item En ambos casos persiste el problema de que la consulta DNS la hace el \textbf{DNS local} del usuario, no el usuario: el GSLB ve la IP del DNS local y podría elegir un site que no sea el mejor para el cliente final. Además, las cachés DNS limitan el balanceo y el TTL puede ser alto.
+\end{itemize}
+
+\begin{trampa}[Errores típicos al responder]
+\begin{itemize}
+  \item En el NS/NA: el destino del Neighbor Solicitation es la dirección \textbf{solicited-node multicast} de A, no la dirección unicast de A; el NA sí va unicast a B.
+  \item En MIPv6: el túnel \textbf{reverso} tiene exterior CoA $\to$ HA y interior HoA $\to$ CN; no confundir con el túnel directo HA $\to$ CoA.
+  \item En MIPv4: con \textbf{foreign agent}, la CoA es la dirección del FA (183.6.3.1), y el registro va por UDP 434 pasando por el FA.
+  \item En return routability: HoTI y HoT van \textbf{por el HA}; CoTI y CoT van \textbf{directos}. Al final se obtiene $K_{bm}$ = SHA-1(home token $\mid$ care-of token), no una clave de cifrado.
+  \item En el balanceo stateless: hay que sumar los \textbf{cuatro octetos} de la IP y aplicar módulo 3; si se cambia el número de servidores, el módulo cambia y se pierde el mapeo (solución: hash buckets).
+  \item En persistencia: el puerto origen \textbf{no} forma parte de la clave; el port grouping \{80,443\} solo agrupa esos puertos para un mismo IP origen.
+  \item DNS proxy no es lo mismo que DNS autoritativo: el proxy \textbf{reenvía} a los DNS reales; el autoritativo \textbf{responde} él mismo.
+\end{itemize}
+\end{trampa}
+
+\end{document}

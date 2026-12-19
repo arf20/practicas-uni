@@ -1,0 +1,460 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=1.5cm,bottom=1.8cm,headheight=22pt]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs,tabularx,array,multicol}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={SDN y OpenFlow (Stallings) - Resumen de examen},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+\usepackage{needspace}
+
+% ---------- Colores ----------
+\definecolor{azul}{HTML}{1F3864}
+\definecolor{azulmed}{HTML}{2E5A9A}
+\definecolor{azulclaro}{HTML}{EAF0F8}
+\definecolor{verde}{HTML}{2E6B34}
+\definecolor{verdeclaro}{HTML}{EAF4EA}
+\definecolor{naranja}{HTML}{A6520A}
+\definecolor{naranjaclar}{HTML}{FFF3E2}
+\definecolor{gris}{HTML}{4B5563}
+
+% ---------- Cabecera / pie ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gris} ARA \textperiodcentered{} Lectura \textperiodcentered{} SDN y OpenFlow}
+\fancyhead[R]{\footnotesize\color{gris} Resumen para examen}
+\fancyfoot[C]{\footnotesize\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{gris!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- Titulos ----------
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection.\ }{0.4em}{}
+\titlespacing*{\section}{0pt}{0.9em plus 0.2em minus 0.2em}{0.35em}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{azulmed}}{\thesubsection\ }{0.4em}{}
+\titlespacing*{\subsection}{0pt}{0.65em plus 0.15em minus 0.1em}{0.2em}
+
+% ---------- Cajas ----------
+\newtcolorbox{clave}[1][Idea clave]{enhanced,breakable,colback=azulclaro,colframe=azul,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{trampa}[1][Trampas de examen]{enhanced,breakable,colback=naranjaclar,colframe=naranja,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{nota}[1][Para no confundir]{enhanced,breakable,colback=verdeclaro,colframe=verde,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+
+% ---------- Tablas ----------
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\Centering\arraybackslash}X}
+\newcommand{\cab}[1]{\textbf{\color{azul}#1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+
+% ---------- Listas ----------
+\setlist[itemize]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.25em}
+\setlist[enumerate]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.35em}
+
+\begin{document}
+
+% ================= PORTADA-COMPACTA =================
+\begin{tcolorbox}[enhanced,colback=azul,colframe=azul,arc=3pt,left=12pt,right=12pt,top=9pt,bottom=9pt,boxrule=0pt]
+{\color{white!80!azul}\small ARQUITECTURA DE REDES AVANZADAS \quad\textperiodcentered\quad LECTURA: SOFTWARE-DEFINED NETWORKS\par}
+\vspace{3pt}
+{\color{white}\Huge\bfseries SDN y OpenFlow\par}
+\vspace{2pt}
+{\color{white!85!azul}\large Basado en el artículo de William Stallings (IP Journal)\par}
+\vspace{6pt}
+{\color{white!85!azul}\small Ángel Ruiz Fernandez (arf20) \quad\textperiodcentered\quad Curso 2023--2024\par}
+\end{tcolorbox}
+
+\vspace{2pt}
+{\small\color{gris} \textbf{Cómo usar este resumen.} La primera sección responde a ``¿por qué hace falta SDN?''; la segunda describe la arquitectura de tres planos y qué hace cada elemento; la tercera los dominios SDN y SDNi; y la cuarta entra en OpenFlow (tablas, flujos, pipeline y protocolo). Al final hay preguntas típicas y una chuleta. Las listas de componentes y tipos de mensajes son material de memoria: van en tablas.\par}
+
+% ================= 1 =================
+\section{Por qué aparece SDN}
+
+\begin{clave}
+\textbf{SDN (Software-Defined Network)} separa las funciones de \textbf{datos} y de \textbf{control} de los dispositivos de red (routers, switches de paquetes, switches LAN), con una \textbf{API bien definida} entre ambas. En una red empresarial tradicional, cada dispositivo lleva dentro las dos funciones (control y conmutación), lo que dificulta adaptar la red a la incorporación masiva de equipos, máquinas virtuales y redes virtuales.
+\end{clave}
+
+\subsection{Requisitos que están cambiando}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Factor} & \cab{Qué ocurre y por qué rompe la red tradicional} \\
+\midrule
+\textbf{Virtualización de servidores} & Oculta los recursos del servidor (número e identidad de servidores físicos, procesadores, sistemas operativos) y permite partir una máquina en varios servidores independientes y migrarlos para balanceo o ante fallos. \\
+\textbf{Problema de VLANs} & La VLAN de una máquina virtual debe estar asignada al mismo puerto del switch que el servidor físico que la ejecuta. Como la VM se puede mover, hay que \textbf{reconfigurar la VLAN cada vez}. \\
+\textbf{Tráfico entre servidores} & El tráfico ya no es solo cliente--servidor: hay mucho tráfico entre servidores virtuales (imágenes de base de datos, control de acceso, funciones de seguridad) que cambia de localización e intensidad con el tiempo. \\
+\textbf{Dispositivos móviles} & Empleados con smartphones, tablets y portátiles exigen cambios rápidos de requisitos de recursos, QoS y seguridad. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+La red tradicional \emph{sí} puede responder (gestiona flujos, QoS diferenciada, niveles de seguridad), pero el proceso es muy lento: hay que configurar cada proveedor por separado, ajustando parámetros por sesión y por aplicación. En una empresa grande, dar de alta una máquina virtual puede tardar \textbf{horas o incluso días}.
+
+\begin{clave}[La analogía mainframe $\to$ x86]
+En la época del \emph{mainframe}, aplicaciones, sistema operativo y hardware estaban integrados verticalmente y eran propietarios: innovación lenta. Hoy el hardware es x86, el sistema operativo ofrece \textbf{APIs} a terceros y la innovación es rápida. Los dispositivos de red comerciales son como el mainframe: control y hardware propietarios, integrados en el switch. SDN/OpenFlow buscan romper esa integración: separar el control y ponerlo en servidores de control accesibles, para \textbf{abstraer} la infraestructura y tratar la red como una \textbf{entidad lógica}.
+\end{clave}
+
+% ================= 2 =================
+\section{Arquitectura SDN}
+
+\subsection{Los tres planos}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\cab{Plano} & \cab{Componentes} & \cab{Función} \\
+\midrule
+\textbf{Aplicación} & Orquestación cloud, aplicaciones de negocio, aplicaciones SDN. & Consumen la red a través de una API; ven un único dispositivo abstracto. \\
+\textbf{Control} & \textbf{Controlador SDN} (uno o varios servidores): routing, \emph{naming}, declaración de políticas, comprobaciones de seguridad, ingeniería de tráfico, movilidad\dots & Realiza todas las funciones complejas y define los flujos que aparecen en el plano de datos. \\
+\textbf{Datos} & Routers, otros dispositivos de red, switches LAN, switches de paquetes. & Reenvían paquetes según las tablas de flujos; las entradas de esas tablas solo las puede poblar el controlador. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+La comunicación \textbf{Aplicación--Control} se hace mediante una \textbf{API}; la comunicación \textbf{Control--Datos} usa un protocolo y API estandarizados, normalmente \textbf{OpenFlow}.
+
+\subsection{Qué hace el controlador}
+
+\begin{itemize}
+  \item Verifica que cada flujo es \textbf{permitido} según la política de la red: ningún flujo pasa sin ``permiso'' del controlador.
+  \item Si lo permite, \textbf{calcula una ruta} para el flujo y \textbf{añade una entrada} para ese flujo en cada switch del camino.
+  \item Gestiona el \textbf{estado de reenvío} de los switches mediante una API \textbf{vendor-neutral}, sin tocar los detalles de bajo nivel (incluida la topología).
+\end{itemize}
+
+\subsection{Qué hace un switch SDN}
+
+\begin{enumerate}
+  \item \textbf{Encapsula y envía el primer paquete} de un flujo al controlador, para que este decida si el flujo se añade a la tabla de flujos del switch.
+  \item \textbf{Reenvía} los paquetes entrantes por el puerto adecuado según la tabla de flujos (que puede incluir prioridades dictadas por el controlador).
+  \item Puede \textbf{descartar paquetes} de un flujo, temporal o permanentemente, según lo dicte el controlador (seguridad, mitigación de ataques DoS, gestión de tráfico).
+\end{enumerate}
+
+\begin{clave}[Flexibilidad]
+SDN puede funcionar con distintos tipos de switches y en distintos niveles de protocolo: conmutación Ethernet (nivel 2), routers IP (nivel 3), conmutación de transporte (nivel 4) o conmutación/enrutamiento a nivel de aplicación. Se apoya en la función común de los dispositivos: \textbf{reenviar paquetes según una definición de flujo}. Las aplicaciones ven una única API del controlador, lo que permite crear y desplegar aplicaciones rápidamente.
+\end{clave}
+
+% ================= 3 =================
+\section{Dominios SDN y SDNi}
+
+En una red empresarial o de operador grande, un único controlador para todos los dispositivos resulta poco práctico o indeseable. Por eso la red se divide en varios \textbf{dominios SDN} que no se solapan, cada uno con su controlador.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Motivo para usar dominios SDN} & \cab{Explicación} \\
+\midrule
+\textbf{Escalabilidad} & El número de dispositivos que un controlador puede gestionar de forma factible es limitado; una red grande necesita varios controladores. \\
+\textbf{Privacidad} & Un operador puede aplicar políticas de privacidad distintas en cada dominio; por ejemplo, un dominio dedicado a clientes con políticas propias en el que no se revele la topología al exterior. \\
+\textbf{Despliegue incremental} & La red puede tener partes tradicionales y partes nuevas; dividirla en dominios manejables permite un despliegue incremental flexible. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Con varios dominios, los controladores deben comunicarse mediante un protocolo estándar para intercambiar información de routing. El IETF trabaja en \textbf{SDNi} (\emph{interfacing SDN Domain Controllers}). Sus funciones:
+
+\begin{itemize}
+  \item \textbf{Coordinar el establecimiento de flujos} originados por aplicaciones que contienen información como requisitos de camino, QoS y acuerdos de nivel de servicio (SLA) entre dominios SDN.
+  \item \textbf{Intercambiar información de alcanzabilidad} para facilitar el routing entre SDNs, de forma que un flujo pueda atravesar varios dominios y cada controlador elija el camino más adecuado cuando hay varias opciones.
+\end{itemize}
+
+Los tipos de mensaje tentativos de SDNi son: \textbf{reachability update}; \textbf{flow setup/\allowbreak tear-down/\allowbreak update request} (con requisitos de capacidad de la aplicación: QoS, tasa de datos, latencia, etc.); y \textbf{capability update} (capacidades de red como tasa de datos y QoS, y capacidades de sistema y software disponibles en el dominio).
+
+% ================= 4 =================
+\section{OpenFlow}
+
+\subsection{Los dos requisitos que cubre}
+
+Para llevar SDN a la práctica hacen falta dos cosas:
+
+\begin{enumerate}
+  \item Una \textbf{arquitectura lógica común} en todos los switches, routers y dispositivos que gestiona el controlador. Se puede implementar de forma distinta en cada fabricante, pero el controlador debe ver una \textbf{función de switch uniforme}.
+  \item Un \textbf{protocolo estándar y seguro} entre el controlador y el dispositivo.
+\end{enumerate}
+
+\textbf{OpenFlow} cubre ambos: es a la vez el protocolo entre controlador y dispositivo y la especificación de la estructura lógica del switch. Lo define la \textbf{OpenFlow Switch Specification}, publicada por la \textbf{ONF} (\emph{Open Networking Foundation}: proveedores de software, CDNs y fabricantes de equipos de red, que promueve SDN). Versiones: la 1.0 se desarrolló en \textbf{Stanford} y se implementó ampliamente; la 1.2 fue la primera de la ONF; la \textbf{1.3.0} (25 de junio de 2012) es la especificación de referencia y se pretende que sea una base estable para implementaciones comerciales.
+
+\subsection{Arquitectura lógica del switch}
+
+El controlador SDN se comunica con los switches OpenFlow mediante el \textbf{protocolo OpenFlow sobre SSL}. Cada switch se conecta a otros switches OpenFlow y, posiblemente, a los sistemas finales origen y destino de los flujos. Dentro del switch hay una serie de tablas (normalmente en hardware o firmware) que gestionan los flujos. La especificación define \textbf{tres tipos de tablas}:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Tabla} & \cab{Qué hace} \\
+\midrule
+\textbf{Flow Table} & Casa los paquetes entrantes con un flujo concreto y especifica las funciones que se aplican. Puede haber varias tablas en \textbf{pipeline}. \\
+\textbf{Group Table} & Un flujo puede dirigirse a ella; puede disparar varias acciones que afectan a uno o más flujos. \\
+\textbf{Meter Table} & Puede disparar acciones relacionadas con el rendimiento sobre un flujo. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{El concepto de flujo}
+
+La especificación de OpenFlow no define el término ``flujo'' (y la literatura tampoco se detiene demasiado en ello); en términos generales es una \textbf{secuencia de paquetes que atraviesan la red y comparten un conjunto de valores de cabecera}: por ejemplo, todos los paquetes con la misma IP origen y destino, o con el mismo identificador de VLAN.
+
+Desde el punto de vista de un switch individual: un flujo es una secuencia de paquetes que \textbf{casa con una entrada concreta de la tabla de flujos}. La definición es \textbf{orientada a paquetes} (depende de los campos de cabecera, no del camino que sigan). La combinación de entradas de flujo en varios switches define un flujo \textbf{ligado a un camino} concreto.
+
+\subsection{Componentes de una entrada de flow table}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Componente} & \cab{Qué es} \\
+\midrule
+\textbf{Match Fields} & Campos que se comparan con el paquete para decidir si casa. \\
+\textbf{Priority} & Prioridad relativa de las entradas de la tabla. \\
+\textbf{Counters} & Se actualizan para los paquetes que casan: bytes y paquetes por puerto, por tabla y por entrada; paquetes descartados; duración del flujo. \\
+\textbf{Instructions} & Acciones que se ejecutan si hay match. \\
+\textbf{Timeouts} & Tiempo máximo de inactividad antes de que el switch expire el flujo. \\
+\textbf{Cookie} & Valor opaco elegido por el controlador para filtrar estadísticas, modificaciones y borrados de flujos. \textbf{No se usa al procesar paquetes}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{La entrada table-miss}
+
+Una tabla puede incluir una entrada \textbf{table-miss}: pone todos los Match Fields a comodín (casa con cualquier valor) y tiene la \textbf{prioridad más baja (0)}. Si un paquete no casa con ninguna entrada:
+
+\begin{itemize}
+  \item si no hay entrada table-miss, se \textbf{descarta};
+  \item si solo casa con la table-miss, esta especifica una de tres acciones: \textbf{enviar al controlador} (que decidirá el nuevo flujo o lo descartará), \textbf{direccionar a otra flow table} más adelante en el pipeline, o \textbf{descartar} el paquete.
+\end{itemize}
+
+\subsection{Campos de match}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Tipo} & \cab{Campos} \\
+\midrule
+\textbf{Obligatorios} & Puerto de ingreso (\emph{Ingress Port}); direcciones Ethernet origen y destino (exacta, bitmasked o comodín); número de protocolo IPv4/IPv6; direcciones IPv4/IPv6 origen y destino (exacta, bitmasked, máscara de subred o comodín); puertos TCP origen y destino (exacto o comodín); puertos UDP origen y destino (exacto o comodín). \\
+\textbf{Opcionales} & Puerto físico, metadata, tipo de Ethernet, VLAN ID y prioridad de usuario, DS y ECN de IPv4/IPv6, puertos SCTP, tipo y código ICMP, opcode ARP, IPv4 origen/destino en ARP, IPv6 Flow Label, tipo y código ICMPv6, target/source de IPv6 Neighbor Discovery, label/traffic class/BoS de MPLS\dots \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}[Limitación importante]
+En la capa MAC/enlace, OpenFlow \textbf{solo soporta Ethernet}. Por tanto, tal como está definido, \textbf{no puede controlar tráfico de nivel 2 sobre redes inalámbricas}.
+\end{clave}
+
+\subsection{Acciones e instrucciones}
+
+\textbf{Acciones} (\emph{actions}): describen operaciones de reenvío, modificación de paquetes y procesamiento de group tables.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Acción} & \cab{Qué hace} \\
+\midrule
+\textbf{Output} & Reenvía el paquete a un puerto concreto. \\
+\textbf{Set-Queue} & Fija el \emph{queue ID} del paquete; al reenviarlo con Output se usa esa cola (soporte básico de QoS). \\
+\textbf{Group} & Procesa el paquete a través de un grupo determinado. \\
+\textbf{Push-Tag / Pop-Tag} & Añade o quita una etiqueta VLAN o MPLS. \\
+\textbf{Set-Field} & Modifica el valor del campo de cabecera correspondiente. \\
+\textbf{Change-TTL} & Modifica el TTL de IPv4, el Hop Limit de IPv6 o el TTL de MPLS. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Un \textbf{Action Set} es una lista de acciones asociadas a un paquete que se van acumulando al pasar por cada tabla y se \textbf{ejecutan cuando el paquete sale del pipeline}. Las \textbf{instrucciones} son de cuatro tipos:
+
+\begin{itemize}
+  \item \textbf{Dirigir el paquete por el pipeline}: \texttt{Goto-Table} (a una tabla posterior) o \texttt{Meter} (a un medidor).
+  \item \textbf{Realizar acciones} sobre el paquete cuando casa con la entrada.
+  \item \textbf{Actualizar el action set}: fusionar acciones en el action set actual o borrarlo entero.
+  \item \textbf{Actualizar metadata}: valor asociado al paquete que se pasa de una tabla a otra.
+\end{itemize}
+
+\subsection{El pipeline de flow tables}
+
+Un switch tiene una o más flow tables numeradas desde 0. La entrada a una tabla es: el paquete, el puerto de ingreso, la metadata y el action set (en la tabla 0, metadata vacía y action set nulo). El proceso es:
+
+\begin{enumerate}
+  \item Buscar la entrada de \textbf{mayor prioridad} que case. Si no casa con ninguna y no hay table-miss, se descarta (si solo casa con table-miss, las tres acciones anteriores).
+  \item Si casa con una entrada distinta de table-miss: actualizar contadores; ejecutar sus instrucciones (actualizar action set, metadata y realizar acciones); y después reenviar el paquete a una flow table posterior, a la group table, a la meter table o directamente a un puerto de salida.
+  \item En la \textbf{última tabla} del pipeline ya no se puede reenviar a otra flow table.
+\end{enumerate}
+
+Cuando el paquete se dirige finalmente a un puerto de salida, se \textbf{ejecuta el action set acumulado} y el paquete se encola para salir.
+
+\subsection{El protocolo OpenFlow}
+
+El protocolo describe los intercambios de mensajes entre controlador y switch; normalmente va sobre \textbf{SSL} o \textbf{TLS} (canal seguro). Permite al controlador añadir, actualizar y borrar entradas de las flow tables. Hay \textbf{tres clases de mensajes}:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Clase} & \cab{Descripción y mensajes típicos} \\
+\midrule
+\textbf{Controller-to-Switch} & Iniciados por el controlador; a veces requieren respuesta. Gestionan el estado lógico del switch: configuración, entradas de flow/group table. Incluye \textbf{Packet-out} (el controlador dirige un paquete a un puerto de salida del switch). \\
+\textbf{Asynchronous} & Enviados sin solicitud del controlador. Incluyen mensajes de estado y \textbf{Packet-in} (el switch envía un paquete al controlador cuando no hay match en la flow table). \\
+\textbf{Symmetric} & Enviados sin solicitud de ninguno de los dos. \textbf{Hello} al establecer la conexión, \textbf{Echo} request/reply (medir latencia/ancho de banda o comprobar que el dispositivo funciona) y \textbf{Experimenter} (funciones futuras). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Mensaje} & \cab{Para qué} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Controller-to-Switch}} \\
+Features & Pide las capacidades del switch; el switch responde con un features reply. \\
+Configuration & Fija y consulta parámetros de configuración; el switch responde con los valores. \\
+Modify-State & Añade, borra y modifica entradas de flujo/grupo y propiedades de puertos. \\
+Read-State & Recoge información del switch: configuración, estadísticas y capacidades. \\
+Packet-out & Dirige un paquete a un puerto concreto del switch. \\
+Barrier & Asegura que se cumplen dependencias entre mensajes o notifica operaciones completadas. \\
+Role-Request & Fija o consulta el rol del canal OpenFlow (útil con varios controladores). \\
+Asynchronous-Configuration & Fija o consulta el filtro de mensajes asíncronos (útil con varios controladores). \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Asynchronous}} \\
+Packet-in & Transfiere un paquete al controlador. \\
+Flow-Removed & Informa de la eliminación de una entrada de flujo de la tabla. \\
+Port-Status & Informa de un cambio en un puerto. \\
+Error & Notifica un error o problema. \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Symmetric}} \\
+Hello & Se intercambia al inicio de la conexión. \\
+Echo & Request/reply desde cualquiera de los dos extremos; debe devolverse el reply. \\
+Experimenter & Funciones adicionales. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}[Resumen del artículo]
+SDN con OpenFlow es un enfoque \textbf{potente e independiente del fabricante} para gestionar redes complejas con demandas dinámicas. La red definida por software puede seguir usando tecnologías ya disponibles (VLANs, MPLS\dots). El artículo espera que SDN y OpenFlow se generalicen en redes de operador, infraestructuras cloud y otras redes que soportan \emph{big data}.
+\end{clave}
+
+% ================= 5 =================
+\section{Preguntas típicas de examen (con respuesta corta)}
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item \textbf{¿Qué es SDN?} La separación de las funciones de datos y control de los dispositivos de red, con una API bien definida entre ambas. El control pasa a servidores/controladores y los dispositivos solo reenvían según sus tablas.
+
+  \item \textbf{¿Qué problemas plantea la virtualización de servidores a la red?} Las VLAN de las VMs deben estar en el mismo puerto del switch que el servidor físico; al migrar una VM hay que reconfigurar la VLAN. Además aparecen flujos entre servidores virtuales que cambian de localización e intensidad.
+
+  \item \textbf{¿Por qué se compara la red tradicional con los mainframes?} Porque los dispositivos tienen control y hardware propietarios integrados verticalmente, lo que frena la innovación. SDN/OpenFlow separan el control y ofrecen APIs abiertas, como el paso del mainframe al x86 con sistema operativo.
+
+  \item \textbf{¿Cuáles son los tres planos de SDN y qué hay entre ellos?} Aplicación, Control y Datos. Entre aplicación y control hay una API; entre control y datos, OpenFlow (protocolo estandarizado).
+
+  \item \textbf{¿Qué hace el controlador SDN?} Verifica que cada flujo está permitido según la política, calcula la ruta, añade entradas en los switches del camino y gestiona su estado de reenvío mediante una API vendor-neutral.
+
+  \item \textbf{¿Qué tres funciones tiene un switch SDN?} Enviar el primer paquete de un flujo al controlador; reenviar los paquetes según la flow table (con prioridades); y descartar paquetes de un flujo temporal o permanentemente según el controlador.
+
+  \item \textbf{¿Por qué se usan dominios SDN?} Por escalabilidad (un controlador tiene capacidad limitada), privacidad (políticas distintas por dominio) y despliegue incremental (mezcla de infraestructura tradicional y nueva).
+
+  \item \textbf{¿Qué es SDNi y qué hace?} Protocolo del IETF para intercomunicar controladores de dominios SDN: coordina el establecimiento de flujos (requisitos de camino, QoS, SLA) e intercambia información de alcanzabilidad para el routing entre dominios.
+
+  \item \textbf{Tipos de mensaje de SDNi.} Reachability update, flow setup/tear-down/update request y capability update.
+
+  \item \textbf{¿Qué dos requisitos cubre OpenFlow?} Una arquitectura lógica común de switch (para que el controlador vea una función uniforme) y un protocolo estándar y seguro entre controlador y dispositivo.
+
+  \item \textbf{¿Qué tres tipos de tabla define OpenFlow?} Flow table (casa paquetes con flujos y define funciones; varias en pipeline), Group table (acciones que afectan a uno o más flujos) y Meter table (acciones de rendimiento sobre un flujo).
+
+  \item \textbf{¿Qué es un flujo?} Una secuencia de paquetes que comparten valores de cabecera. Desde el punto de vista de un switch, los paquetes que casan con una entrada concreta de su flow table; la definición es orientada a paquetes, no al camino.
+
+  \item \textbf{Componentes de una entrada de flow table.} Match Fields, Priority, Counters, Instructions, Timeouts y Cookie.
+
+  \item \textbf{¿Qué es la entrada table-miss?} Una entrada con todos los match fields a comodín y prioridad 0. Si solo casa con ella, puede enviar el paquete al controlador, dirigirlo a otra flow table o descartarlo.
+
+  \item \textbf{¿Qué campos de match son obligatorios?} Ingress port, Ethernet origen/destino, protocolo IPv4/IPv6, IPv4/IPv6 origen/destino, puertos TCP origen/destino y puertos UDP origen/destino.
+
+  \item \textbf{¿Qué limitación tiene OpenFlow en capa 2?} Solo soporta Ethernet; no puede controlar tráfico de nivel 2 sobre redes inalámbricas.
+
+  \item \textbf{Acciones de OpenFlow.} Output, Set-Queue, Group, Push-Tag/Pop-Tag, Set-Field y Change-TTL.
+
+  \item \textbf{¿Qué es el action set y cuándo se ejecuta?} Lista de acciones que se acumulan al pasar por las tablas y se ejecutan cuando el paquete sale del pipeline (cuando se dirige a un puerto de salida).
+
+  \item \textbf{Tipos de instrucciones.} Dirigir el paquete por el pipeline (Goto-Table, Meter), realizar acciones sobre el paquete, actualizar el action set (fusionar o borrar) y actualizar la metadata.
+
+  \item \textbf{¿Cómo es el pipeline?} Se busca la entrada de mayor prioridad; si no hay match ni table-miss, se descarta; si hay match se actualizan contadores, se ejecutan instrucciones y se pasa a otra tabla, group/meter table o puerto de salida. La última tabla no puede pasar a otra flow table.
+
+  \item \textbf{¿Sobre qué transporte va el protocolo OpenFlow?} Normalmente sobre SSL o TLS (canal seguro).
+
+  \item \textbf{Clases de mensajes de OpenFlow.} Controller-to-Switch (iniciados por el controlador; p. ej. Features, Configuration, Modify-State, Packet-out), Asynchronous (Packet-in, Flow-Removed, Port-Status, Error) y Symmetric (Hello, Echo, Experimenter).
+
+  \item \textbf{Diferencia entre Packet-in y Packet-out.} Packet-in: el switch envía un paquete al controlador (por ejemplo, si no hay match en la flow table). Packet-out: el controlador dirige un paquete a un puerto concreto del switch.
+
+  \item \textbf{Versiones de OpenFlow.} La 1.0 se desarrolló en Stanford; la 1.2 fue la primera de la ONF; la 1.3.0 (25 de junio de 2012) es la especificación de referencia y base estable para implementaciones comerciales.
+\end{enumerate}
+
+% ================= 6 =================
+\clearpage
+\section{Chuleta de un vistazo}
+
+\begin{multicols}{2}
+\small\raggedright
+\textbf{Ideas base}
+\begin{itemize}
+  \item SDN = separar \textbf{datos} y \textbf{control} con una API bien definida.
+  \item Planos: Aplicación $\to$ API $\to$ Control $\to$ OpenFlow $\to$ Datos.
+  \item Controlador: política, ruta y entradas en los switches.
+  \item Switch: manda el primer paquete al controlador; reenvía según la flow table; puede descartar.
+  \item SDN es independiente del fabricante y vale para L2, L3, L4 y aplicación.
+\end{itemize}
+
+\textbf{Dominios y SDNi}
+\begin{itemize}
+  \item Motivos: escalabilidad, privacidad, despliegue incremental.
+  \item SDNi: coordina flujos entre dominios (camino, QoS, SLA) e intercambia alcanzabilidad.
+  \item Mensajes SDNi: reachability update; flow setup/tear-down/update request; capability update.
+\end{itemize}
+
+\textbf{OpenFlow: tablas}
+\begin{itemize}
+  \item Flow Table: match + funciones; en pipeline.
+  \item Group Table: acciones sobre uno o más flujos.
+  \item Meter Table: acciones de rendimiento.
+  \item Entrada de flow table: Match Fields, Priority, Counters, Instructions, Timeouts, Cookie.
+  \item Table-miss: comodines, prioridad 0; al controlador, a otra tabla o drop.
+\end{itemize}
+
+\vfill\columnbreak
+
+\textbf{OpenFlow: pipeline y acciones}
+\begin{itemize}
+  \item Entrada a tabla 0: paquete + ingress port + metadata + action set (nulo).
+  \item Acciones: Output, Set-Queue, Group, Push/Pop-Tag, Set-Field, Change-TTL.
+  \item Action set: se acumula y se ejecuta al salir del pipeline.
+  \item Instrucciones: Goto-Table/Meter, acciones, actualizar action set, actualizar metadata.
+  \item Última tabla: no puede ir a otra flow table.
+\end{itemize}
+
+\textbf{OpenFlow: protocolo}
+\begin{itemize}
+  \item Sobre SSL/TLS.
+  \item Controller-to-Switch: Features, Configuration, Modify-State, Read-State, Packet-out, Barrier, Role-Request, Asynchronous-Configuration.
+  \item Asynchronous: Packet-in, Flow-Removed, Port-Status, Error.
+  \item Symmetric: Hello, Echo, Experimenter.
+  \item Versiones: 1.0 Stanford, 1.2 ONF, 1.3.0 (2012) referencia.
+\end{itemize}
+\end{multicols}
+
+\vspace{2pt}
+\begin{trampa}[Lo que más se falla]
+\begin{itemize}
+  \item \textbf{Packet-in} lo envía el \textbf{switch} al controlador (no hay match); \textbf{Packet-out} lo envía el \textbf{controlador} al switch (a un puerto).
+  \item \textbf{Flow table} casa y ejecuta; \textbf{Group table} afecta a uno o más flujos; \textbf{Meter table} es rendimiento. No confundir.
+  \item El \textbf{Cookie} lo elige el controlador para filtrar estadísticas/modificaciones/borrados, pero \textbf{no se usa al procesar paquetes}.
+  \item La \textbf{prioridad} decide qué entrada gana cuando varias casan; la table-miss tiene prioridad 0 y todos los campos a comodín.
+  \item Las acciones del \textbf{action set} no se ejecutan una a una al casar: se acumulan y se ejecutan al final, al salir por un puerto.
+  \item En la \textbf{última flow table} no se puede poner Goto-Table.
+  \item OpenFlow solo soporta \textbf{Ethernet} en L2; no controla L2 inalámbrico.
+  \item La definición de flujo es \textbf{orientada a paquetes} (campos de cabecera), no al camino; el camino aparece al combinar entradas de varios switches.
+  \item SDNi es para \textbf{intercomunicar dominios SDN}, no es el protocolo controlador--switch (ese es OpenFlow).
+  \item El primer paquete de un flujo se \textbf{encapsula y envía al controlador}; los siguientes ya van por la flow table.
+\end{itemize}
+\end{trampa}
+
+\end{document}

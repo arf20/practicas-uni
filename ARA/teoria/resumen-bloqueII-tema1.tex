@@ -1,0 +1,516 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=1.5cm,bottom=1.8cm,headheight=22pt]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs,tabularx,array,multicol}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Bloque II Tema 1: Arquitecturas de red actuales - Resumen de examen},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+\usepackage{needspace}
+
+% ---------- Colores ----------
+\definecolor{azul}{HTML}{1F3864}
+\definecolor{azulmed}{HTML}{2E5A9A}
+\definecolor{azulclaro}{HTML}{EAF0F8}
+\definecolor{verde}{HTML}{2E6B34}
+\definecolor{verdeclaro}{HTML}{EAF4EA}
+\definecolor{naranja}{HTML}{A6520A}
+\definecolor{naranjaclar}{HTML}{FFF3E2}
+\definecolor{gris}{HTML}{4B5563}
+
+% ---------- Cabecera / pie ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gris} ARA \textperiodcentered{} Bloque II \textperiodcentered{} Tema 1: Arquitecturas de red actuales}
+\fancyhead[R]{\footnotesize\color{gris} Resumen para examen}
+\fancyfoot[C]{\footnotesize\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{gris!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- Titulos ----------
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection.\ }{0.4em}{}
+\titlespacing*{\section}{0pt}{0.9em plus 0.2em minus 0.2em}{0.35em}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{azulmed}}{\thesubsection\ }{0.4em}{}
+\titlespacing*{\subsection}{0pt}{0.65em plus 0.15em minus 0.1em}{0.2em}
+
+% ---------- Cajas ----------
+\newtcolorbox{clave}[1][Idea clave]{enhanced,breakable,colback=azulclaro,colframe=azul,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{trampa}[1][Trampas de examen]{enhanced,breakable,colback=naranjaclar,colframe=naranja,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{nota}[1][Para no confundir]{enhanced,breakable,colback=verdeclaro,colframe=verde,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+
+% ---------- Tablas ----------
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\Centering\arraybackslash}X}
+\newcommand{\cab}[1]{\textbf{\color{azul}#1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+
+% ---------- Listas ----------
+\setlist[itemize]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.25em}
+\setlist[enumerate]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.35em}
+
+\begin{document}
+
+% ================= PORTADA-COMPACTA =================
+\begin{tcolorbox}[enhanced,colback=azul,colframe=azul,arc=3pt,left=12pt,right=12pt,top=9pt,bottom=9pt,boxrule=0pt]
+{\color{white!80!azul}\small ARQUITECTURA DE REDES AVANZADAS \quad\textperiodcentered\quad BLOQUE II: ARQUITECTURAS DE RED\par}
+\vspace{3pt}
+{\color{white}\Huge\bfseries Tema 1: Arquitecturas de red actuales\par}
+\vspace{2pt}
+{\color{white!85!azul}\large Balanceo de carga local (SLB) y global (GSLB), explicado para el examen\par}
+\vspace{6pt}
+{\color{white!85!azul}\small Ángel Ruiz Fernandez (arf20) \quad\textperiodcentered\quad Curso 2023--2024\par}
+\end{tcolorbox}
+
+\vspace{2pt}
+{\small\color{gris} \textbf{Cómo usar este resumen.} Primero se explica por qué Internet actual necesita ``cajas intermedias'' y qué problemas resuelven; después se desglosa el balanceo local (SLB): concepto, métodos, algoritmos, health checks, modos de despliegue, alta disponibilidad y persistencia; luego el balanceo global (GSLB): HTTP redirect, DNS y routing. La caja naranja final recoge los errores clásicos y la última página es una chuleta para el repaso.\par}
+
+% ================= 1 =================
+\section{Contexto: Internet ya no es extremo a extremo}
+
+\begin{clave}
+El modelo clásico de Internet es \textbf{extremo a extremo}: dos aplicaciones hablan directamente y la red solo transporta. En la realidad hay \textbf{middleboxes} en medio: NAT, caché web, acelerador WAN, firewall, \emph{DPI} y \textbf{balanceadores de carga}. Cada uno termina conexiones, inspecciona paquetes o modifica el tráfico, y eso explica la necesidad de los sistemas de balanceo.
+\end{clave}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Middlebox} & \cab{Qué hace} \\
+\midrule
+NAT & Traduce direcciones privadas a públicas (y a la inversa). \\
+Caché web & Almacena contenido para servirlo desde cerca del usuario (hit/miss). \\
+Acelerador WAN & Optimiza el transporte a través de enlaces lentos o con mucha latencia. \\
+Firewall / DPI & Filtra e inspecciona el tráfico a nivel de paquete o de aplicación. \\
+\emph{Balanceador de carga} & Reparte las solicitudes entre varios servidores como si fueran uno. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Tráfico de un centro de datos}
+
+Los centros de datos reciben flujos con características muy concretas:
+
+\begin{itemize}
+  \item \textbf{Tráfico a ráfagas} y de comportamiento difícil de predecir.
+  \item \textbf{Norte/sur} (cliente--servidor): fuertemente \textbf{asimétrico}.
+  \item \textbf{Este/oeste}: tráfico entre máquinas del mismo centro de datos.
+  \item Cambios imprevisibles: por ejemplo, un contenido que de pronto se vuelve viral.
+\end{itemize}
+
+De ahí la necesidad de una infraestructura \textbf{flexible, escalable y capaz de soportar fuertes ráfagas}.
+
+\subsection*{Requisitos de las aplicaciones actuales}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Requisito} & \cab{Qué significa y de qué depende} \\
+\midrule
+\textbf{Disponibilidad} & El servicio debe seguir funcionando aunque falle un servidor y aunque ocurra una catástrofe en un centro de datos. \\
+\textbf{Latencia} & La latencia de \emph{red} depende de la distancia usuario--centro de datos y de la congestión; la latencia de \emph{procesamiento} depende de la capacidad de los servidores (CPU, memoria, E/S). \\
+\textbf{Escalabilidad} & Capacidad de procesar más solicitudes sin afectar al rendimiento de la aplicación. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\needspace{9\baselineskip}
+El grado de exigencia es distinto para cada servicio. Para cumplir estos requisitos se usan \textbf{aplicaciones distribuidas} y arquitecturas por niveles: por ejemplo, una aplicación web de \textbf{tres capas} en el centro de datos, con un balanceador delante:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Capa} & \cab{Función} \\
+\midrule
+Frontend & Servidores web que atienden al usuario; el balanceador reparte las peticiones. \\
+Business Logic & Servidores de aplicaciones que ejecutan la lógica de negocio. \\
+Backend & Bases de datos que almacenan el estado. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Además se despliegan \textbf{zonas de disponibilidad} en distintas regiones (Europa, Asia, Norteamérica): si una zona cae, el servicio sigue vivo en otra. El \textbf{balanceo de carga} es la pieza que hace que todo esto funcione como un único servicio.
+
+\subsection*{Tipos de balanceo de carga}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Tipo} & \cab{Definición} \\
+\midrule
+\textbf{SLB} (Server Load Balancing, local) & Balanceo entre servidores de un mismo centro de datos. \\
+\textbf{GSLB} (Global Server Load Balancing) & Balanceo entre servidores o centros de datos geográficamente dispersos. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Ámbitos de aplicación}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Ámbito} & \cab{Para qué se usa} \\
+\midrule
+Hoster & Maximizar disponibilidad de la infraestructura y balancear para atender al máximo número de clientes controlando los flujos. \\
+Comercio electrónico & Mejorar tiempos de respuesta acelerando firewalls y servidores web, y aumentar la disponibilidad. \\
+LAN corporativa & Optimizar la infraestructura de datos y aumentar la tolerancia a fallos de la LAN, firewalls y servidores web. \\
+Portales web de un ISP (PoP) & Mejorar tiempos de respuesta al usuario combinando balanceo local y global con alta disponibilidad. \\
+Proveedor de contenido & Altos niveles de disponibilidad de contenidos, escalando servidores web y con \emph{sites} geográficamente dispersos. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ================= 2 =================
+\section{Balanceo de carga local (SLB)}
+
+\subsection{Idea general: el servidor virtual (VIP)}
+
+\begin{itemize}
+  \item El SLB conoce las direcciones IP de los servidores y tiene una \textbf{IP virtual (VIP)} asociada al servicio.
+  \item El usuario envía la petición con \textbf{IP destino = VIP}. El SLB elige un servidor del \emph{array} según el \textbf{algoritmo de balanceo} y le encamina la solicitud.
+  \item Desde el punto de vista del usuario existe \textbf{un único servidor ``virtual''}: no ve cuántos servidores hay detrás ni cuál le atendió.
+\end{itemize}
+
+\begin{clave}
+\textbf{VIP} = dirección pública del servicio. Los servidores reales (\emph{real servers}) pueden tener direcciones privadas y ser varios. El SLB es quien traduce entre el mundo ``VIP'' y el mundo ``servidor real''.
+\end{clave}
+
+\subsection{Métodos de distribución: stateless frente a stateful}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{Stateless} & \cab{Stateful} \\
+\midrule
+Qué guarda & Nada: solo aplica un hash y reenvía. & Una \textbf{tabla de conexiones activas}. \\
+Cómo asocia & Hash sobre al menos un campo de la cabecera IP (conviene incluir la IP origen; si un cliente manda muchas solicitudes, IP origen + puerto origen). & Identifica el establecimiento de la conexión y consulta/actualiza la tabla. \\
+Clave & Campos del hash (p. ej. IP origen). & \textbf{5-tupla}: IP origen, IP destino, protocolo, puerto origen, puerto destino. \\
+Altas y bajas & No hay estado que mantener. & Alta al ver \textbf{TCP SYN} o un UDP nuevo; baja al ver \textbf{TCP FIN/RST} o tras un \textbf{timeout} sin actividad (en UDP es la única opción). \\
+Inconvenientes & Trata a todos los usuarios igual, independientemente de sus conexiones; la calidad del hash puede desequilibrar; si cae un servidor, el hash cambia y se pierden conexiones (solución: \textbf{relocalización de hash buckets}). & Más coste de mantenimiento de la tabla, pero mejor balanceo. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Hash buckets.} Se calcula un hash con los campos elegidos (por ejemplo, suma de los bytes de la IP origen) y el resultado indexa un \emph{bucket} entre 0 y 255; cada bucket está asignado a un servidor. Ejemplo: IP origen 155.54.15.10 y puerto TCP destino 80 dan hash 4, que apunta al bucket 4 y por tanto al servidor S3. Todos los paquetes de la misma conexión tienen los mismos campos y caen en el mismo bucket.
+
+\subsection{Ventajas del SLB local}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Ventaja} & \cab{Detalle} \\
+\midrule
+\textbf{Escalabilidad} & La capacidad global de proceso del ``servidor virtual'' aumenta respecto a un único servidor. \\
+\textbf{Disponibilidad} & El SLB detecta caídas de servidores y las oculta a los clientes. \\
+\textbf{Mejora de gestión} & Actualizaciones sin interrumpir el servicio; desacoplar servidor y aplicaciones sin tocar el DNS; contenidos distintos en servidores distintos; independencia del sistema operativo. \\
+\textbf{Seguridad} & El SLB puede incorporar detección de ataques para proteger a los servidores. Los servidores pueden usar direcciones privadas\dots\hspace{0.2em}\emph{¡ojo: esto realmente no es seguridad!} \\
+\textbf{Calidad de servicio} & Reducción de tiempos de respuesta, diferenciación del servicio según perfiles, etc. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Algoritmos de balanceo}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Algoritmo} & \cab{Cómo reparte} \\
+\midrule
+\textbf{Round Robin} & La nueva conexión va al siguiente servidor de la lista. \\
+\textbf{Least connections} & La nueva conexión va al servidor con menos conexiones activas. \\
+\textbf{Weighted distribution} & Se asignan pesos a priori según las prestaciones de cada servidor; se combina con Round Robin o con Least connections. \\
+\textbf{Server probes} & Agentes que se ejecutan en el servidor informan al balanceador del estado de carga (CPU, memoria, etc.). \\
+\textbf{Response time} & La nueva conexión va al servidor con menor tiempo de respuesta. Se mide, p. ej., TCP (tiempo del ACK menos tiempo del SYN) o una aplicación web (tiempo de la respuesta HTTP menos tiempo del GET HTTP). \\
+\textbf{Server load thresholds} & El administrador fija un umbral a partir del cual no se envían más solicitudes a ese servidor (p. ej. 1000 conexiones, RTT mayor de 2 s). \\
+\textbf{Métodos combinados} & Varias métricas con distinto peso (p. ej. 75\,\% least connections y 25\,\% response time). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Health checks}
+
+Los servidores que han dejado de dar servicio deben \textbf{excluirse del algoritmo}. Si no, se enviarían solicitudes a servidores con fallos de software, con fallos de hardware o con datos corruptos, y no aumentaría la disponibilidad del sistema.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Nivel} & \cab{Comprobación} \\
+\midrule
+Nivel 2 (OSI) & (R)ARP Request -- Reply. \\
+Nivel 3 (OSI) & ICMP Echo Request -- Reply (\emph{ping}). \\
+Nivel 4 (OSI) & TCP SYN -- SYN/ACK en el puerto donde se ejecuta la aplicación. \\
+Nivel 7 (OSI) & HTTP GET/HEAD -- Response a una URL dada; FTP login con un usuario; etc. No necesita instalar agentes. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Los health checks específicos de aplicación permiten además \textbf{comprobar contenidos}: se configura qué respuesta se espera y se puede detectar la ausencia del contenido (p. ej. un HTTP 404) o comprobar su integridad. También permiten \textbf{agrupación de servicios}: en una web de comercio electrónico con HTTP y HTTPS, un fallo en HTTPS debe invalidar el servidor entero, no solo el servicio HTTPS.
+
+\subsection{Modos de implementación}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{Modo bridge} & \cab{Modo router} \\
+\midrule
+Capa / papel & Actúa como \textbf{switch} (L2). & Actúa como \textbf{router} (L3). \\
+NAT & \textbf{DNAT} para que servidor y cliente reciban tráfico: VIP $\to$ RS2 y RS2 $\to$ VIP. & Igual: DNAT VIP $\leftrightarrow$ servidor real. \\
+Subredes & Una única subred. & Dos subredes. \\
+Direcciones & Los servidores gastan direcciones públicas. & Los servidores usan direcciones privadas. \\
+Observaciones & Si hay otros servidores en la misma subred pueden aparecer problemas de rendimiento. Se pueden usar direcciones privadas en servidores definiendo una interfaz lógica sobre la física del router. & Es el \textbf{modo más común} de operación. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Dos variantes del modo router que conviene distinguir:
+
+\begin{itemize}
+  \item \textbf{Despliegue básico:} el SLB suele tener menos densidad de puertos (o es más caro) que un switch convencional, así que se conecta a los servidores mediante un switch. Problema: todo el tráfico pasa por el SLB, incluso el de los servidores de la subred que no están balanceados.
+  \item \textbf{Despliegue \emph{one-arm}:} se coloca el SLB de forma que no se sobrecargue con tráfico que no se balancea. Conviene usar una VLAN distinta para la subred privada. Las respuestas de los servidores sí pasan por el SLB, porque es su router por defecto (de ahí la pregunta: ¿demasiada sobrecarga?).
+\end{itemize}
+
+\subsection{Direct Server Return (DSR)}
+
+Si el SLB se convierte en el cuello de botella, se puede evitar que procese las respuestas:
+
+\begin{itemize}
+  \item El SLB \textbf{no hace NAT}: no cambia las IP, solo cambia la \textbf{MAC destino} de los paquetes de solicitud (sigue poniendo como IP destino la VIP).
+  \item El SLB \textbf{no es el router por defecto} de los servidores: la respuesta va directamente del servidor al cliente.
+  \item Los servidores deben estar en el \textbf{mismo dominio de broadcast} (misma subred) y tener la \textbf{VIP configurada en una interfaz de loopback}.
+  \item Los hosts, por definición, no responden a mensajes ARP para una dirección de loopback, pero sí aceptan paquetes IP dirigidos a esa dirección. DSR aprovecha justo eso.
+  \item Ejemplo de configuración en Linux: \texttt{ifconfig lo0:0 141.149.65.3 netmask 255.255.255.0 up}.
+  \item Especialmente pensado para aplicaciones que requieren \textbf{gran ancho de banda} (FTP, streaming) y para entornos donde el NAT es complicado o el SLB no lo soporta, o donde no se puede garantizar que los mensajes de vuelta pasen por el mismo SLB.
+\end{itemize}
+
+\subsection{Alta disponibilidad del SLB}
+
+¿Y si el que falla es el SLB? Se usan configuraciones redundantes con varios SLB:
+
+\begin{itemize}
+  \item \textbf{Activo--Standby}: un SLB toma la responsabilidad cuando el otro falla.
+  \item \textbf{Activo--Activo}: ambos funcionan simultáneamente.
+  \item Protocolos para hacerlo, p. ej. \textbf{VRRP} (\emph{Virtual Router Redundancy Protocol}).
+\end{itemize}
+
+\textbf{VRRP:} los routers envían anuncios periódicos con su prioridad; el de mayor prioridad es el \emph{virtual master router} y el resto actúan como \emph{virtual slave routers}. Si caen los anuncios del maestro, el \emph{slave} pasa a ser maestro.
+
+\subsection{Persistencia de sesión}
+
+\begin{clave}
+\textbf{Problema:} una sesión de usuario puede estar formada por varias conexiones TCP. Si cada una va a un servidor distinto, el estado de la sesión (por ejemplo, la cesta de la compra) se rompe. La \textbf{persistencia} fuerza que todo el tráfico de una misma sesión vaya al mismo servidor físico.
+\end{clave}
+
+Ejemplo típico: un usuario pide ver un libro (1), añade el libro 1 a la cesta (2), añade el libro 2 (3) y pulsa pagar (4). Si las peticiones caen en servidores diferentes, la cesta aparece vacía o con contenidos incoherentes. La persistencia también se usa para: restablecer una sesión SSL (la renegociación es pesada), datos del usuario no compartidos entre servidores, trato diferenciado según identidad y control de acceso a recursos según el usuario identificado.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Mecanismo (basado en TCP SYN)} & \cab{Observación} \\
+\midrule
+Por IP origen & Poco balanceo (muchos usuarios pueden compartir IP o un usuario hace muchas peticiones). \\
+Por IP origen, VIP y puerto destino & No captura sesiones compuestas por más de un servicio (p. ej. 80 para navegar por artículos y 443 para comprar). \\
+Por IP origen y VIP & Menos balanceo. \\
+\textbf{Port grouping} & Compromiso: se indican expresamente qué puertos están asociados. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Todos estos mecanismos basados en la cabecera TCP son \textbf{vulnerables al problema del megaproxy}. Para evitarlo se usan mecanismos de \textbf{nivel de aplicación}: persistencia basada en \textbf{cookies} y persistencia según el \textbf{identificador de sesión SSL}. Ambos requieren \textbf{delayed binding} para inspeccionar datos de aplicación.
+
+\subsubsection*{Persistencia mediante cookies}
+
+Un servidor de cookies entrega un testigo al usuario; en visitas posteriores el usuario presenta ese cookie como elemento identificativo. El balanceador interpreta el cookie y asigna la sesión a un servidor concreto. Hay tres modos:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Modo} & \cab{Cómo funciona y qué inconveniente tiene} \\
+\midrule
+\textbf{Cookie-read} (pasivo) & La primera petición no lleva cookie; el \textbf{servidor} inserta la cookie en su respuesta; el navegador la almacena y la envía después. Inconveniente: requiere que el servidor inserte la cookie y que el SLB sepa interpretarla. \\
+\textbf{Cookie-insert} (activo) & La primera petición no lleva cookie; el \textbf{SLB} inserta la cookie en la respuesta; el navegador la almacena. Inconveniente: el SLB tiene que insertarla y puede requerir fragmentación. \\
+\textbf{Cookie-rewrite} & El servidor establece una cookie con valor por defecto (p. ej. \texttt{server=XXX}) y el \textbf{SLB la reescribe} con el valor apropiado. Es un compromiso entre los dos anteriores; además, al reescribir los mismos bytes se evita la fragmentación gestionada por el SLB. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsubsection*{Delayed binding}
+
+Para que el SLB pueda inspeccionar datos de nivel de aplicación (URL, cookie, identificador de sesión SSL) tiene que \textbf{esperar a que se establezca la conexión TCP antes de asociar la sesión a un servidor}. Como el SLB termina la conexión TCP del cliente y abre otra hacia el servidor, debe \textbf{recalcular los números de secuencia TCP}.
+
+Ejemplo: el cliente comienza con SYN (seq = 100); el SLB le responde SYN/ACK (seq = 500, ACK = 101) y recibe ACK (seq = 101, ACK = 501). Cuando llega la petición HTTP, el SLB abre la conexión al servidor (SYN seq = 100), el servidor responde con seq = 600 y el SLB traduce ese 600 a 501 de cara al cliente, y así sucesivamente.
+
+\subsubsection*{El problema del megaproxy}
+
+Los ISPs suelen emplear \textbf{proxies transparentes}: la conexión del usuario termina en el proxy, que genera una conexión nueva hacia el servidor y devuelve la respuesta. Esto rompe dos cosas:
+
+\begin{itemize}
+  \item \textbf{Persistencia:} un mismo usuario puede salir con direcciones IP origen diferentes según el proxy.
+  \item \textbf{Balanceo:} miles de usuarios pueden salir con la misma IP origen, lo que arruina un balanceo basado en IP.
+\end{itemize}
+
+% ================= 3 =================
+\section{Balanceo de carga global (GSLB)}
+
+\subsection{Por qué hace falta}
+
+El SLB no basta si se necesita \textbf{alta disponibilidad y baja latencia} en servicios globales:
+
+\begin{itemize}
+  \item \textbf{Alta disponibilidad:} un centro de datos entero puede dejar de estar accesible (fallo del ISP, falta de corriente, catástrofe). Con GSLB, si un centro de datos cae, el servicio puede seguir activo en otro.
+  \item \textbf{Baja latencia:} con SLB se reduce el tiempo de respuesta en la parte del servidor, pero no la latencia de Internet. GSLB puede dirigir al usuario al centro de datos más cercano.
+\end{itemize}
+
+Mecanismos disponibles: \textbf{HTTP Redirect}, \textbf{basados en DNS} y \textbf{basados en routing}.
+
+\subsection{GSLB basado en HTTP Redirect}
+
+Un servidor web redirige al cliente a una nueva URL mediante una respuesta HTTP Redirect (3xx). Ventajas: no requiere cambios en la configuración DNS y el servidor puede redirigir según la IP origen o las cabeceras de la petición HTTP. Inconvenientes: solo funciona para aplicaciones HTTP; aumenta el tiempo de respuesta porque hacen falta dos consultas DNS y dos solicitudes HTTP; y como todos los clientes van primero a \texttt{www.acme.es}, este servidor puede convertirse en cuello de botella.
+
+\subsection{GSLB basado en DNS}
+
+\begin{itemize}
+  \item \textbf{DNS estándar:} un nombre de host puede tener varias direcciones IP; el servidor DNS las devuelve todas y puede aplicar \textbf{round-robin} para poner una diferente la primera. Implementa funciones rudimentarias de GSLB, pero el DNS no comprueba que las IP estén funcionando, no tiene control de la carga de cada centro de datos, no sabe qué centro da menor latencia y las cachés de los servidores DNS locales limitan el nivel de balanceo.
+  \item \textbf{GSLB como servidor DNS autoritativo:} el GSLB actúa como servidor DNS del dominio e incorpora las funciones de balanceador: health checks y algoritmo de balanceo según las políticas del site.
+  \item \textbf{GSLB como forward DNS proxy:} actúa como balanceador, se registra como autoritativo del dominio pero realmente redirige las consultas a los servidores DNS reales. Permite balancear también entre servidores DNS si hay varios.
+\end{itemize}
+
+\textbf{Políticas de selección del site.} A diferencia del SLB local, el usuario final no es quien consulta el DNS: la IP origen de la consulta DNS es la del \textbf{servidor DNS local} del usuario. Por eso, el centro de datos más idóneo para el DNS local no siempre lo es para el cliente. El GSLB hace health checks para monitorizar los sites activos y puede elegir según: distancia geográfica entre DNS local y site (no tiene en cuenta la carga del centro ni la latencia al usuario), tiempo de respuesta del site y rango IP del DNS local (requiere mediciones periódicas y un protocolo SLB--GSLB), nivel de carga del site (requiere protocolo SLB--GSLB), etc.
+
+\textbf{Limitaciones del GSLB por DNS:} los usuarios finales pueden estar lejos de su DNS local; las políticas de selección de site suelen ser subóptimas o complejas; las cachés DNS (navegadores, servidor local, jerarquía) limitan el grado de balanceo; y el tiempo de expiración en las cachés puede ser elevado.
+
+\subsection{GSLB basado en routing (anycast)}
+
+Cada SLB anuncia la VIP mediante routing cuando está activo. El cliente envía su conexión a la VIP y los routers eligen la ruta que lleva al SLB más adecuado:
+
+\begin{enumerate}
+  \item El SLB inyecta una ruta si su VIP está activa.
+  \item El cliente A envía una conexión a la VIP.
+  \item El router elige la ruta que lleva al SLB-2; el cliente B, la que lleva al SLB-1.
+\end{enumerate}
+
+% ================= 4 =================
+\section{Preguntas típicas de examen (con respuesta corta)}
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item \textbf{¿Qué es un middlebox?} Un elemento intermedio que termina, inspecciona o modifica el tráfico: NAT, caché web, acelerador WAN, firewall, DPI, balanceador de carga.
+
+  \item \textbf{¿Qué caracteriza el tráfico de un centro de datos?} Ráfagas difíciles de predecir, tráfico norte/sur muy asimétrico, tráfico este/oeste entre máquinas del mismo centro y cambios imprevisibles (contenidos que se vuelven virales).
+
+  \item \textbf{¿SLB o GSLB?} SLB: balanceo entre servidores de un mismo centro de datos. GSLB: balanceo entre servidores o centros de datos geográficamente dispersos.
+
+  \item \textbf{¿Qué es la VIP?} La IP virtual del servicio; el usuario envía las peticiones a ella y el SLB las reparte entre los servidores reales, que ven un único servidor virtual.
+
+  \item \textbf{Ventajas del SLB local.} Escalabilidad, disponibilidad, mejora de gestión, seguridad (detección de ataques; las IP privadas no son seguridad) y calidad de servicio.
+
+  \item \textbf{Stateless frente a stateful.} Stateless: no guarda estado, usa un hash sobre campos de la cabecera IP. Stateful: mantiene una tabla de conexiones con la 5-tupla; da de alta al ver TCP SYN o UDP nuevo y de baja con FIN/RST o timeout.
+
+  \item \textbf{¿Qué es un hash bucket?} Un valor de hash asignado a un servidor; todos los paquetes de la misma conexión caen en el mismo bucket y van al mismo servidor. Si un servidor cae, hay que relocalizar buckets para no perder conexiones.
+
+  \item \textbf{Enumera algoritmos de balanceo.} Round Robin, least connections, weighted distribution, server probes, response time, server load thresholds y métodos combinados.
+
+  \item \textbf{¿Qué niveles de health checks existen?} L2: ARP; L3: ICMP echo; L4: TCP SYN--SYN/ACK en el puerto de la aplicación; L7: HTTP GET/HEAD, FTP login, con comprobación de contenidos.
+
+  \item \textbf{Modos de implementación del SLB.} Bridge (L2, DNAT, una subred), router (L3, DNAT, dos subredes, direcciones privadas, el más común) y DSR (sin NAT, solo cambia la MAC destino; VIP en loopback; misma subred).
+
+  \item \textbf{¿Cómo funciona DSR y qué requisitos tiene?} El SLB cambia solo la MAC destino y el servidor responde directamente al cliente. Requiere misma subred/dominio de broadcast, VIP en loopback y que el SLB no sea el router por defecto.
+
+  \item \textbf{¿Cómo se hace alta disponibilidad del SLB?} SLBs redundantes en activo--standby o activo--activo; con VRRP: anuncios periódicos con prioridad, el de mayor prioridad es el maestro, y si deja de oírse el slave toma el relevo.
+
+  \item \textbf{¿Qué es la persistencia y por qué hace falta?} Forzar que todas las conexiones de una sesión vayan al mismo servidor, porque el estado de la sesión (cesta de la compra, sesión SSL, datos de usuario) está en ese servidor.
+
+  \item \textbf{Mecanismos de persistencia basados en TCP SYN.} IP origen; IP origen + VIP + puerto destino; IP origen + VIP; port grouping. Todos son vulnerables al megaproxy.
+
+  \item \textbf{Cookie-read, cookie-insert y cookie-rewrite.} Read: la inserta el servidor y el SLB la interpreta. Insert: la inserta el SLB en la respuesta. Rewrite: el servidor pone un valor por defecto y el SLB lo reescribe (compromiso; evita fragmentación).
+
+  \item \textbf{¿Qué es el delayed binding?} Esperar a que se establezca la conexión TCP para inspeccionar datos de aplicación antes de elegir servidor; el SLB recalcula los números de secuencia TCP.
+
+  \item \textbf{¿Qué es el problema del megaproxy?} Un proxy transparente del ISP termina la conexión del usuario y abre otra hacia el servidor; rompe la persistencia (un usuario con IPs distintas) y el balanceo (miles de usuarios con la misma IP).
+
+  \item \textbf{Motivación del GSLB.} Alta disponibilidad entre centros de datos (un centro puede caer entero) y baja latencia (dirigir al usuario al centro más cercano); el SLB no resuelve la latencia de Internet.
+
+  \item \textbf{Ventajas e inconvenientes de HTTP Redirect.} Ventajas: no cambia el DNS y puede redirigir según IP origen o cabeceras HTTP. Inconvenientes: solo HTTP, dos DNS y dos HTTP, y el primer servidor puede ser cuello de botella.
+
+  \item \textbf{¿Qué limitaciones tiene el GSLB basado en DNS estándar?} No comprueba salud, no conoce la carga ni la latencia, y las cachés DNS locales limitan el balanceo.
+
+  \item \textbf{GSLB autoritativo frente a forward DNS proxy.} Autoritativo: el GSLB es el servidor DNS del dominio e incorpora health checks y algoritmo de balanceo. Forward proxy: se registra como autoritativo pero reenvía las consultas a los DNS reales; permite balancear entre servidores DNS.
+
+  \item \textbf{¿Por qué es complicada la selección de site?} La consulta DNS la hace el DNS local del usuario, no el usuario; el site mejor para el DNS local puede no serlo para el cliente. Opciones: distancia geográfica, tiempo de respuesta por rangos de IP y nivel de carga (estas dos necesitan protocolo SLB--GSLB).
+
+  \item \textbf{¿Cómo funciona el GSLB por anycast?} Cada SLB anuncia la VIP cuando está activa; el cliente se conecta a la VIP y los routers eligen la ruta hacia un SLB u otro.
+\end{enumerate}
+
+% ================= 5 =================
+\clearpage
+\section{Chuleta de un vistazo}
+
+\begin{multicols}{2}
+\small
+\textbf{Conceptos}
+\begin{itemize}
+  \item \textbf{SLB}: entre servidores de un mismo centro de datos.
+  \item \textbf{GSLB}: entre centros de datos geográficamente dispersos.
+  \item \textbf{VIP}: IP virtual del servicio; el usuario ve un único servidor.
+  \item \textbf{Real server}: servidor físico detrás del SLB.
+  \item \textbf{Persistencia}: misma sesión $\to$ mismo servidor.
+  \item \textbf{Health check}: sacar del balanceo al servidor que falla.
+\end{itemize}
+
+\textbf{Números y detalles}
+\begin{itemize}
+  \item Clave de conexión stateful: 5-tupla.
+  \item Alta de conexión: TCP SYN / UDP nuevo; baja: FIN/RST o timeout.
+  \item Hash de ejemplo: suma de bytes de IP origen mod 256.
+  \item Health checks: L2 ARP, L3 ICMP, L4 TCP SYN, L7 HTTP/FTP.
+  \item Umbral típico: 1000 conexiones, RTT mayor de 2 s.
+  \item VRRP: anuncios periódicos + prioridad; maestro y slaves.
+  \item DSR: cambia MAC destino, VIP en loopback, misma subred.
+  \item GSLB: HTTP Redirect, DNS, routing (anycast).
+\end{itemize}
+
+\vfill\columnbreak
+
+\textbf{Algoritmos}
+\begin{itemize}
+  \item Round Robin: siguiente de la lista.
+  \item Least connections: menos conexiones activas.
+  \item Weighted: pesos a priori, con RR o LC.
+  \item Server probes: agentes informan CPU/memoria.
+  \item Response time: menor tiempo de respuesta.
+  \item Server load thresholds: corta al superar un umbral.
+  \item Combinados: varias métricas con pesos.
+\end{itemize}
+
+\textbf{Persistencia}
+\begin{itemize}
+  \item TCP SYN: IP origen (poco balanceo); IP origen + VIP + puerto (no cubre 80/443); IP origen + VIP; port grouping.
+  \item Cookies: read (servidor), insert (SLB), rewrite (híbrido).
+  \item SSL session ID: requiere delayed binding.
+  \item Delayed binding: espera al establecimiento TCP y recalcula números de secuencia.
+\end{itemize}
+\end{multicols}
+
+\vspace{2pt}
+\begin{trampa}[Lo que más se falla]
+\begin{itemize}
+  \item \textbf{SLB $\ne$ GSLB}: SLB es local (mismo centro de datos); GSLB es global (centros dispersos).
+  \item En \textbf{bridge} el SLB es L2 y hay una sola subred; en \textbf{router} es L3 y hay dos subredes (servidores con IP privadas); en \textbf{DSR} no hay NAT, solo cambia la MAC destino.
+  \item En \textbf{DSR} los servidores deben estar en la misma subred y la VIP va en una interfaz de loopback; el SLB no es su router por defecto.
+  \item \textbf{Stateful} usa la 5-tupla y tabla de conexiones; \textbf{stateless} solo hash. En UDP no hay FIN/RST: la baja es por timeout.
+  \item \textbf{Cookie-read} la inserta el servidor; \textbf{cookie-insert} la inserta el SLB; \textbf{cookie-rewrite} el servidor pone un valor por defecto y el SLB lo reescribe.
+  \item Las direcciones privadas en servidores \textbf{no son seguridad}; es una ventaja de gestión/aislamiento.
+  \item \textbf{HTTP Redirect} suma dos consultas DNS y dos peticiones HTTP; solo vale para HTTP.
+  \item En GSLB por DNS la consulta la hace el \textbf{DNS local}, no el usuario; de ahí los problemas de selección de site.
+  \item El tráfico \textbf{norte/sur} es cliente--servidor y asimétrico; el \textbf{este/oeste} es entre máquinas del mismo centro de datos.
+\end{itemize}
+\end{trampa}
+
+\end{document}

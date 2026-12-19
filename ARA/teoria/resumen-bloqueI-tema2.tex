@@ -1,0 +1,619 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=1.5cm,bottom=1.8cm,headheight=22pt]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs,tabularx,array,multicol}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Movilidad en redes IPv6 (Mobile IPv6) - Resumen de examen},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+\usepackage{needspace}
+
+% ---------- Colores ----------
+\definecolor{azul}{HTML}{1F3864}
+\definecolor{azulmed}{HTML}{2E5A9A}
+\definecolor{azulclaro}{HTML}{EAF0F8}
+\definecolor{verde}{HTML}{2E6B34}
+\definecolor{verdeclaro}{HTML}{EAF4EA}
+\definecolor{naranja}{HTML}{A6520A}
+\definecolor{naranjaclar}{HTML}{FFF3E2}
+\definecolor{gris}{HTML}{4B5563}
+
+% ---------- Cabecera / pie ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gris} ARA \textperiodcentered{} Bloque I \textperiodcentered{} Tema 2: Movilidad en redes IPv6}
+\fancyhead[R]{\footnotesize\color{gris} Resumen para examen}
+\fancyfoot[C]{\footnotesize\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{gris!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- Titulos ----------
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection.\ }{0.4em}{}
+\titlespacing*{\section}{0pt}{0.9em plus 0.2em minus 0.2em}{0.35em}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{azulmed}}{\thesubsection\ }{0.4em}{}
+\titlespacing*{\subsection}{0pt}{0.65em plus 0.15em minus 0.1em}{0.2em}
+
+% ---------- Cajas ----------
+\newtcolorbox{clave}[1][Idea clave]{enhanced,breakable,colback=azulclaro,colframe=azul,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{trampa}[1][Trampas de examen]{enhanced,breakable,colback=naranjaclar,colframe=naranja,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{nota}[1][Para no confundir]{enhanced,breakable,colback=verdeclaro,colframe=verde,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+
+% ---------- Tablas ----------
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\Centering\arraybackslash}X}
+\newcommand{\cab}[1]{\textbf{\color{azul}#1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+
+% ---------- Listas ----------
+\setlist[itemize]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.25em}
+\setlist[enumerate]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.35em}
+
+\newcommand{\HoA}{\ensuremath{\mathrm{HoA}}}
+\newcommand{\CoA}{\ensuremath{\mathrm{CoA}}}
+
+\begin{document}
+
+% ================= PORTADA-COMPACTA =================
+\begin{tcolorbox}[enhanced,colback=azul,colframe=azul,arc=3pt,left=12pt,right=12pt,top=9pt,bottom=9pt,boxrule=0pt]
+{\color{white!80!azul}\small ARQUITECTURA DE REDES AVANZADAS \quad\textperiodcentered\quad BLOQUE I: MOVILIDAD EN IP\par}
+\vspace{3pt}
+{\color{white}\Huge\bfseries Tema 2: Movilidad en redes IPv6\par}
+\vspace{2pt}
+{\color{white!85!azul}\large Mobile IPv6 (RFC 6275): lo que cae en el examen, explicado\par}
+\vspace{6pt}
+{\color{white!85!azul}\small Ángel Ruiz Fernandez (arf20) \quad\textperiodcentered\quad Curso 2023--2024\par}
+\end{tcolorbox}
+
+\vspace{2pt}
+{\small\color{gris} \textbf{Cómo usar este resumen.} Cada sección sigue el orden lógico del protocolo: primero el problema, luego las entidades, después el funcionamiento y por último los detalles de formato y seguridad. Las cajas azules son ideas que hay que saber explicar; la caja naranja final recoge los errores clásicos; y la última página es una chuleta para repasar el día antes.\par}
+
+% ================= 1 =================
+\section{El problema: portabilidad no es movilidad}
+
+\begin{clave}
+\begin{itemize}
+  \item \textbf{Portabilidad:} el equipo cambia de punto de conexión y sigue funcionando, pero puede necesitar reconfiguración (DHCP, DNS dinámico\dots) y reiniciar el interfaz, con lo que \textbf{pierde las conexiones en curso}.
+  \item \textbf{Movilidad:} además de eso, \textbf{mantiene las conexiones} durante el cambio. Exige un encaminamiento \emph{transparente y continuo} de los datagramas destinados al nodo móvil, esté donde esté conectado.
+\end{itemize}
+\end{clave}
+
+¿Por qué no basta con cambiar de dirección IP? Por tres motivos que conviene enumerar tal cual en un examen:
+
+\begin{enumerate}
+  \item \textbf{La dirección IP depende de la subred.} El prefijo identifica la localización; si cambias de subred \emph{debe} cambiar la dirección. Si no, no podrás comunicarte con tus vecinos ni con tu router (GW).
+  \item \textbf{El encaminamiento se basa en prefijos.} Si cambias de localización, los paquetes destinados a tu dirección original siguen llegando a tu subred original, no a tu posición actual.
+  \item \textbf{El transporte utiliza las direcciones IP.} Sirven para identificar la conexión y para calcular el \emph{checksum} (pseudo-cabecera). No se puede cambiar la IP ``al vuelo'' sin que las conexiones de transporte se rompan.
+\end{enumerate}
+
+La solución de IETF es \textbf{Mobile IPv4} (RFC 5944) y, para IPv6, \textbf{Mobile IPv6} (RFC 6275), el tema que nos ocupa. La idea de fondo es siempre la misma: el nodo conserva una dirección permanente (\HoA{}) que usan las capas superiores, y cuando está fuera usa otra dirección (\CoA{}) que solo indica dónde está. Alguien (el \emph{Home Agent}) se encarga de que los paquetes que iban a la dirección permanente lleguen a la dirección actual.
+
+% ================= 2 =================
+\section{Entidades: quién es quién}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Entidad} & \cab{Papel} \\
+\midrule
+\textbf{MN} (Mobile Node, nodo móvil) & Nodo que cambia de red. Conserva su \HoA{} y obtiene una \CoA{} en la red visitada. \\
+\textbf{HA} (Home Agent, agente local) & Router de la red local que mantiene el \emph{binding} \HoA{}$\leftrightarrow$\CoA{}, intercepta el tráfico dirigido al \HoA{} y lo tuneliza; además hace \emph{proxy} Neighbor Discovery. \\
+\textbf{CN} (Correspondent Node, nodo corresponsal) & Cualquier nodo IPv6 que se comunica con el MN. Puede ser otro nodo móvil. \\
+\textbf{Home Network} (red local) & Subred con el mismo prefijo que el \HoA{} del MN. \\
+\textbf{Foreign Network} (red visitada) & Red en la que está el MN cuando está fuera de casa (prefijo distinto). \\
+\textbf{HoA} (Home Address) & Dirección permanente del MN. Es la \textbf{identidad} que ven las capas de transporte. \\
+\textbf{CoA} (Care-of Address) & Dirección topológicamente correcta en la red visitada. Indica la \textbf{localización}. \\
+\textbf{Binding} & Asociación \HoA{} $\to$ \CoA{} con un tiempo de vida, guardada en una caché. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}[Frase para no olvidar]
+El \textbf{\HoA{} identifica} al nodo; la \textbf{\CoA{} localiza} al nodo. El \textbf{HA} es el portero de la red local: todo lo que va al \HoA{} llega a él, y él decide por dónde reenviarlo.
+\end{clave}
+
+\subsection*{Propiedades de Mobile IPv6}
+
+Mobile IPv6 no parte de cero: reutiliza piezas de IPv6 y por eso es más limpio que Mobile IPv4. Estas seis propiedades aparecen juntas en las diapositivas y son una pregunta de examen típica.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Propiedad} & \cab{Para qué sirve / cómo se consigue} \\
+\midrule
+\textbf{Autoconfiguración \emph{stateless}} & Para configurar la nueva \CoA{} sin DHCP: \emph{Stateless Address Autoconfiguration} (SLAAC) con el prefijo de un Router Advertisement. \\
+\textbf{Neighbor Discovery} & Para detectar que el nodo se ha movido a una nueva red (Router Advertisements con prefijo distinto). \\
+\textbf{Route optimization} & Para que el CN envíe el tráfico directamente a la \CoA{} y no pase siempre por el HA. Se usan \emph{IPv6 Routing Headers} (en concreto, el \emph{Routing Header tipo 2}). \\
+\textbf{IP Security} & IPv6 ya trae facilidades de autenticación y cifrado fuertes (\textbf{IPsec}), que se aprovechan para proteger la señalización MN--HA. \\
+\textbf{Coexistencia con el \emph{Ingress Filtering}} & Los filtros de la red visitada descartan paquetes con origen que no pertenece a la subred; el \textbf{túnel bidireccional} hacia el HA hace que todo salga con la \CoA{} como origen y el problema desaparece. \\
+\textbf{Descubrimiento automático del HA} & El MN aprende la dirección del HA a partir de los Router Advertisements (bit \textbf{H}) y de la \emph{Prefix Information Option} con el bit \textbf{R}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ================= 3 =================
+\section{Funcionamiento: las fases de Mobile IPv6}
+
+El protocolo se entiende como una secuencia de fases. En las diapositivas aparecen tres (descubrimiento, registro, \emph{tunneling}) y después se añaden la optimización de rutas y la vuelta a casa.
+
+\subsection{Descubrimiento de la red y configuración de la CoA}
+
+\begin{itemize}
+  \item Un cambio de red se detecta con un \textbf{Router Advertisement} (ICMPv6 134): el MN ve un prefijo que no es el de su \HoA{}. Si necesita una respuesta inmediata, envía un \textbf{Router Solicitation} (ICMPv6 133).
+  \item Los HA anuncian su presencia con una RA que lleva el \textbf{bit H} activo. Además, un HA incluye una \emph{Prefix Information Option} (PIO) con el \textbf{bit R} a 1: el campo \emph{Prefix} lleva entonces la dirección IPv6 completa del router, lo que permite construir la lista de HAs de la red local.
+  \item Con el prefijo anunciado, el MN se configura una \textbf{CoA} por autoconfiguración \emph{stateless} (prefijo + identificador de interfaz) y comprueba que no está duplicada con \textbf{DAD} (\emph{Duplicate Address Detection}, un Neighbor Solicitation). Si la red usa DHCPv6 (bit \textbf{M} de la RA), también puede obtenerla con estado.
+\end{itemize}
+
+\subsection{Registro en el Home Agent}
+
+\begin{enumerate}
+  \item El MN envía un \textbf{Binding Update (BU)} al HA (Mobility Header tipo 5) con los bits \textbf{H=1} (se está registrando en su HA) y \textbf{A=1} (quiere acuse), y un \emph{Lifetime} mayor que 0. La \CoA{} va en la dirección origen del paquete IPv6, o en la opción \emph{Alternate Care-of Address} si se quiere indicar otra. El BU que se manda desde fuera de casa lleva además la \textbf{Home Address option} (en Destination Options) con el \HoA{}, para que el destinatario sepa a qué dirección se refiere el binding.
+  \item El HA comprueba que el destino comparte el prefijo del \HoA{}, crea la entrada en su \textbf{Binding Cache} (\HoA{}$\to$\CoA{}) y responde con un \textbf{Binding Acknowledgement (BAck)} (tipo 6) con \emph{Status} 0 (aceptado).
+\end{enumerate}
+
+\subsection{Proxy Neighbor Discovery y túnel bidireccional}
+
+A partir de este momento el HA \emph{suplanta} al MN en su red local:
+
+\begin{itemize}
+  \item Hace \textbf{proxy Neighbor Discovery}: envía por multicast un \textbf{Neighbor Advertisement} que asocia su propia MAC a la \HoA{} del MN (y responde a las Neighbor Solicitations que preguntan por esa \HoA{}). Así, cualquier equipo de la red local que quiera hablar con el MN manda el tráfico al HA.
+  \item Encapsula los paquetes del MN y hacia el MN con \textbf{IPv6 sobre IPv6} (\emph{tunneling}). El MN usa el \textbf{túnel inverso} (\emph{reverse tunneling}) para que sus respuestas también salgan por el HA.
+\end{itemize}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Sentido} & \cab{Direcciones del encapsulado} \\
+\midrule
+MN $\to$ HA ($\to$ CN) & Exterior: origen = \CoA{} del MN, destino = HA. Interior: origen = \HoA{} del MN, destino = CN. \\
+(CN $\to$) HA $\to$ MN & Exterior: origen = HA, destino = \CoA{} del MN. Interior: origen = CN, destino = \HoA{} del MN. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}[Por qué se usa túnel bidireccional]
+Sin túnel, un paquete del MN con origen \HoA{} llegaría a la red visitada con una dirección que no pertenece a esa subred y el \emph{ingress filtering} lo descartaría. Con el túnel, el paquete exterior siempre lleva origen = \CoA{} (válida en la red visitada). El precio que se paga es el \textbf{triangle routing}: ida y vuelta pasan siempre por el HA, aunque el CN esté al lado del MN.
+\end{clave}
+
+\subsection{Optimización de rutas (Route Optimization)}
+
+Para evitar el enrutamiento triangular, el MN también manda BUs a los CNs:
+
+\begin{itemize}
+  \item El MN envía un \textbf{BU al CN} (mismo tipo 5, pero con \textbf{H=0}, ya que el CN no es su HA; incluye \emph{Nonce Indices} y \emph{Binding Authorization Data} tras el \emph{Return Routability}). El CN guarda el binding en su \textbf{Binding Cache} (\HoA{}$\to$\CoA{}) y ya puede enviar directamente.
+  \item \textbf{CN $\to$ MN:} la cabecera IPv6 lleva destino = \CoA{} y se añade un \textbf{Routing Header tipo 2} con la \HoA{} del MN. Al llegar, el MN procesa la cabecera y el destino final pasa a ser su \HoA{}.
+  \item \textbf{MN $\to$ CN:} la cabecera IPv6 lleva origen = \CoA{} y una \textbf{Destination Options} con la \textbf{Home Address Option} (tipo 201) que contiene la \HoA{}. El CN usa el \HoA{} como origen real para las capas superiores y para el \emph{checksum}.
+  \item El BAck del CN es \textbf{opcional}: se envía si el BU llevaba el bit A a 1 (y siempre se protege con \emph{Binding Authorization Data}).
+\end{itemize}
+
+\subsection{Vuelta a la red local}
+
+\begin{itemize}
+  \item El MN detecta que ha vuelto porque recibe un RA con el prefijo de su red local.
+  \item Envía un \textbf{BU al HA con origen = \HoA{}, H=1 y \emph{Lifetime} = 0}. Ese 0 significa ``borra el binding'' (de-registro).
+  \item El HA elimina la entrada de su Binding Cache, \textbf{cancela el proxy Neighbor Advertisement} que había enviado y deja de interceptar el tráfico.
+  \item El MN vuelve a usar su \HoA{} directamente (y puede enviar un Neighbor Advertisement anunciando su \HoA{} para refrescar las cachés de los vecinos).
+\end{itemize}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}clL@{}}
+\toprule
+\cab{Fase} & \cab{Objetivo} & \cab{Mensajes / mecanismos clave} \\
+\midrule
+1 & Detectar la red y tener CoA & RS / RA (bit H, PIO con R), SLAAC, DAD \\
+2 & Que el HA conozca \HoA{}$\leftrightarrow$\CoA{} & BU (A,H) $\to$ BAck (Status 0) \\
+3 & Entregar tráfico y evitar ingress filtering & Proxy ND, encapsulado IPv6-en-IPv6, túnel inverso \\
+4 & Evitar el triangle routing & HoTI/CoTI $\to$ HoT/CoT $\to$ BU al CN, RH2, Home Address option \\
+5 & Devolver la normalidad al volver & BU con Lifetime = 0 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ================= 4 =================
+\section{Route optimization: cómo se evita el triángulo}
+
+\begin{center}
+\begin{tikzpicture}[font=\small, every node/.style={align=center}]
+  \node[draw,rounded corners,fill=gray!12] (cn) at (0,0) {CN};
+  \node[draw,rounded corners,fill=blue!12] (ha) at (4.6,1.6) {HA\\(red local)};
+  \node[draw,rounded corners,fill=green!14] (mn) at (9.2,0) {MN\\(CoA)};
+  \draw[->,very thick,naranja] (cn) -- node[above,sloped,font=\scriptsize]{CN $\to$ HoA} (ha);
+  \draw[->,very thick,naranja] (ha) -- node[above,sloped,font=\scriptsize]{túnel a la CoA} (mn);
+  \draw[->,very thick,verde,dashed] (cn) to[bend right=32] node[below,font=\scriptsize]{ruta optimizada (RH2)} (mn);
+  \draw[->,thick,naranja!70!black,dotted,transform canvas={yshift=-5pt}] (mn) -- node[below,sloped,font=\scriptsize]{túnel inverso} (ha);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Escenario} & \cab{Cabeceras que se ven en el paquete} \\
+\midrule
+CN $\to$ MN sin RO (vía HA) & Exterior: origen CN, destino \HoA{}. El HA la mete en un túnel: exterior HA $\to$ \CoA{}; interior CN $\to$ \HoA{}. \\
+CN $\to$ MN con RO & IPv6: origen = CN, destino = \CoA{}. \textbf{Routing Header tipo 2} con \HoA{}. \emph{Al llegar al MN, el destino pasa a ser \HoA{}.} \\
+MN $\to$ CN con RO & IPv6: origen = \CoA{}, destino = CN. \textbf{Destination Options} con \textbf{Home Address Option} = \HoA{}. \\
+MN $\to$ CN sin RO & Túnel inverso: exterior origen \CoA{}, destino HA; interior origen \HoA{}, destino CN. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}[El Routing Header tipo 2]
+Es un Routing Header de IPv6 con \textbf{Routing Type = 2}, \textbf{Hdr Ext Len = 2} y \textbf{Segments Left = 1}. Lleva un solo campo de 128 bits con la \HoA{} del MN. Está restringido a \emph{una} dirección y el nodo que lo procesa debe comprobar que esa dirección es su propio \HoA{}; si no, descarta el paquete. Que sea un tipo nuevo (2) y no el 0 de IPv6 permite a los firewalls aplicar reglas distintas al \emph{source routing} normal y a MIPv6.
+\end{clave}
+
+% ================= 5 =================
+\needspace{5\baselineskip}
+\section{Mensajes y estructuras (la parte de memorizar)}
+
+\subsection{La cabecera Mobility Header}
+
+Todos los mensajes de señalización de Mobile IPv6 viajan en una nueva cabecera de extensión IPv6: la \textbf{Mobility Header}, identificada porque la cabecera anterior lleva \textbf{Next Header = 135}.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+\cab{Campo} & \cab{Bits} & \cab{Significado} \\
+\midrule
+Payload Proto & 8 & Tipo de cabecera que sigue a la Mobility Header (normalmente 59, \emph{IPPROTO\_NONE}). \\
+Header Len & 8 & Longitud en unidades de 8 octetos, \textbf{sin contar los primeros 8}. \\
+MH Type & 8 & Tipo de mensaje de movilidad (tabla siguiente). \\
+Reserved & 8 & 0; se ignora al recibir. \\
+Checksum & 16 & Se calcula con pseudo-cabecera IPv6 (Next Header = 135); si hay Home Address option, el origen es la \HoA{}. \\
+Message Data & variable & Datos propios del mensaje (y, detrás, las \emph{mobility options}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}cllL@{}}
+\toprule
+\cab{Tipo} & \cab{Mensaje} & \cab{Quién $\to$ quién} & \cab{Para qué} \\
+\midrule
+0 & Binding Refresh Request & CN $\to$ MN & Pedir al MN que envíe otro BU antes de que caduque el binding. \\
+1 & Home Test Init (HoTI) & MN $\to$ CN (vía HA) & Iniciar el return routability; pide el token de casa. Lleva la \emph{Home Init Cookie} (64 bits). \\
+2 & Care-of Test Init (CoTI) & MN $\to$ CN (directo) & Iniciar el return routability; pide el token de la CoA. Lleva la \emph{Care-of Init Cookie} (64 bits). \\
+3 & Home Test (HoT) & CN $\to$ MN (vía HA) & Devuelve cookie + home keygen token + home nonce index. \\
+4 & Care-of Test (CoT) & CN $\to$ MN (directo) & Devuelve cookie + care-of keygen token + care-of nonce index. \\
+5 & Binding Update (BU) & MN $\to$ HA / CN & Registrar \HoA{}$\leftrightarrow$\CoA{} (o borrarlo con Lifetime = 0). \\
+6 & Binding Acknowledgement (BAck) & HA / CN $\to$ MN & Acuse del BU: Status, Sequence \#, Lifetime. \\
+7 & Binding Error (BE) & CN $\to$ MN & Error: Status 1 = no hay binding para la Home Address option; 2 = MH Type no reconocido. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Estructuras de estado}
+
+\begin{itemize}
+  \item \textbf{Binding Cache} (en el HA y en los CNs): tabla \HoA{}$\to$\CoA{} con el tiempo de vida y el número de secuencia. Se consulta \emph{antes de enviar} (en el CN) o de reenviar (en el HA).
+  \item \textbf{Binding Update List} (en el MN): lista de los BUs enviados que aún no han expirado (destino, CoA, lifetime, secuencia, flags). Sirve para saber a quién ha avisado ya el MN.
+  \item \textbf{Home Agents List} (en el MN): lista de HAs disponibles aprendida de las Router Advertisements (bit H y PIO con R).
+\end{itemize}
+
+\subsection{Formato del Binding Update y del Binding Acknowledgement}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lcL@{}}
+\toprule
+\cab{Campo del BU} & \cab{Bits} & \cab{Significado} \\
+\midrule
+Sequence \# & 16 & Ordena los BUs y permite emparejar el BAck con su BU (protección ante repeticiones). \\
+A (Acknowledge) & 1 & El MN pide que se le devuelva un BAck. \\
+H (Home Registration) & 1 & El destinatario debe actuar como HA del MN; el destino debe estar en el prefijo del \HoA{}. \\
+L (Link-Local Address Compatibility) & 1 & El \HoA{} tiene el mismo identificador de interfaz que la dirección link-local del MN. \\
+K (Key Management Mobility Capability) & 1 & La negociación de las SAs de IPsec sobrevive al movimiento (solo válido en BUs al HA; el CN lo ignora). \\
+Reserved & 12 & 0. \\
+Lifetime & 16 & Tiempo de vida en \textbf{unidades de 4 segundos}; \textbf{0 = borrar el binding}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Opciones válidas en un BU: \emph{Binding Authorization Data} (obligatoria si el BU va a un CN), \emph{Nonce Indices} y \emph{Alternate Care-of Address}. El BU enviado desde fuera de casa incluye además la \textbf{Home Address option} (en Destination Options) con el \HoA{}. La \CoA{} es la dirección origen del paquete o, si está presente, la de la opción \emph{Alternate CoA}; debe ser una dirección \emph{unicast} enrutable.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lcL@{}}
+\toprule
+\cab{Campo del BAck} & \cab{Bits} & \cab{Significado} \\
+\midrule
+Status & 8 & Resultado: \textbf{$<$ 128 = aceptado}, $\geq$ 128 = rechazado. \\
+K & 1 & Copia del bit K del BU (solo lo pone el HA; el CN lo pone a 0). \\
+Reserved & 7 & 0. \\
+Sequence \# & 16 & Copiado del BU, para emparejarlo. \\
+Lifetime & 16 & Tiempo de vida concedido (unidades de 4 s). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}p{0.08\linewidth}p{0.44\linewidth}p{0.08\linewidth}L@{}}
+\toprule
+\cab{Código} & \cab{Status} & \cab{Código} & \cab{Status} \\
+\midrule
+0 & Binding Update accepted & 132 & Not home subnet \\
+1 & Accepted but prefix discovery necessary & 133 & Not home agent for this mobile node \\
+128 & Reason unspecified & 134 & Duplicate Address Detection failed \\
+129 & Administratively prohibited & 135 & Sequence number out of window \\
+130 & Insufficient resources & 136--138 & Expired nonce indices / nonces \\
+131 & Home registration not supported & 174 & Invalid Care-of Address \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Opciones de movilidad (Mobility Options)}
+
+\needspace{9\baselineskip}
+Son TLV (Option Type, Option Length, Option Data) que van al final del Message Data. Las que hay que conocer:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}clcL@{}}
+\toprule
+\cab{Tipo} & \cab{Opción} & \cab{Long.} & \cab{Contenido / uso} \\
+\midrule
+0 & Pad1 & --- & Un octeto de relleno (no tiene campo Length). \\
+1 & PadN & variable & Relleno de varios octetos. \\
+2 & Binding Refresh Advice & 2 & Intervalo de refresco que el HA sugiere al MN (unidades de 4 s). \\
+3 & Alternate Care-of Address & 16 & \CoA{} distinta de la dirección origen del paquete (p. ej. si la IP origen no es topológicamente correcta o IPsec no protege la cabecera). \\
+4 & Nonce Indices & 4 & Home Nonce Index + Care-of Nonce Index: le dicen al CN qué nonces usar para recalcular los tokens. \\
+5 & Binding Authorization Data & 12 con RR & Autenticador de 96 bits. \textbf{Debe ser la última opción} y no lleva relleno detrás. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Home Address Option y Type 2 Routing Header}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+\cab{Campo} & \cab{Valor} & \cab{Significado} \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Home Address Option} (va en una cabecera \emph{Destination Options}, Next Header = 60)} \\
+Option Type & 201 (0xC9) & Los tres bits altos (110) indican que un nodo que no la reconozca descarta el paquete y devuelve ICMP Parameter Problem, código 2. \\
+Option Length & 16 & Longitud del campo siguiente, en octetos. \\
+Home Address & \HoA{} & La dirección de origen del MN que va fuera de casa. \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Type 2 Routing Header}} \\
+Next Header & 8 bits & Cabecera que sigue. \\
+Hdr Ext Len & 8 bits = 2 & Longitud en unidades de 8 octetos sin contar los primeros 8. \\
+Routing Type & 8 bits = 2 & Tipo 2 (propio de MIPv6). \\
+Segments Left & 8 bits = 1 & Solo queda un segmento por visitar. \\
+Reserved & 32 bits & 0. \\
+Home Address & 128 bits & \HoA{} del MN destinatario. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+La Home Address option debe colocarse \textbf{después del routing header} (si lo hay), \textbf{antes del Fragment Header} y \textbf{antes de AH o ESP}. Solo puede aparecer una vez por cabecera IPv6, y su presencia no crea estado en el receptor.
+
+\subsection{Cambios en Neighbor Discovery}
+
+Mobile IPv6 añade dos bits a mensajes que ya existían:
+
+\begin{itemize}
+  \item \textbf{Router Advertisement}: se añade el bit \textbf{H} (el router que anuncia es también Home Agent). Se envía periódicamente o como respuesta a un RS; el origen es la dirección link-local del router, el destino es el del solicitante (si se sabe) o FF02::1 (All-Nodes), y la cabecera IPv6 lleva \textbf{Hop Limit = 255}. Campos que hay que saber: \emph{Cur Hop Limit}; flags \textbf{M} (direcciones por DHCPv6), \textbf{O} (otra configuración, p.e. DNS, por DHCPv6) y \textbf{H}; \emph{Router Lifetime} (segundos que se puede usar como pasarela por defecto; 0 = no es pasarela); \emph{Reachable Time} (ms que se considera alcanzable un vecino tras una confirmación); \emph{Retrans Timer} (ms de espera antes de retransmitir un Neighbor Solicitation).
+  \item \textbf{Prefix Information Option}: flags \textbf{L} (prefijo \emph{on-link}), \textbf{A} (vale para autoconfiguración autónoma) y \textbf{R} (el campo Prefix contiene la dirección IPv6 completa del router, es decir, del HA). Además: \emph{Prefix Length} (0--128), \emph{Valid Lifetime} y \emph{Preferred Lifetime} (en segundos; todo unos = infinito).
+\end{itemize}
+
+\begin{trampa}[Mismas letras, significados distintos]
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}clL@{}}
+\toprule
+\cab{Bit} & \cab{Dónde} & \cab{Qué significa} \\
+\midrule
+H & RA & El router es Home Agent. \\
+R & PIO (en RA) & El prefijo contiene la dirección completa del router (lista de HAs). \\
+M & RA & Direcciones por DHCPv6. \\
+O & RA & Otros datos (DNS\dots) por DHCPv6. \\
+L & PIO & Prefijo on-link. \\
+A & PIO & Autoconfiguración autónoma (SLAAC). \\
+A & BU & Pedir Binding Acknowledgement. \\
+H & BU & Home Registration. \\
+L & BU & Link-Local Address Compatibility. \\
+K & BU / BAck & Key Management Mobility Capability. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{trampa}
+
+% ================= 6 =================
+\section{Seguridad: IPsec y Return Routability}
+
+Hay que proteger la señalización en dos tramos distintos, y cada uno usa un mecanismo diferente:
+
+\begin{itemize}
+  \item \textbf{MN--HA: IPsec.} Se usan las SAs de IPsec entre MN y HA, negociadas con \textbf{IKEv1 (RFC 3776)} o con \textbf{IKEv2 (RFC 4877)}.
+  \item \textbf{MN--CN: Return Routability Test} (sección 5.2.5 del RFC 3775, que se mantiene en el RFC 6275). No se puede usar IPsec de forma general porque el MN y el CN podrían no compartir ninguna clave ni relación de confianza previa.
+\end{itemize}
+
+\subsection{Política IPsec entre MN y HA}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lcL@{}}
+\toprule
+\cab{Tráfico} & \cab{Modo IPsec} & \cab{Detalle} \\
+\midrule
+BU / BAck (MN $\leftrightarrow$ HA) & ESP \textbf{transport} & El BU lleva la Home Address option y la opción \emph{Alternate CoA} (para que la CoA quede protegida por ESP); el BAck lleva el RH2 con la \HoA{}. \\
+HoTI / HoT (a través del HA) & ESP \textbf{tunnel} & Protege el tramo MN--HA del mensaje que va dirigido al CN. \\
+CoTI / CoT (directos al CN) & sin IPsec & Su autenticidad la da el propio return routability. \\
+Datos de usuario (opcional) & ESP \textbf{tunnel} & Túnel MN--HA para el tráfico de datos. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Return Routability: idea y mensajes}
+
+\begin{clave}
+El CN quiere tener una garantía razonable de que el MN está realmente disponible \textbf{tanto en su \HoA{} como en la \CoA{}} que dice tener, antes de aceptar un BU que cambiaría su caché. Para ello le envía datos secretos (\emph{keygen tokens}) a las dos direcciones y comprueba que el MN puede devolverlos. Es una seguridad \textbf{razonable pero no fuerte}: el mecanismo es susceptible de ataque (no hay cifrado y depende de lo que vea un atacante en la ruta).
+\end{clave}
+
+Los cuatro mensajes del procedimiento (dos de ida y dos de vuelta):
+
+\begin{enumerate}
+  \item \textbf{HoTI} (MN $\to$ CN, \textbf{a través del HA}, es decir, tunelizado): sale con origen \HoA{} y lleva la \emph{Home Init Cookie} de 64 bits.
+  \item \textbf{CoTI} (MN $\to$ CN, \textbf{directo}): sale con origen \CoA{} y lleva la \emph{Care-of Init Cookie} de 64 bits.
+  \item \textbf{HoT} (CN $\to$ MN, \textbf{a través del HA}): devuelve la cookie de casa, el \emph{home keygen token} (64 bits) y el \emph{home nonce index}.
+  \item \textbf{CoT} (CN $\to$ MN, \textbf{directo}): devuelve la cookie de la CoA, el \emph{care-of keygen token} (64 bits) y el \emph{care-of nonce index}.
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}clL@{}}
+\toprule
+\cab{Tipo} & \cab{Mensaje} & \cab{Message Data (además del campo Reserved de 16 bits)} \\
+\midrule
+1 & HoTI & Home Init Cookie (64 bits). \\
+2 & CoTI & Care-of Init Cookie (64 bits). \\
+3 & HoT & Home Init Cookie (64) + Home Keygen Token (64) + Home Nonce Index (16). \\
+4 & CoT & Care-of Init Cookie (64) + Care-of Keygen Token (64) + Care-of Nonce Index (16). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\needspace{11\baselineskip}
+El CN genera un valor secreto $K_{cn}$ y un \emph{nonce} por cada token. Los tokens y la clave de gestión del binding se calculan así:
+
+\begin{align*}
+\text{home keygen token} &= \operatorname{First}\!\left(64,\ \mathrm{HMAC\_SHA1}\left(K_{cn},\ (\HoA{} \mid \text{nonce} \mid 0)\right)\right)\\
+\text{care-of keygen token} &= \operatorname{First}\!\left(64,\ \mathrm{HMAC\_SHA1}\left(K_{cn},\ (\CoA{} \mid \text{nonce} \mid 1)\right)\right)\\
+K_{bm} &= \mathrm{SHA\text{-}1}\left(\text{home keygen token} \mid \text{care-of keygen token}\right)
+\end{align*}
+
+El último octeto (0 o 1) distingue el token de casa del de la CoA. $K_{bm}$ tiene 20 octetos. Cuando el MN recibe los dos tokens ya puede mandar el BU al CN con la opción \textbf{Nonce Indices} (para que el CN encuentre los nonces usados) y la opción \textbf{Binding Authorization Data}, cuyo autenticador es:
+
+\[
+\text{Authenticator} = \operatorname{First}\!\left(96,\ \mathrm{HMAC\_SHA1}\left(K_{bm},\ (\CoA{} \mid \mathrm{CN} \mid \text{MH Data})\right)\right)
+\]
+
+donde \emph{MH Data} es la Mobility Header sin el propio autenticador y con el checksum calculado como si valiera cero. El CN recalcula los tokens a partir de los \emph{nonce indices}, recalcula $K_{bm}$, verifica el autenticador y, si coincide, crea la entrada en su Binding Cache y puede responder con un BAck también autenticado.
+
+\begin{itemize}
+  \item Para \textbf{borrar} un binding (\emph{Lifetime} = 0), $K_{bm} = \mathrm{SHA\text{-}1}(\text{home keygen token})$: no se usa el token de la CoA.
+  \item El CN \textbf{no guarda estado por MN} hasta que le llega el BU: $K_{cn}$ es un secreto suyo y los nonces se localizan con los índices.
+\end{itemize}
+
+% ================= 7 =================
+\section{Mobile IPv4 frente a Mobile IPv6}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{Mobile IPv4 (RFC 5944)} & \cab{Mobile IPv6 (RFC 6275)} \\
+\midrule
+Entidad en la red visitada & \textbf{Foreign Agent} (FA) & Ninguna: el MN usa su CoA directamente. \\
+Obtención de la CoA & FA / DHCP & Autoconfiguración \emph{stateless} con Neighbor Discovery. \\
+Detección de movimiento & \emph{Agent Discovery} del FA & Router Advertisement (bit H) / Router Solicitation. \\
+Túnel & IP-in-IP (/ minimal) & IPv6-en-IPv6, bidireccional. \\
+Route optimization & Opcional & Integrada: RH2 + Home Address option. \\
+Seguridad de la señalización & Extensiones de autenticación propias & IPsec MN--HA; Return Routability MN--CN. \\
+Ingress filtering & Problemático & Resuelto con el túnel bidireccional. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{clave}[Conclusiones (diapositiva 44)]
+Mobile IPv6 mejora Mobile IPv4 en cuatro cosas: \textbf{desaparece el Foreign Agent}; \textbf{se evita el triangle routing} gracias a la optimización de rutas; \textbf{mejora la seguridad} (IPsec para MN--HA y return routability para MN--CN); y \textbf{se evitan los problemas de ingress filtering}.
+\end{clave}
+
+% ================= 8 =================
+\section{Preguntas típicas de examen (con respuesta corta)}
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item \textbf{¿Portabilidad o movilidad?} Portabilidad: cambiar de punto de conexión y seguir funcionando (puede exigir reconfigurar y se pierden las conexiones). Movilidad: además se mantienen las conexiones en curso; exige encaminamiento transparente y continuo.
+
+  \item \textbf{¿Por qué no se puede cambiar la IP sin más?} Porque la IP depende de la subred (el prefijo es localización), el encaminamiento usa prefijos (los paquetes seguirían yendo a la subred antigua) y el transporte usa las IP para identificar la conexión y calcular el checksum.
+
+  \item \textbf{¿Qué es la CoA y cómo se obtiene?} La dirección topológicamente correcta en la red visitada. Se obtiene por autoconfiguración stateless: prefijo de un RA + identificador de interfaz, con DAD. También podría usarse DHCPv6 (M=1).
+
+  \item \textbf{¿Qué indica el bit H de un RA? ¿Y el bit R de una PIO?} El bit H indica que el router es también Home Agent. El bit R indica que el campo Prefix de la PIO lleva la dirección IPv6 completa del router (del HA), útil para la lista de HAs.
+
+  \item \textbf{¿Qué flags lleva un BU al HA y qué significa A y H?} Lleva Sequence \#, flags A, H, L, K, Reserved y Lifetime. A pide el BAck; H indica Home Registration (el destinatario debe actuar como HA). L = compatibilidad con dirección link-local; K = la negociación IPsec sobrevive al movimiento; Lifetime en unidades de 4 s (0 borra el binding).
+
+  \item \textbf{¿Cómo consigue el HA que el tráfico dirigido al HoA llegue a él?} Haciendo proxy Neighbor Discovery: anuncia por multicast un Neighbor Advertisement que asocia su MAC al HoA del MN (y contesta a las NS del HoA). Después intercepta y tuneliza.
+
+  \item \textbf{¿Qué es el triangle routing y cómo se evita?} Sin optimización, todo el tráfico CN$\leftrightarrow$MN pasa por el HA (ida y vuelta). Se evita con Route Optimization: el MN manda BUs al CN, que guarda el binding y envía directamente a la CoA con un Routing Header tipo 2 (y el MN usa la Home Address option al enviar).
+
+  \item \textbf{Datos del Type 2 Routing Header.} Routing Type = 2, Hdr Ext Len = 2, Segments Left = 1, Reserved = 0 y Home Address = HoA del MN. Solo lleva una dirección y debe ser el propio HoA del nodo.
+
+  \item \textbf{¿Dónde va la Home Address option y qué contiene?} En una cabecera Destination Options (Next Header 60), con Option Type = 201 (0xC9), Option Length = 16 y la HoA del MN. Se usa cuando el MN está fuera de casa para que el receptor conozca su identidad.
+
+  \item \textbf{Enumera los MH Type 0--7.} 0 Binding Refresh Request, 1 HoTI, 2 CoTI, 3 HoT, 4 CoT, 5 Binding Update, 6 Binding Acknowledgement, 7 Binding Error.
+
+  \item \textbf{¿Cómo se protege la señalización MN--HA y MN--CN?} MN--HA con IPsec (IKEv1, RFC 3776; o IKEv2, RFC 4877): ESP transport para BU/BAck y ESP tunnel para HoTI/HoT. MN--CN con Return Routability (no hay confianza previa que permita IPsec).
+
+  \item \textbf{Return Routability: ¿qué mensajes y por dónde?} HoTI (MN$\to$CN vía HA), CoTI (MN$\to$CN directo), HoT (CN$\to$MN vía HA) y CoT (CN$\to$MN directo). Llevan cookies de 64 bits y devuelven los keygen tokens (64 bits) y los nonce indices.
+
+  \item \textbf{¿Cómo se calculan los tokens y la clave $K_{bm}$?} home token = First(64, HMAC\_SHA1($K_{cn}$, HoA | nonce | 0)); care-of token = First(64, HMAC\_SHA1($K_{cn}$, CoA | nonce | 1)); $K_{bm}$ = SHA-1(home token | care-of token). El autenticador del BU es First(96, HMAC\_SHA1($K_{bm}$, CoA | CN | MH Data)).
+
+  \item \textbf{¿Qué hace el MN al volver a su red local?} Envía un BU al HA con origen = HoA, H = 1 y Lifetime = 0; el HA borra el binding, cancela el proxy NA y deja de interceptar. El MN usa ya su HoA directamente.
+
+  \item \textbf{¿Binding Cache o Binding Update List?} La Binding Cache (HA y CN) guarda las asociaciones HoA$\to$CoA activas y se consulta antes de enviar/reenviar. La Binding Update List (MN) guarda los BUs que el MN ha enviado y aún no han caducado.
+
+  \item \textbf{¿Cuándo se usa la opción Alternate CoA?} Cuando la CoA que se quiere registrar no es la dirección origen del paquete (por ejemplo, si la IP origen no es topológicamente correcta o si IPsec no protege la cabecera IPv6).
+
+  \item \textbf{Ventajas de MIPv6 sobre MIPv4.} No hay Foreign Agent; se evita el triangle routing; mejor seguridad (IPsec + return routability); y se evita el ingress filtering.
+\end{enumerate}
+
+% ================= 9 =================
+\clearpage
+\section{Chuleta de un vistazo}
+
+\begin{multicols}{2}
+\small
+\textbf{Números y códigos}
+\begin{itemize}
+  \item Next Header 135 = Mobility Header; 60 = Destination Options.
+  \item Home Address option: tipo 201 (0xC9), longitud 16.
+  \item Routing Header tipo 2: Hdr Ext Len = 2, Segments Left = 1.
+  \item MH Type: 0 BRR, 1 HoTI, 2 CoTI, 3 HoT, 4 CoT, 5 BU, 6 BAck, 7 BE.
+  \item BU: A (ack), H (home registration), L (link-local compat.), K (key mgmt).
+  \item Lifetime del BU en unidades de 4 s; 0 = borrar binding.
+  \item Init cookie 64 bits; keygen token 64 bits; $K_{bm}$ 20 octetos; autenticador 96 bits.
+  \item IPsec MN--HA: IKEv1 RFC 3776 / IKEv2 RFC 4877.
+  \item MIPv4 RFC 5944; MIPv6 RFC 6275.
+\end{itemize}
+
+\vfill\columnbreak
+
+\textbf{Secuencia completa}
+\begin{enumerate}
+  \item RA (H) / RS $\to$ prefijo $\to$ CoA (SLAAC + DAD).
+  \item BU (A,H) al HA $\to$ BAck (Status 0).
+  \item Proxy NA + túnel IPv6-en-IPv6 (y túnel inverso).
+  \item RO: HoTI (vía HA) + CoTI (directo) $\to$ HoT + CoT $\to$ $K_{bm}$.
+  \item BU al CN (Nonce Indices + Binding Authorization Data) $\to$ BAck opcional.
+  \item CN usa RH2 al enviar; MN usa Home Address option al responder.
+  \item Vuelta: BU con Lifetime = 0.
+\end{enumerate}
+
+\vspace{2pt}
+\textbf{Las dos direcciones}
+\begin{itemize}
+  \item \textbf{HoA} = identidad (la usan transporte y checksum).
+  \item \textbf{CoA} = localización (la usa el encaminamiento).
+  \item \textbf{HA} = portero: intercepta y tuneliza.
+  \item \textbf{CN} = interlocutor; guarda binding si hay RO.
+\end{itemize}
+\end{multicols}
+
+\vspace{2pt}
+\begin{trampa}[Lo que más se falla]
+\begin{itemize}
+  \item HoTI y HoT van \textbf{por el HA}; CoTI y CoT van \textbf{directos}. No al revés.
+  \item El bit \textbf{H} está en el RA (router = Home Agent) y también en el BU (home registration). El bit \textbf{R} solo está en la PIO.
+  \item \textbf{A} significa cosas distintas en PIO (autoconfiguración) y en BU (acknowledge); \textbf{L} también (on-link vs link-local compatibility).
+  \item Un BU al CN lleva \textbf{H = 0}. El bit H solo se pone cuando el destinatario es el HA.
+  \item Sin Route Optimization el tráfico va por el HA (triangle routing); con RO el CN envía al \textbf{CoA} con RH2 y el MN al CN con \textbf{Home Address option}.
+  \item El Lifetime del BU son \textbf{unidades de 4 s}; el Router Lifetime del RA va en segundos; Reachable Time y Retrans Timer en milisegundos.
+  \item En el BU al CN el autenticador (\emph{Binding Authorization Data}) es obligatorio y va \textbf{la última opción}.
+  \item Para borrar el binding, $K_{bm}$ = SHA-1(home keygen token) (sin el token de la CoA).
+\end{itemize}
+\end{trampa}
+
+\end{document}

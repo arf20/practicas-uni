@@ -1,0 +1,281 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.9cm,top=1.5cm,bottom=1.8cm,headheight=22pt]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs,tabularx,array,multicol}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{ragged2e}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Bloque II Tema 2: Content Delivery Networks (CDN) - Resumen de examen},pdfauthor={Angel Ruiz Fernandez (arf20)}}
+\usepackage{needspace}
+
+% ---------- Colores ----------
+\definecolor{azul}{HTML}{1F3864}
+\definecolor{azulmed}{HTML}{2E5A9A}
+\definecolor{azulclaro}{HTML}{EAF0F8}
+\definecolor{verde}{HTML}{2E6B34}
+\definecolor{verdeclaro}{HTML}{EAF4EA}
+\definecolor{naranja}{HTML}{A6520A}
+\definecolor{naranjaclar}{HTML}{FFF3E2}
+\definecolor{gris}{HTML}{4B5563}
+
+% ---------- Cabecera / pie ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gris} ARA \textperiodcentered{} Bloque II \textperiodcentered{} Tema 2: Content Delivery Networks (CDN)}
+\fancyhead[R]{\footnotesize\color{gris} Resumen para examen}
+\fancyfoot[C]{\footnotesize\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{gris!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- Titulos ----------
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection.\ }{0.4em}{}
+\titlespacing*{\section}{0pt}{0.9em plus 0.2em minus 0.2em}{0.35em}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{azulmed}}{\thesubsection\ }{0.4em}{}
+\titlespacing*{\subsection}{0pt}{0.65em plus 0.15em minus 0.1em}{0.2em}
+
+% ---------- Cajas ----------
+\newtcolorbox{clave}[1][Idea clave]{enhanced,breakable,colback=azulclaro,colframe=azul,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{trampa}[1][Trampas de examen]{enhanced,breakable,colback=naranjaclar,colframe=naranja,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{nota}[1][Para no confundir]{enhanced,breakable,colback=verdeclaro,colframe=verde,boxrule=0.7pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,title={#1}}
+
+% ---------- Tablas ----------
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\Centering\arraybackslash}X}
+\newcommand{\cab}[1]{\textbf{\color{azul}#1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+
+% ---------- Listas ----------
+\setlist[itemize]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.25em}
+\setlist[enumerate]{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.35em}
+
+\begin{document}
+
+% ================= PORTADA-COMPACTA =================
+\begin{tcolorbox}[enhanced,colback=azul,colframe=azul,arc=3pt,left=12pt,right=12pt,top=9pt,bottom=9pt,boxrule=0pt]
+{\color{white!80!azul}\small ARQUITECTURA DE REDES AVANZADAS \quad\textperiodcentered\quad BLOQUE II: ARQUITECTURAS DE RED\par}
+\vspace{3pt}
+{\color{white}\Huge\bfseries Tema 2: Content Delivery Networks\par}
+\vspace{2pt}
+{\color{white!85!azul}\large Cachés web, balanceo de cachés y despliegue de CDNs, explicado para el examen\par}
+\vspace{6pt}
+{\color{white!85!azul}\small Ángel Ruiz Fernandez (arf20) \quad\textperiodcentered\quad Curso 2023--2024\par}
+\end{tcolorbox}
+
+\vspace{2pt}
+{\small\color{gris} \textbf{Cómo usar este resumen.} El tema es corto y gira alrededor de una idea: acercar el contenido al usuario. Primero se repasan las cachés web (proxy) y su modo transparente; después el balanceo de cachés, que no busca lo mismo que el balanceo de servidores; y por último las CDN, su motivación, formas de despliegue y dos casos reales (Netflix y YouTube).\par}
+
+% ================= 1 =================
+\section{Cachés web y proxies}
+
+\begin{clave}
+Una \textbf{caché web} (o \emph{proxy server}) almacena los contenidos web más solicitados cerca de los usuarios. Si el contenido está en la caché se sirve directamente (\textbf{hit}); si no, se pide al servidor original (\textbf{miss}) y se guarda para la próxima vez. Lo importante es acertar muchas veces: el \textbf{hit ratio}.
+\end{clave}
+
+\subsection{Qué es una caché web (proxy server)}
+
+\begin{itemize}
+  \item Almacena los contenidos web \textbf{más solicitados} en cachés cercanas a los usuarios.
+  \item La caché sirve el contenido directamente si lo tiene (\textbf{hit}) o lo pide al servidor original si no (\textbf{miss}).
+  \item Es aplicable tanto a \textbf{empresas} como a \textbf{ISPs}.
+\end{itemize}
+
+\textbf{Sistemas de proxies:} las páginas accedidas a través de un proxy se almacenan en su caché. Si otro usuario accede al mismo documento, se beneficia de que ya está almacenado localmente:
+
+\begin{itemize}
+  \item se reduce el tráfico cursado por la red;
+  \item se mejora el rendimiento hacia el usuario.
+\end{itemize}
+
+A mayor número de usuarios servidos, mejor \textbf{tasa de acierto} (\emph{hit ratio}) de la caché, pero necesitaremos un servidor más potente.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Tipo de caché} & \cab{Cómo funciona} \\
+\midrule
+\textbf{No transparente} & Los clientes web se configuran explícitamente con la dirección IP del proxy. \\
+\textbf{Transparente} & Los clientes web no son conscientes de la caché. Un \textbf{switch L4} redirige el tráfico HTTP hacia la caché inspeccionando la cabecera de transporte; el tráfico no HTTP sigue su camino a Internet. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Sistemas de balanceo de cachés}
+
+El balanceo de cachés \textbf{no es igual} que el balanceo de servidores:
+
+\begin{itemize}
+  \item En \textbf{servidores} interesa dirigir cada solicitud al servidor \textbf{menos sobrecargado}.
+  \item En \textbf{cachés} interesa \textbf{aumentar el hit ratio}.
+\end{itemize}
+
+\needspace{8\baselineskip}
+Mecanismos comunes:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\cab{Mecanismo} & \cab{Qué hace} \\
+\midrule
+Hash buckets & Igual que en el caso de servidores: un hash asigna la petición a una caché. \\
+\textbf{URL hashing} & Se usa la URL para calcular el hash y así evitar duplicidad de contenido entre cachés (un mismo documento siempre cae en la misma caché). Requiere que el balanceador haga \textbf{delayed binding} para ver la URL. Puede requerir bastante capacidad de cómputo según el software/hardware; en general se combina con los hash buckets. \\
+No contenido dinámico & El administrador escribe reglas para identificar contenido dinámico (p. ej. \texttt{*.asp}); esas solicitudes se redirigen directamente a Internet, saltando la caché. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ================= 2 =================
+\section{Content Delivery Networks (CDN)}
+
+\begin{clave}
+Una \textbf{CDN} (\emph{Content Delivery Network}) es una red de \textbf{cachés distribuidas geográficamente} por Internet. Las cachés almacenan contenido popular (principalmente vídeo) y permiten servirlo desde un punto cercano al usuario, reduciendo la latencia. Dentro de cada cluster de servidores hay \textbf{balanceo local}; entre clusters, \textbf{balanceo global}.
+\end{clave}
+
+\subsection{Proveedores y escala}
+
+\begin{itemize}
+  \item Proveedores CDN: \textbf{Akamai, Limelight}; también Google y Microsoft tienen CDN propias.
+  \item Akamai dispone de unos \textbf{325\,000 servidores} en \textbf{130 países} y cerca de \textbf{1\,500 redes} en todo el mundo.
+\end{itemize}
+
+\subsection{Motivación: ¿por qué no basta un centro de datos?}
+
+YouTube distribuye cientos de millones de vídeos al día a usuarios de todo el mundo. Si usara un único centro de datos:
+
+\begin{itemize}
+  \item Los clientes lejanos experimentarían mayor \emph{delay} y, sobre todo, más probabilidad de atravesar un enlace con poco ancho de banda. Si ese ancho de banda es menor que el \emph{rate} del vídeo, la imagen se congela.
+  \item Los contenidos populares se transmitirían múltiples veces por los mismos enlaces: desperdicio de ancho de banda y mayor coste económico (para los ISPs y para YouTube).
+  \item Habría un \textbf{punto único de fallo}.
+\end{itemize}
+
+\subsection{Formas de desplegar las cachés}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+ & \cab{Enter Deep} & \cab{Bring Home} \\
+\midrule
+Dónde se despliega & Cachés en las redes de acceso de los ISPs de todo el mundo (PoPs). & Grandes clusters en un número menor de localizaciones clave (del orden de la decena). Cada cluster está cerca de varios PoPs de ISPs importantes. \\
+Ventaja & Muy cercano al usuario. & Más sencillo de gestionar; clusters interconectados por una red privada de alta velocidad. \\
+Inconveniente & Un diseño tan distribuido es muy complejo de gestionar y mantener. & Contenidos más lejanos del usuario. \\
+Ejemplo & Akamai. & Limelight. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ================= 3 =================
+\section{Casos de uso}
+
+\subsection{Netflix}
+
+\begin{itemize}
+  \item Netflix usa proveedores CDN: \textbf{Akamai, Limelight, Level-3}.
+  \item Sube los contenidos de vídeo a sus hosts en el cloud de \textbf{Amazon}; esas máquinas generan múltiples versiones (distintos \emph{bit rates}) y el resultado se sube a las distintas CDNs.
+  \item El usuario navega los contenidos desde los servidores de Amazon.
+  \item Cuando pulsa reproducir, esos mismos servidores devuelven un \textbf{manifiesto DASH} con una lista de CDNs.
+  \item El cliente selecciona una CDN y hace una consulta DNS que devuelve la IP del servidor apropiado.
+  \item El vídeo se reproduce en streaming con \textbf{DASH} (\emph{Dynamic Adaptive Streaming over HTTP}).
+\end{itemize}
+
+\subsection{YouTube}
+
+\begin{itemize}
+  \item YouTube usa la \textbf{CDN privada de Google}.
+  \item Los vídeos se distribuyen desde unos \textbf{30 clusters} \emph{bring home} con unos \textbf{100--500 servidores} cada uno.
+  \item El servidor DNS redirige al usuario a uno de esos clusters.
+  \item Si el cluster no contiene el vídeo, puede enviar un \textbf{HTTP Redirect} para referir al usuario a un nuevo cluster.
+  \item El streaming se realiza sobre \textbf{HTTP}.
+\end{itemize}
+
+% ================= 4 =================
+\section{Preguntas típicas de examen (con respuesta corta)}
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.9em]
+  \item \textbf{¿Qué es una CDN?} Una red de cachés distribuidas geográficamente en Internet que almacenan contenido popular (vídeo principalmente) para servirlo cerca del usuario; combina balanceo local en cada cluster y global entre clusters.
+
+  \item \textbf{¿Qué es un hit y un miss en una caché?} Hit: el contenido solicitado está en la caché y se sirve directamente. Miss: no está y se pide al servidor original (y se almacena para próximas peticiones).
+
+  \item \textbf{Ventajas de un proxy/caché web.} Reduce el tráfico en la red y mejora el rendimiento hacia el usuario; más usuarios suelen mejorar el hit ratio, a costa de necesitar un servidor más potente.
+
+  \item \textbf{Caché transparente frente a no transparente.} No transparente: el cliente configura explícitamente la IP del proxy. Transparente: el cliente no lo sabe; un switch L4 inspecciona la cabecera de transporte y redirige el tráfico HTTP a la caché.
+
+  \item \textbf{¿En qué se diferencia el balanceo de cachés del de servidores?} En servidores se busca el menos cargado; en cachés se busca maximizar el hit ratio.
+
+  \item \textbf{Mecanismos de balanceo de cachés.} Hash buckets; URL hashing (requiere delayed binding y puede ser costoso; se combina con hash buckets); saltar la caché para contenido dinámico (reglas como \texttt{*.asp} y redirección a Internet).
+
+  \item \textbf{¿Qué es URL hashing y por qué necesita delayed binding?} Se calcula el hash de la URL para que un mismo contenido siempre vaya a la misma caché y se evite duplicarlo. Como la URL va en la petición HTTP, el balanceador debe esperar a que llegue esa petición (delayed binding).
+
+  \item \textbf{Motivación para desplegar una CDN.} Evitar la latencia y los enlaces lentos de un único centro de datos, no repetir contenido popular por los mismos enlaces (ahorro de ancho de banda y coste) y eliminar el punto único de fallo.
+
+  \item \textbf{Enter Deep frente a Bring Home.} Enter Deep: cachés en PoPs de los ISPs de todo el mundo; muy cerca del usuario pero muy complejo de gestionar (Akamai). Bring Home: grandes clusters en decenas de localizaciones clave, interconectados por red privada; más simple pero más lejos del usuario (Limelight).
+
+  \item \textbf{¿Cómo usa Netflix las CDNs?} Sube vídeos a Amazon cloud, genera varias versiones de bit rate y las distribuye a CDNs (Akamai, Limelight, Level-3). Al reproducir, Amazon devuelve un manifiesto DASH con la lista de CDNs; el cliente elige CDN, consulta DNS y recibe la IP del servidor adecuado.
+
+  \item \textbf{¿Cómo distribuye YouTube el vídeo?} Con la CDN privada de Google: unos 30 clusters bring home de 100--500 servidores. El DNS redirige al usuario a un cluster; si el cluster no tiene el vídeo, se envía un HTTP Redirect a otro cluster; el streaming va sobre HTTP.
+
+  \item \textbf{¿Qué es DASH?} \emph{Dynamic Adaptive Streaming over HTTP}: streaming adaptativo sobre HTTP que permite al cliente elegir la versión (bit rate) del vídeo según la red.
+\end{enumerate}
+
+% ================= 5 =================
+\clearpage
+\section{Chuleta de un vistazo}
+
+\begin{multicols}{2}
+\small
+\textbf{Definiciones}
+\begin{itemize}
+  \item \textbf{Caché web / proxy}: almacena contenido popular cerca del usuario; hit o miss.
+  \item \textbf{Transparente}: el cliente no la conoce; switch L4 redirige HTTP.
+  \item \textbf{No transparente}: el cliente configura la IP del proxy.
+  \item \textbf{CDN}: red de cachés geográficamente distribuidas; contenido popular, sobre todo vídeo.
+  \item \textbf{Balanceo de cachés}: objetivo = maximizar el hit ratio.
+\end{itemize}
+
+\textbf{Números y datos}
+\begin{itemize}
+  \item Akamai: unos 325\,000 servidores, 130 países, cerca de 1\,500 redes.
+  \item YouTube: CDN privada de Google; unos 30 clusters bring home; 100--500 servidores por cluster; streaming sobre HTTP.
+  \item Netflix: CDNs Akamai, Limelight y Level-3; vídeos en Amazon cloud; manifiesto DASH; streaming con DASH.
+  \item Proveedores CDN: Akamai, Limelight; también Google y Microsoft.
+\end{itemize}
+
+\vfill\columnbreak
+
+\textbf{Balanceo de cachés}
+\begin{itemize}
+  \item \textbf{Hash buckets}: igual que en servidores.
+  \item \textbf{URL hashing}: hash de la URL para evitar duplicados; requiere delayed binding; puede ser costoso; se combina con hash buckets.
+  \item \textbf{Contenido dinámico}: reglas del administrador (p. ej. \texttt{*.asp}) y se redirige a Internet.
+\end{itemize}
+
+\textbf{Despliegue de CDN}
+\begin{itemize}
+  \item \textbf{Enter Deep}: en PoPs de ISPs de todo el mundo; muy cerca; gestión compleja; Akamai.
+  \item \textbf{Bring Home}: clusters grandes en pocas localizaciones clave; red privada rápida; gestión sencilla; más lejos; Limelight.
+\end{itemize}
+\end{multicols}
+
+\vspace{2pt}
+\begin{trampa}[Lo que más se falla]
+\begin{itemize}
+  \item El balanceo de \textbf{cachés} busca \textbf{hit ratio}; el de \textbf{servidores} busca el menos cargado. No son el mismo objetivo.
+  \item En modo \textbf{transparente} el cliente no configura nada: es el \textbf{switch L4} quien inspecciona la cabecera de transporte y redirige solo HTTP.
+  \item \textbf{URL hashing} necesita \textbf{delayed binding} porque la URL no está en el SYN, está en la petición HTTP.
+  \item \textbf{Enter Deep} = muchas ubicaciones pequeñas cerca del usuario (complejo de gestionar); \textbf{Bring Home} = pocos clusters grandes (más simple, más lejos).
+  \item Un único centro de datos tiene un \textbf{punto único de fallo}; la CDN lo evita replicando contenido.
+  \item En Netflix, el manifiesto \textbf{DASH} contiene la \textbf{lista de CDNs}; el cliente elige una y luego hace la consulta DNS.
+  \item En YouTube, si el cluster no tiene el vídeo se usa un \textbf{HTTP Redirect} a otro cluster.
+\end{itemize}
+\end{trampa}
+
+\end{document}
