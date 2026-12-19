@@ -223,7 +223,7 @@ class MQTTPublisher {
         sendResponse(replyTo, resp);
     }
 
-    public void publishDatapoint(String source, String mag, float val, String unit, String stationJson) throws Exception {
+    public void publishDatapoint(String source, String mag, float val, String unit) throws Exception {
         String type = Broker.typeForMagnitude(mag);
 
         JsonObject dp = new JsonObject();
@@ -235,12 +235,12 @@ class MQTTPublisher {
         String path = TOPIC_PREFIX + "/" + type + "/" + source + "/" + mag;
         publishJson(path, dp, true);
         System.out.println("[mqtt] publishing to " + path);
+    }
 
-        if (stationJson != null) {
-            String estadoPath = TOPIC_PREFIX + "/" + type + "/" + source + "/estado";
-            client.publish(estadoPath, stationJson.getBytes(StandardCharsets.UTF_8), 1, true);
-            System.out.println("[mqtt] publishing to " + estadoPath);
-        }
+    public void publishStationJson(String source, String type, String stationJson) throws Exception {
+        String estadoPath = TOPIC_PREFIX + "/" + type + "/" + source + "/estado";
+        client.publish(estadoPath, stationJson.getBytes(StandardCharsets.UTF_8), 1, true);
+        System.out.println("[mqtt] publishing to " + estadoPath);
     }
 
     public void close() throws Exception {
@@ -251,7 +251,7 @@ class MQTTPublisher {
 
 class MailAgent implements Runnable, MessageCountListener {
     static final String MAIL_SERVER = "mail.arf20.com";
-    static final String AGENT_ADDR = "ppc-client@arf20.com";
+    static final String AGENT_ADDR = "ppc-test@arf20.com";
     static final String AGENT_USER = "ppc-test";
     static final String AGENT_PASS = "ppcsucksass";
 
@@ -515,8 +515,7 @@ class WebServeThread implements Runnable {
             sb.append("  <h1>PPC Broker</h1>\n");
             sb.append("  <h2>HTTP/HTTPS gateway (read only)</h2>\n");
             sb.append("  <ul>\n");
-            sb.append("   <li><a href=\"http://localhost:8080/data.html\">http://localhost:8080/data.html</a> (latest data, HTML)</li>\n");
-            sb.append("   <li><a href=\"https://localhost:8443/data.html\">https://localhost:8443/data.html</a> (latest data, HTTPS)</li>\n");
+            sb.append("   <li><a href=\"/data.html\">/data.html</a> (latest data, HTML)</li>\n");
             sb.append("  </ul>\n");
             sb.append("  <h2>API REST</h2>\n");
             sb.append("  <ul>\n");
@@ -896,11 +895,20 @@ class Broker {
 
         if (mqttp != null) {
             try {
-                mqttp.publishDatapoint(source, mag, val, unit, stationJson);
+                mqttp.publishDatapoint(source, mag, val, unit);
             } catch (Exception e) {
                 e.printStackTrace();
             }
         }
+    }
+    
+    public void publishStationJson(String source) throws Exception {
+        Map<String, Datapoint> sourceSeries = series.get(source);
+        String stationJson;
+        synchronized (this) {
+            stationJson = sourceJSON(source, new ArrayList<>(sourceSeries.values())).toString();
+        }
+        mqttp.publishStationJson(source, typeForMagnitude((String)sourceSeries.keySet().toArray()[0]), stationJson);
     }
 
     public synchronized Map<String, List<Datapoint>> getSnapshot() {
@@ -1010,6 +1018,8 @@ class Client implements Runnable {
 
                 broker.pushDatapoint(source, server, mag, Float.parseFloat(val), unit);
             }
+            
+            broker.publishStationJson(source);
 
         } catch (Exception e) {
             e.printStackTrace();
